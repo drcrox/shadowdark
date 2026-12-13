@@ -260,3 +260,4 @@
 @media(max-width:480px){.rq-st{font-size:.8em;gap:.1rem .3rem}}
 .rq-o input,.rq-opts input{accent-color:#68b06e}
 .rq-row .mi .small{margin-top:.1rem}
+.nc{margin-bottom:1rem}.nc-when{font-size:1.15rem;color:var(--white);letter-spacing:.04em;margin-top:.3rem}.nc-time{color:#b79cf0}.nc-title{font-size:1.5rem;color:var(--white);letter-spacing:.06em;margin:.15rem 0 .1rem}.nc-more{margin-top:.8rem;border-top:1px dashed #1f4a27;padding-top:.5rem}.nc-more>div{margin:.25rem 0}

@@ -186,9 +186,9 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'crawls': 'crawls.html', 'map': 'map.html', 'calendar': 'calendar.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
+const PAGE_FILES = {'map': 'map.html', 'calendar': 'calendar.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
-const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'crawls.html'; };
+const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'calendar.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
 const ui = { calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
@@ -272,18 +272,17 @@ function render(){
     ${banner()}
     <div class="card menu">
       <nav>
-        <a href="crawls.html" class="${ui.view==='crawls'?'on':''}">[1] Crawls</a>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[1] Calendar</a>
         <a href="map.html" class="${ui.view==='map'?'on':''}">[2] Map</a>
-        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[3] Calendar</a>
-        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[4] Crawlers</a>
-        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[5] Profile</a>
-        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[6] Users</a>`:''}
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[3] Crawlers</a>
+        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[4] Profile</a>
+        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[5] Users</a>`:''}
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='crawls' ? crawlsView() : ui.view==='map' ? mapView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -358,7 +357,7 @@ function calendarView(){
   const first = new Date(ui.year, ui.month, 1);
   const monthName = first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   const upcoming = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv).slice(0,6);
-  return `<div class="grid2">
+  return nextCrawlCard() + `<div class="grid2">
     <div class="card">
       <div class="cal-head"><span style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white)">${esc(monthName)}</span>
         <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button>
@@ -373,9 +372,6 @@ function calendarView(){
     </div>
     <div>
       <div class="card" id="daypanel">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
-      <div class="card" style="margin-top:1rem"><h3>Upcoming crawls</h3>
-        ${upcoming.length ? upcoming.map(e=>`<div class="small" style="margin:.4rem 0"><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(evTime(e,true))}<br><b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('') : '<p class="muted small">Nothing scheduled yet.</p>'}
-      </div>
       <div class="card" style="margin-top:1rem"><h3>System info</h3>${sysInfo()}</div>
     </div>
   </div>`;
@@ -456,7 +452,7 @@ async function resolveReq(id, ok){
   }catch(e){ ui.msg = 'Could not reach the server.'; }
   ui.reqBusy = false; render();
 }
-function crawlsView(){
+function schedForm(){
   const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv), months = [...new Set(evs.map(e=>e.date.slice(0,7)))];
   const body = months.length ? months.map(m=>{ const [y,mo] = m.split('-').map(Number);
     return `<div style="margin:1.1rem 0 .3rem;color:var(--white);letter-spacing:.06em"><b>${esc(new Date(y,mo-1,1).toLocaleDateString(undefined,{month:'long'}).toUpperCase())} ${y}:</b></div>
@@ -476,7 +472,26 @@ function crawlsView(){
       <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring...">${esc(dr.notes||'')}</textarea>
       <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}"${dr.char===c.id?' selected':''}>${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
       <p><button class="btn" type="submit">Create crawl</button> <button class="btn ghost" type="button" data-a="schedToggle">Cancel</button></p></form>`;
-  return `<div class="card">${artTitle('Crawls')}<div style="margin:.4rem 0"><button class="btn sm${ui.sched?' ghost':''}" data-a="schedToggle">${ui.sched?'Close form':'[ + Schedule a crawl ]'}</button></div>${form}<p class="small muted">${evs.length} upcoming, by date. Times are in your time zone. Tap a date to open it on the calendar.</p>${body}</div>`;
+  return form;
+}
+
+function nextCrawlCard(){
+  const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv), n = evs[0], rest = evs.slice(1, 6);
+  let head;
+  if(n){
+    const mine = n.signups.some(x=>x.owner===db.session), full = n.signups.length>=n.max, d = parseYmd(n.date);
+    const who = n.signups.map(x=>{const c=charById(x.charId); return esc(c?c.name:'(deleted)')}).join(', ');
+    head = `<div class="nc-when">${esc(longDate(n.date))} <span class="nc-at">@</span> <b class="nc-time">${esc(evTime(n,true))}</b></div>
+      <div class="nc-title">${esc(n.title)}</div>
+      <div class="small">${esc(n.location||'Location TBD')}</div>
+      <div class="small" style="margin:.3rem 0">${n.signups.length}/${n.max} signed up${mine?' <span class="badge">you</span>':full?' · full':' · open'}${who?' <span class="muted">· '+who+'</span>':''}</div>
+      <div><button class="btn sm" data-a="day" data-d="${n.date}">${mine?'View / edit my signup':full?'View crawl':'Join this crawl'}</button></div>`;
+  } else {
+    head = `<p class="muted" style="margin:.3rem 0">No crawls scheduled yet. Pick an open day on the calendar below, or use the button to propose one.</p>`;
+  }
+  const more = rest.length ? `<div class="nc-more small"><div class="muted">Also coming up</div>${rest.map(e=>`<div><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(evTime(e,true))} · <b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('')}</div>` : '';
+  return `<div class="card nc">${artTitle(n?'Next crawl':'Crawls')}${head}${more}
+    <div style="margin:.6rem 0 0"><button class="btn sm${ui.sched?' ghost':' ghost'}" data-a="schedToggle">${ui.sched?'Close form':'+ Schedule a crawl'}</button></div>${schedForm()}</div>`;
 }
 /* ============ TEST USERS (GM only) ============ */
 const isRealGM = () => net.real === CFG.gmEmail;
