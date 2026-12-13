@@ -137,7 +137,7 @@ const CFG = {
   siteName: 'The Western Reaches',
   artTitle: 'The Western Reaches',          // big ASCII-art banner text
   subtitle: 'Crawl Net v1.0',
-  gmEmail: 'gm@example.com',
+  gmEmail: 'dr.crox.gm@gmail.com',
   demo: true,                      // show demo sign-in buttons and demo tools (turn off for launch)
   password: 'SHADOWDARK',          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
@@ -179,7 +179,7 @@ function seed() {
     events:[{id:uid(), date:ymd(addDays(t,4)), part:'n', title:'Into the Sunken Chapel', location:'North of the old road', max:5,
       notes:'Bring torches. Retrieve the lost bell if possible.', creator:'ben@example.com',
       signups:[{charId:ben.id, owner:'ben@example.com'},{charId:ana.id, owner:'ana@example.com'}]}],
-    allowed:['gm@example.com','ana@example.com','ben@example.com','cy@example.com'], session:null
+    allowed:[CFG.gmEmail,'ana@example.com','ben@example.com','cy@example.com'], session:null
   };
 }
 let db;
@@ -189,6 +189,12 @@ function migrate(){
   fix(db.avail); Object.values(db.pavail).forEach(fix);
   db.events.forEach(e => { if(!e.part) e.part = 'n'; });
   if(!db.allowed) db.allowed = db.users.map(u=>u.email);
+  if(CFG.gmEmail !== 'gm@example.com'){
+    db.allowed = db.allowed.filter(e=>e!=='gm@example.com'); db.users = db.users.filter(u=>u.email!=='gm@example.com');
+    if(db.session==='gm@example.com') db.session = null;
+  }
+  if(!db.allowed.includes(CFG.gmEmail)) db.allowed.unshift(CFG.gmEmail);
+  if(!db.users.some(u=>u.email===CFG.gmEmail)) db.users.unshift({email:CFG.gmEmail,name:'The GM'});
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
 load();
