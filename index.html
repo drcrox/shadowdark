@@ -108,7 +108,8 @@
   .hx.ghost{background:#0a140b;color:#2f6a38;font-size:.9rem}.hx.ghost:hover{background:#12301a;color:#8fd08f}
   .hx.sel{background:#e0d070 !important;color:#000}.hx.mk{font-weight:700;color:#fff}
   .t-plains{background:#2c5a2a}.t-forest{background:#14502a}.t-hills{background:#6a6030}.t-mountains{background:#555a58}.t-water{background:#1f5278}.t-swamp{background:#3a5a3a}.t-desert{background:#7a6a34}.t-unk{background:#2a2a2a}.t-ocean{background:#123a66}.t-river{background:#2a6a8a}.t-jungle{background:#0f6a2a}.t-coast{background:#8a8a50}.t-path{background:#7a5a30}.t-salt{background:#a0a0a0;color:#222}.t-lava{background:#8a2a10}.t-ice{background:#6a98a8}.t-tunnels{background:#2a2438}.hx.seen{opacity:.5}.hx.uns::after{content:'?';position:absolute;right:4px;top:-9px;font-size:.65rem;line-height:1;color:#e0d070;font-weight:700}.hx.pty{background-image:radial-gradient(circle,transparent 52%,#ff5cf0 54%,#ff5cf0 70%,transparent 72%)}.hx.pty.sel{background-image:radial-gradient(circle,transparent 52%,#ff5cf0 54%,#ff5cf0 70%,transparent 72%)}.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.1rem .6rem;margin:.4rem 0}
-  #ctxmenu{position:fixed;z-index:50;background:#06100a;border:1px solid #3f7a45;box-shadow:0 0 0 1px #000,0 4px 14px rgba(0,0,0,.7);min-width:170px;padding:.25rem 0;font-size:.85rem}#ctxmenu .ctxh,#ctxmenu .ctxn{padding:.25rem .7rem;color:#5fa05f;font-size:.75rem;border-bottom:1px dashed #1f4a27;margin-bottom:.15rem}#ctxmenu .ctxn{border:0;margin:0;color:#8aa88a}#ctxmenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;padding:.4rem .7rem;cursor:pointer;min-height:36px}#ctxmenu button:hover,#ctxmenu button:focus{background:#1a3a20;color:var(--white);outline:0}#ctxmenu button[data-ctx=del]{color:#ff8a8a}
+  #ctxmenu{position:fixed;z-index:50;background:#06100a;border:1px solid #3f7a45;box-shadow:0 0 0 1px #000,0 4px 14px rgba(0,0,0,.7);min-width:180px;padding:.25rem 0;font-size:.85rem}#ctxmenu .ctxh,#ctxmenu .ctxn{padding:.25rem .7rem;color:#5fa05f;font-size:.75rem;border-bottom:1px dashed #1f4a27;margin-bottom:.15rem}#ctxmenu .ctxn{border:0;margin:0;color:#8aa88a}#ctxmenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;padding:.4rem .7rem;cursor:pointer;min-height:34px;white-space:nowrap}#ctxmenu button:hover,#ctxmenu button:focus,#ctxmenu .ctxrow.open>.ctxp{background:#1a3a20;color:var(--white);outline:0}#ctxmenu button[data-ctx=del]{color:#ff8a8a}#ctxmenu .ctxp{display:flex;justify-content:space-between;gap:1rem}
+  #ctxmenu .ctxrow{position:relative}#ctxmenu .ctxsub{display:none;position:absolute;background:#06100a;border:1px solid #3f7a45;box-shadow:0 4px 14px rgba(0,0,0,.7);padding:.25rem 0;max-height:calc(100vh - 8px);overflow:auto;min-width:190px}#ctxmenu .ctxrow.open>.ctxsub{display:block}#ctxmenu .ctxsub .g{display:inline-block;width:1.2em;text-align:center;color:#8fd08f}#ctxmenu .ctxsub .cur{color:var(--white)}#ctxmenu .ck{color:#e0d070;float:right;margin-left:.6rem}
   .hexpanel{margin-top:.8rem;border-top:1px dashed #1f4a27;padding-top:.6rem}.hxrow{display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .5rem}.hxrow .btn.on{color:var(--white);border-color:var(--white)}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
@@ -1090,22 +1091,44 @@ document.addEventListener('change', e => {
   if(e.target.dataset.a==='schedDate'){ const f = e.target.form, g = n => f.elements[n] ? f.elements[n].value : ''; ui.schedDate = e.target.value; ui.schedDraft = {title:g('title'), max:g('max'), location:g('location'), notes:g('notes'), char:g('char')}; render(); return; }
 });
 function closeCtx(){ const m = document.getElementById('ctxmenu'); if(m) m.remove(); }
+function ctxSet(k, kind, v){
+  let h = db.map.hexes[k];
+  if(!h || h.gone){ h = db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; }
+  if(kind==='t'){ h.t = v; ui.lastTerrain = v; } else if(kind==='m'){ h.m = (h.m===v || !v) ? '' : v; }
+  h.by = db.session; h.at = Date.now(); save(); render();
+}
 document.addEventListener('contextmenu', e => {
-  const t = e.target.closest && e.target.closest('.hx[data-a=hex]'); closeCtx(); if(!t) return;
-  e.preventDefault(); const k = t.dataset.k, h = db.map.hexes[k]; if(!h) return;
+  const t = e.target.closest && e.target.closest('.hx[data-k]'); closeCtx(); if(!t) return;
+  e.preventDefault(); const k = t.dataset.k, h = db.map.hexes[k], live = h && !h.gone;
+  const sub = (kind, list, cur) => `<div class="ctxsub">${Object.entries(list).map(([key,[g,l]])=>`<button type="button" data-ctx="${kind}" data-v="${key}" data-k="${k}"${cur===key?' class="cur"':''}><span class="g">${g}</span> ${esc(l)}${cur===key?' <span class="ck">✓</span>':''}</button>`).join('')}${kind==='m'?`<button type="button" data-ctx="m" data-v="" data-k="${k}"><span class="g">·</span> None</button>`:''}</div>`;
   const m = document.createElement('div'); m.id = 'ctxmenu'; m.setAttribute('role','menu');
-  m.innerHTML = `<div class="ctxh">${esc(h.n||'Unnamed hex')} (${k.replace(',',', ')})</div>` + (k==='0,0' ? '<div class="ctxn">Home can\'t be removed</div>' : `<button type="button" data-k="${k}" data-ctx="del">Remove this hex</button>`) + '<button type="button" data-ctx="x">Cancel</button>';
+  m.innerHTML = `<div class="ctxh">${live?esc(h.n||'Unnamed hex'):'Unexplored hex'} (${k.replace(',',', ')})</div>`
+    + (live ? (k==='0,0' ? '<div class="ctxn">Home can\'t be removed</div>' : `<button type="button" data-ctx="del" data-k="${k}">Remove hex</button>`) : `<button type="button" data-ctx="add" data-k="${k}">Add hex</button>`)
+    + `<div class="ctxrow"><button type="button" class="ctxp" data-ctx="sub">Terrain <span>&#9656;</span></button>${sub('t',TERRAIN,live?h.t:'')}</div>`
+    + `<div class="ctxrow"><button type="button" class="ctxp" data-ctx="sub">Marker <span>&#9656;</span></button>${sub('m',MARKERS,live?h.m:'')}</div>`;
   document.body.appendChild(m);
   const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + 'px'; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + 'px';
-  const first = m.querySelector('button'); if(first) first.focus();
 });
+function ctxOpenSub(row){
+  const m = document.getElementById('ctxmenu'); if(!m) return;
+  m.querySelectorAll('.ctxrow.open').forEach(x=>{ if(x!==row) x.classList.remove('open'); });
+  if(!row || row.classList.contains('open')) return; row.classList.add('open');
+  const sb = row.querySelector('.ctxsub'); sb.style.left = '100%'; sb.style.right = 'auto'; sb.style.top = '-4px';
+  let r = sb.getBoundingClientRect(); if(r.right > innerWidth - 4){ sb.style.left = 'auto'; sb.style.right = '100%'; }
+  r = sb.getBoundingClientRect(); if(r.bottom > innerHeight - 4){ sb.style.top = (-4 - (r.bottom - innerHeight + 4)) + 'px'; r = sb.getBoundingClientRect(); if(r.top < 4) sb.style.top = (parseFloat(sb.style.top) + (4 - r.top)) + 'px'; }
+}
+document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest('#ctxmenu'); if(!m) return; const row = e.target.closest('.ctxrow'); if(row) ctxOpenSub(row); else m.querySelectorAll('.ctxrow.open').forEach(x=>x.classList.remove('open')); });
 document.addEventListener('mousedown', e => { if(!(e.target.closest && e.target.closest('#ctxmenu'))) closeCtx(); }, true);
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeCtx(); });
 window.addEventListener('scroll', closeCtx, true); window.addEventListener('resize', closeCtx);
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('#ctxmenu button'); if(!b) return;
-  e.stopPropagation(); const k = b.dataset.k, a = b.dataset.ctx; closeCtx();
-  if(a==='del' && k && k!=='0,0'){ db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; if(ui.mapSel===k) ui.mapSel = null; save(); render(); }
+  const b = e.target.closest && e.target.closest('#ctxmenu button'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const a = b.dataset.ctx, k = b.dataset.k;
+  if(a==='sub'){ const row = b.closest('.ctxrow'), was = row.classList.contains('open'); if(was) row.classList.remove('open'); else ctxOpenSub(row); return; }
+  closeCtx();
+  if(a==='del' && k!=='0,0'){ db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; if(ui.mapSel===k) ui.mapSel = null; save(); render(); }
+  else if(a==='add'){ ctxSet(k,'',''); }
+  else if(a==='t' || a==='m'){ ctxSet(k, a, b.dataset.v); }
 }, true);
 document.addEventListener('submit', e => {
   e.preventDefault();
