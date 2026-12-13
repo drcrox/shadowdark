@@ -101,6 +101,13 @@
   .tal{border:1px dashed #1f4a27;padding:.5rem .6rem;margin:.5rem 0}.tal select,.tal input{margin-top:.35rem}
   .spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.1rem .6rem;margin:.2rem 0 .6rem}
   label.chk{display:flex;gap:.4rem;align-items:center;cursor:pointer}label.chk input{width:auto;min-height:0}
+  #hexmap{overflow:auto;max-height:min(66vh,560px);border:1px dashed #1f4a27;background:#030704;-webkit-overflow-scrolling:touch}
+  .hxin{position:relative}
+  .hx{position:absolute;width:33px;height:38px;border:0;padding:0;margin:0;font:inherit;font-size:1rem;line-height:38px;text-align:center;cursor:pointer;color:#cfe8cf;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#16301a;font-variant-emoji:text}
+  .hx.ghost{background:#0a140b;color:#2f6a38;font-size:.9rem}.hx.ghost:hover{background:#12301a;color:#8fd08f}
+  .hx.sel{background:#e0d070 !important;color:#000}.hx.mk{font-weight:700;color:#fff}
+  .t-plains{background:#2c5a2a}.t-forest{background:#14502a}.t-hills{background:#6a6030}.t-mountains{background:#555a58}.t-water{background:#1f5278}.t-swamp{background:#3a5a3a}.t-desert{background:#7a6a34}.t-unk{background:#2a2a2a}
+  .hexpanel{margin-top:.8rem;border-top:1px dashed #1f4a27;padding-top:.6rem}.hxrow{display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .5rem}.hxrow .btn.on{color:var(--white);border-color:var(--white)}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
   .stats div{border:1px dashed #1f4a27;font-size:.8rem;color:var(--cyan)}
@@ -138,7 +145,7 @@
     .cal-head>span[style*="flex:1"]:not(:first-child){display:none}
     .cal-head .btn{flex:1 1 0;padding:0 .2rem}
     .menu{display:block;padding:.15rem 0}
-    .menu nav{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 .4rem;width:100%}
+    .menu nav{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:0 .4rem;width:100%}
     .menu nav{padding:0 .1rem}
     .menu nav button{min-height:44px;min-width:0;text-align:left;padding:0 .2rem 0 .9rem;white-space:nowrap;font-size:clamp(.72rem,3.7vw,.95rem)}
     .menu .who{display:block;text-align:center;margin:.2rem 0 0;padding:.5rem .4rem .2rem;border-top:1px dashed #1f4a27;font-size:.85rem;overflow-wrap:anywhere}
@@ -203,6 +210,7 @@ function norm(d){
   const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(k => { if(m[k]===true) m[k] = {...ALL}; });
   fix(d.avail); Object.values(d.pavail).forEach(fix);
   d.events.forEach(e => { if(!e.part) e.part = 'n'; e.signups = e.signups || []; });
+  d.map = d.map || {}; d.map.hexes = d.map.hexes || {}; if(!d.map.hexes['0,0']) d.map.hexes['0,0'] = {t:'plains',m:'town',n:'Home',by:'',at:0};
   if(!d.allowed.includes(CFG.gmEmail)) d.allowed.unshift(CFG.gmEmail);
   if(!d.users.some(u=>u.email===CFG.gmEmail)) d.users.unshift({email:CFG.gmEmail,name:'The GM'});
   return d;
@@ -216,6 +224,7 @@ function merge(R, L, me){
   const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()];
   const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { const r = cm.get(c.id); if(!r || (c.at||0) > (r.at||0)) cm.set(c.id,c); });
   out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id));
+  const hm = {...((R.map&&R.map.hexes)||{})}; Object.entries((L.map&&L.map.hexes)||{}).forEach(([k,h]) => { const x = hm[k]; if(!x || (h.at||0) > (x.at||0)) hm[k] = h; }); out.map = {hexes:hm};
   if(gm){ out.avail = L.avail; out.allowed = L.allowed; }
   if(L.pavail[me]) out.pavail[me] = L.pavail[me]; else delete out.pavail[me];
   const em = new Map(R.events.map(e=>[e.id,e]));
@@ -394,6 +403,7 @@ function render(){
   const app = document.getElementById('app');
   if(ui.loading || !db){ app.innerHTML = '<div class="login"><p class="muted" style="text-align:center">Loading...</p></div>'; return; }
   if(!db.session){ app.innerHTML = authView(); frame(app); return; }
+  const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   app.innerHTML = `
     ${banner()}
     <div class="card menu">
@@ -401,19 +411,22 @@ function render(){
         <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
         <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
         <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[3] Availability</button>
-        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[4] Profile</button>
-        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Crawlers</button>
+        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[4] Map</button>
+        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[5] Profile</button>
+        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[6] Crawlers</button>
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">Crawler: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
   ui.msg = '';
   frame(app);
+  const hmEl = document.getElementById('hexmap');
+  if(hmEl){ if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = (+hmEl.dataset.cx) - hmEl.clientWidth/2; hmEl.scrollTop = (+hmEl.dataset.cy) - hmEl.clientHeight/2; } }
   if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
 }
 
@@ -935,6 +948,41 @@ function syncEdit(f){
 }
 function updatePreview(){ const p = document.getElementById('cpreview'); if(!p || !ui.editing) return; normTalents(ui.editing); p.innerHTML = charCard(ui.editing,true); frame(p); }
 
+
+/* ============ MAP ============ */
+const TERRAIN = {plains:['.','Plains'],forest:['♣︎','Forest'],hills:['n','Hills'],mountains:['▲','Mountains'],water:['~','Water'],swamp:['%','Swamp'],desert:[':','Desert']};
+const MARKERS = {town:['⌂','Town'],dungeon:['Ω','Dungeon'],danger:['!','Danger'],camp:['*','Camp'],treasure:['$','Treasure'],mystery:['?','Mystery']};
+const HEXDIR = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+const hexKey = (q,r) => q+','+r, hexQR = k => k.split(',').map(Number);
+function mapView(){
+  const H = db.map.hexes, live = Object.keys(H).filter(k=>!H[k].gone), liveSet = new Set(live), ghosts = new Set();
+  live.forEach(k=>{ const [q,r] = hexQR(k); HEXDIR.forEach(([dq,dr])=>{ const nk = hexKey(q+dq,r+dr); if(!liveSet.has(nk)) ghosts.add(nk); }); });
+  const W=34, HH=38, RS=29, PAD=10, pos = k => { const [q,r] = hexQR(k); return {x:W*(q+r/2), y:RS*r}; };
+  const all = [...live, ...ghosts].map(k=>({k, ...pos(k)}));
+  const minX = Math.min(...all.map(a=>a.x)), maxX = Math.max(...all.map(a=>a.x)), minY = Math.min(...all.map(a=>a.y)), maxY = Math.max(...all.map(a=>a.y));
+  const sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null, o = pos(sel || '0,0');
+  const cells = all.map(a=>{
+    const h = H[a.k], st = `left:${a.x-minX+PAD}px;top:${a.y-minY+PAD}px`;
+    if(!liveSet.has(a.k)) return `<button class="hx ghost" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
+    const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
+    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
+  }).join('');
+  const h = sel ? H[sel] : null;
+  const panel = h ? `<div class="hexpanel"><div class="small"><b>${esc(h.n||'Unnamed hex')}</b> <span class="muted">(${sel.replace(',',', ')})</span>${h.by?` · added by ${esc(userName(h.by))}`:''}</div>
+      <div class="small muted">Terrain</div><div class="hxrow">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<button class="btn ghost sm${h.t===k?' on':''}" data-a="hexT" data-v="${k}">${g} ${l}</button>`).join('')}</div>
+      <div class="small muted">Marker</div><div class="hxrow">${Object.entries(MARKERS).map(([k,[g,l]])=>`<button class="btn ghost sm${h.m===k?' on':''}" data-a="hexM" data-v="${k}">${g} ${l}</button>`).join('')}</div>
+      <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
+      ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
+    : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered.</p>';
+  return `<div class="card">${artTitle('Map')}
+    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes.</p>
+    <div id="hexmap" data-cx="${o.x-minX+PAD+W/2}" data-cy="${o.y-minY+PAD+HH/2}"><div class="hxin" style="width:${maxX-minX+W+PAD*2}px;height:${maxY-minY+HH+PAD*2}px">${cells}</div></div>
+    ${panel}
+    <div class="small muted" style="margin-top:.6rem">${live.length} hexes explored</div>
+  </div>`;
+}
+function hexTouch(k, f){ const h = db.map.hexes[k]; f(h); h.by = db.session; h.at = Date.now(); }
+
 /* ============ EVENTS ============ */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
@@ -947,7 +995,12 @@ document.addEventListener('click', e => {
       else if(a==='addGear'){ const v = String(f.elements.gearpick.value).split('|'); c.gear.push({name:v[0], slots:+v[1]||0}); }
       else if(a==='addKit'){ CRAWLING_KIT.forEach(([n,s])=>c.gear.push({name:n,slots:s})); } }
     const y = scrollY; render(); scrollTo(0,y); return; }
-  if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; }
+  if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; ui.mapScroll = null; }
+  else if(a==='hexAdd'){ const k = t.dataset.k; db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; ui.mapSel = k; }
+  else if(a==='hex'){ ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
+  else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
+  else if(a==='hexM'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.m = h.m===t.dataset.v ? '' : t.dataset.v; }); }
+  else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
   else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.loginErr=''; ui.view='calendar'; rpc('wm_logout',{p_token:tk}).catch(()=>{}); }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
@@ -991,6 +1044,7 @@ document.addEventListener('submit', e => {
   }
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
+  else if(kind==='hexnote'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
   else if(kind==='addMember'){ if(!isGM()) return; const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
   else if(kind==='char'){
