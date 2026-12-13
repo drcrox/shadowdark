@@ -347,7 +347,7 @@ const has = (m,d,k) => !!(m[d] && m[d][k]);
 const dayHas = (m,d) => !!m[d] && Object.keys(m[d]).length > 0;
 function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; else delete o[k]; if(!Object.keys(o).length) delete m[d]; }
 const myAvailMap = () => isGM() ? db.avail : (db.pavail[db.session] = db.pavail[db.session] || {});
-const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
+const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && db.allowed.includes(u.email) && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
 const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
@@ -597,7 +597,7 @@ function membersView(){
 function sysInfo(){
   const up = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
   const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
-  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Crawlers',db.users.length)}${row('Characters',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
+  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Crawlers',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Characters',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
 }
 function dayPanel(s){
   const past = s < todayStr(), evs = eventsOn(s), mine = myChars(), gm = isGM(), my = myAvailMap();
