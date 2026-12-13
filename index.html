@@ -164,40 +164,56 @@
     .mrow{grid-template-columns:minmax(0,1fr)}.mrow>.btn,.mrow>span{justify-self:start}
     form[data-f=addMember]{flex-direction:column;align-items:stretch !important}form[data-f=addMember]>*{flex:none !important;width:100%}
   }
-  /* --- v2: flush dashed boxes, single-line date boundaries, hollow purple crawls --- */
-  .cal{gap:0;padding:0 1px 1px 0}.cal .day{margin:0 -1px -1px 0;overflow:visible}.cal .day.past{overflow:hidden}.cal .day.past .bds{display:flex}
-  .bds{inset:1.25rem -1px -1px -1px;z-index:2}
-  .cal .bd{margin:0}.cal .bd.open,.cal .bd.mine,.cal .bd.demand,.cal .bd.ev{background:var(--bg)}
-  .cal .bd.open{border:1px dashed #4fae5c}.cal .bd.mine{border:1px dashed #9be09b}.cal .bd.mine.open{border:1px dashed #d8ffd8}.cal .bd.demand{border:1px dashed #2b6a36}
-  .cal .bd.ev{border:1px dashed #7a4fd0}.cal .bd.ev.full{border-color:#4a3380}.cal .bd.ev:before{content:none}
-  .cal .bd.ev .px{background:transparent;color:#c9b3ff;font-weight:700;order:0;margin:0 auto 0 0;padding:0 .3rem}
-  .cal .bd.ev .sl{order:1;color:#c9b3ff;font-weight:700;padding:0 .3rem;position:relative;z-index:1}
+  /* --- calendar v4: ASCII cell frames (+ corners, long dashes), small-dash inner boxes, content-sized cells --- */
+  .cal{gap:7px 0;padding:0}
+  .cal .day{--fr:#2f6b3a;height:auto;aspect-ratio:auto;margin:0;border:0;overflow:visible;display:flex;flex-direction:column;position:relative;
+    background-color:var(--bg);
+    background-image:linear-gradient(90deg,var(--fr) 0 7px,transparent 7px),linear-gradient(90deg,var(--fr) 0 7px,transparent 7px),linear-gradient(180deg,var(--fr) 0 7px,transparent 7px);
+    background-size:13px 1px,13px 1px,1px 13px;background-position:0 0,0 100%,0 0;background-repeat:round no-repeat,round no-repeat,no-repeat round}
+  .cal .day:nth-child(7n){background-image:linear-gradient(90deg,var(--fr) 0 7px,transparent 7px),linear-gradient(90deg,var(--fr) 0 7px,transparent 7px),linear-gradient(180deg,var(--fr) 0 7px,transparent 7px),linear-gradient(180deg,var(--fr) 0 7px,transparent 7px);
+    background-size:13px 1px,13px 1px,1px 13px,1px 13px;background-position:0 0,0 100%,0 0,100% 0;background-repeat:round no-repeat,round no-repeat,no-repeat round,no-repeat round}
+  .cal .day.blank{opacity:.45}
+  .cal .day[data-a]:hover{background-color:#0e1d11;z-index:4}
+  .cal .dow{border-bottom:0;padding-bottom:.3rem}
+  .cal .cn{position:absolute;width:0;height:0;pointer-events:none;z-index:6}
+  .cal .cn:before,.cal .cn:after{content:"";position:absolute;background:var(--fr)}
+  .cal .cn:before{width:7px;height:1px;left:var(--hx);top:var(--hy)}
+  .cal .cn:after{width:1px;height:7px;left:var(--vx);top:var(--vy)}
+  .cal .cn.tl{left:0;top:0;--hx:-3px;--hy:0;--vx:0;--vy:-3px}
+  .cal .cn.tr{right:0;top:0;--hx:-4px;--hy:0;--vx:-1px;--vy:-3px}
+  .cal .cn.bl{left:0;bottom:0;--hx:-3px;--hy:-1px;--vx:0;--vy:-4px}
+  .cal .cn.br{right:0;bottom:0;--hx:-4px;--hy:-1px;--vx:-1px;--vy:-4px}
+  .cal .day:not(:nth-child(7n)) .cn.tr,.cal .day:not(:nth-child(7n)) .cn.br{display:none}
+  .cal .day .hd{position:static;order:0;flex:none;height:1.45rem;line-height:1.45rem;padding:0 .45rem;white-space:nowrap}
+  .cal .day .bds{position:relative;inset:auto;order:1;flex:none;aspect-ratio:1/1;margin:0 4px 5px;display:flex;flex-direction:column;z-index:2}
+  .cal .day.past .bds{display:flex}
+  .cal .bd{--bc:transparent;--t:1px;--b:1px;position:relative;flex:1 1 0;min-height:0;margin:0;border:0;box-sizing:border-box;background-color:transparent;
+    background-image:linear-gradient(90deg,var(--bc) 0 2px,transparent 2px),linear-gradient(90deg,var(--bc) 0 2px,transparent 2px),linear-gradient(180deg,var(--bc) 0 2px,transparent 2px),linear-gradient(180deg,var(--bc) 0 2px,transparent 2px);
+    background-size:4px var(--t),4px var(--b),1px 4px,1px 4px;background-position:0 0,0 100%,0 0,100% 0;background-repeat:round no-repeat,round no-repeat,no-repeat round,no-repeat round}
+  .cal .bd.open,.cal .bd.mine,.cal .bd.mine.open,.cal .bd.demand,.cal .bd.ev{border:0;background-color:transparent}
+  .cal .bd:before{content:none}
+  .cal .bd.open{--bc:#4fae5c}.cal .bd.mine{--bc:#9be09b}.cal .bd.mine.open{--bc:#d8ffd8}.cal .bd.demand{--bc:#2b6a36}
+  .cal .bd.ev{--bc:#7a4fd0}.cal .bd.ev.full{--bc:#4a3380}
+  .cal .bd.jt{--t:0px}.cal .bd.jb{--b:0px}
+  .cal .bd.ev .px{background:transparent;color:#c9b3ff;font-weight:700;order:0;margin:0 auto 0 0;padding:0 .25rem}
+  .cal .bd.ev .sl{order:1;color:#c9b3ff;font-weight:700;padding:0 .25rem;position:relative;z-index:1}
   .cal .bd.ev.full .px,.cal .bd.ev.full .sl{color:#8f7cc0}
-  .cal .bd.jt{border-top-width:0}.cal .bd.jb{border-bottom-width:0}
-  .day .num{padding:0}.day .num:before{content:"[ "}.day .num:after{content:" ]"}.day.today .num:before{content:"[ "}.day.today .num:after{content:" ]"}.day .hd{white-space:nowrap}
-  .day.today .hd,.day.today .num{font-size:.7rem}.day.today .hd:before{content:"- ";color:#9a6bf0;font-weight:700}.day.today .hd:after{content:" -";color:#9a6bf0;font-weight:700}
-  @media(max-width:850px){.cal{gap:0}.bds{inset:.95rem -1px -1px -1px}.day .num:before,.day.today .num:before{content:"["}.day .num:after,.day.today .num:after{content:"]"}.day .num{font-size:.66rem}.day.today .hd:before,.day.today .hd:after{content:"-"}.cal .bd{margin:0}.cal .bd.ev .sl{display:none}.cal .bd.ev .px{padding:0 .15rem;font-size:.62rem;margin:0 auto 0 0}}
-
-/* v3: faint solid cell frame, inset dashed boxes, double line between weeks */
-.cal{gap:5px 0;padding:0}
-.cal .day{margin:0 0 0 -1px;border:1px solid #1d3a24;overflow:hidden}
-.cal .day:nth-child(7n+1){margin-left:0}
-.bds{inset:1.3rem 3px 3px 3px;z-index:2}
-.cal .bd.jt{margin-top:0}.cal .bd.jb{margin-bottom:0}
-@media(max-width:850px){.bds{inset:1rem 2px 2px 2px}}
-
-@media(min-width:851px){.cal .bd.ev{font-size:.74rem}.cal .bd.ev .px{padding:0 .2rem;text-overflow:clip}.cal .bd.ev .sl{padding:0 .2rem;margin:0}.bds{inset:1.3rem 2px 3px 2px}}
-
-.day.today .hd:before,.day.today .hd:after{content:none!important}
-.day.today .num{color:#b48cff!important;font-weight:700}
-.day.today .num:before{content:"[ "!important}.day.today .num:after{content:" ]"!important}
-.cal .day[data-a]:hover{z-index:4}
-@media(max-width:850px){.day.today .num:before{content:"["!important}.day.today .num:after{content:"]"!important}}
-
-/* square band area under the date; cells rectangular 3:4 */
-.cal .day{height:auto!important;aspect-ratio:3/4}
-.bds{bottom:auto!important;aspect-ratio:1/1;height:auto!important}
+  .cal .bd.ev{font-size:.7rem;line-height:1}.cal .bd.ev .px{flex:none;overflow:visible;text-overflow:clip}.cal .bd.ev .sl{flex:none;margin-left:auto}
+  .day .num{padding:0}.day .num:before{content:"[ "}.day .num:after{content:" ]"}
+  .day.today .num{color:#b48cff;font-weight:700}
+  @media(max-width:850px){.cal .bd.ev .px{font-size:.55rem}.cal .day .hd{height:1.15rem;line-height:1.15rem;padding:0 .2rem}.cal .day .bds{margin:0 3px 4px}.day .num:before{content:"["}.day .num:after{content:"]"}.day .num{font-size:.66rem}.cal .bd.ev .sl{display:none}.cal .bd.ev .px{padding:0 .1rem}}
 .actbar{border:1px dashed #b48cff;color:#d7c2ff;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700}
+
+  /* single line between weeks: cells draw top + left; last row also draws bottom */
+  .cal{gap:0}
+  .cal .day{--H:linear-gradient(90deg,var(--fr) 0 7px,transparent 7px);--V:linear-gradient(180deg,var(--fr) 0 7px,transparent 7px);
+    background-image:var(--H),var(--V);background-size:13px 1px,1px 13px;background-position:0 0,0 0;background-repeat:round no-repeat,no-repeat round}
+  .cal .day:nth-child(7n){background-image:var(--H),var(--V),var(--V);background-size:13px 1px,1px 13px,1px 13px;background-position:0 0,0 0,100% 0;background-repeat:round no-repeat,no-repeat round,no-repeat round}
+  .cal .day:nth-last-child(-n+7){background-image:var(--H),var(--V),var(--H);background-size:13px 1px,1px 13px,13px 1px;background-position:0 0,0 0,0 100%;background-repeat:round no-repeat,no-repeat round,round no-repeat}
+  .cal .day:nth-last-child(-n+7):nth-child(7n){background-image:var(--H),var(--V),var(--V),var(--H);background-size:13px 1px,1px 13px,1px 13px,13px 1px;background-position:0 0,0 0,100% 0,0 100%;background-repeat:round no-repeat,no-repeat round,no-repeat round,round no-repeat}
+  .cal .day:not(:nth-last-child(-n+7)) .cn.bl,.cal .day:not(:nth-last-child(-n+7)) .cn.br{display:none}
+.cal .bd.open.match{background-color:#0e1d11}
+@media(max-width:850px){.cal .bd .px:not(:empty) ~ .pc{display:none}.cal .bd .px{text-overflow:clip}.cal .day .bds{aspect-ratio:4/5}.cal .bd{font-size:.58rem}.cal .bd .pc,.cal .bd .px{line-height:1}}
 </style>
 
 
@@ -510,7 +526,7 @@ function monthGrid(mode){
   const gm = isGM(), my = myAvailMap();
   const first = new Date(ui.year, ui.month, 1), days = new Date(ui.year, ui.month+1, 0).getDate();
   let cells = '';
-  for(let i=0;i<first.getDay();i++) cells += '<div class="day blank"></div>';
+  for(let i=0;i<first.getDay();i++) cells += '<div class="day blank"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>';
   for(let d=1; d<=days; d++){
     const s = `${ui.year}-${pad(ui.month+1)}-${pad(d)}`, evs = eventsOn(s);
     const bandInfo = PARTS.map(p=>{
@@ -519,6 +535,7 @@ function monthGrid(mode){
       const me = !gm && has(my,s,p.k);
       let cls = 'bd', txt = '', sl = '';
       if(open) cls += ' open';
+      if(open && fp>=2) cls += ' match';
       if(me) cls += ' mine';
       if(!open && !me && fp) cls += ' demand';
       if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':'');
@@ -526,7 +543,7 @@ function monthGrid(mode){
       else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
       const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
       const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
-      return {cls, key: cls==='bd' ? '' : cls, act, fch, names, txt, fp, sl};
+      return {cls, key: cls==='bd' ? '' : cls.replace(' match',''), act, fch, names, txt, fp, sl};
     });
     const bands = bandInfo.map((b,i)=>{
       const jt = b.key && bandInfo[i-1] && bandInfo[i-1].key===b.key, jb = b.key && bandInfo[i+1] && bandInfo[i+1].key===b.key;
@@ -535,8 +552,9 @@ function monthGrid(mode){
     const cls = ['day', s<todayStr()?'past':'', mode==='cal'&&s===ui.sel?'sel':'', s===todayStr()?'today':''].join(' ');
     const dayAttr = mode==='cal' ? `data-a="day" data-d="${s}"` : '';
     const numAttr = mode==='avail' ? `data-a="togDay" data-d="${s}" title="Toggle the whole day"` : '';
-    cells += `<div class="${cls}" ${dayAttr}><div class="bds">${bands}</div><div class="hd"><span class="num" ${numAttr}>${d}</span></div></div>`;
+    cells += `<div class="${cls}" ${dayAttr}><div class="bds">${bands}</div><div class="hd"><span class="num" ${numAttr}>${d}</span></div><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>`;
   }
+  for(let i=(first.getDay()+days)%7; i && i<7; i++) cells += '<div class="day blank"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>';
   return `<div class="cal">${DOW.map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>`;
 }
 const partsLegend = `<span>Each day, top to bottom: Morning, Afternoon, Evening, Night</span>`;
@@ -553,7 +571,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#78b878">===</i>crawl</span><span><i class="sw" style="color:#2f5a35">xxx</i>crawl full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
