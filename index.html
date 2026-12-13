@@ -80,14 +80,18 @@
   h2.ptitle{font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white);margin:0 0 .8rem;padding-bottom:.2rem;border-bottom:1px dashed #3f7a45}
   .bd:before{content:attr(data-f);position:absolute;inset:0;overflow:hidden;white-space:nowrap;line-height:1.5;letter-spacing:.08em;font-size:.8rem;pointer-events:none;color:#4a7a4a}
   .bd .px,.bd .pc{position:relative;z-index:1;background:var(--bg);padding:0 .25rem;color:var(--white)}
-  .bd.open:before{color:#4a7a4a} .bd.mine:before{color:#3f7a45} .bd.mine.open:before{color:#b8f0b8}
-  .bd.demand:before{color:#1f4a27} .bd.ev:before{color:#78b878} .bd.ev.full:before{color:#2f5a35}
+  .bd.open,.bd.mine,.bd.demand{background:var(--bg)}
+  .bd.open{background:#245a2e} .bd.mine{background:#3f8a4c} .bd.mine.open{background:#b8f0b8} .bd.demand{background:#0e1f12}
+  .bd.open:before,.bd.mine:before,.bd.demand:before{content:none}
+  .bd.open .px,.bd.open .pc,.bd.mine .px,.bd.mine .pc,.bd.demand .px,.bd.demand .pc{background:transparent;padding:0 .2rem}
+  .bd.mine .px,.bd.mine .pc,.bd.mine.open .px,.bd.mine.open .pc{color:#050805}
+  .bd.ev:before{color:#78b878} .bd.ev.full:before{color:#2f5a35}
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
   .num[data-a]{cursor:pointer} .num[data-a]:hover{color:var(--white);text-decoration:underline;text-shadow:none}
   .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #123018;padding:.3rem 0}
   .legend{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);margin-top:.75rem;flex-wrap:wrap}
-  .sw{font-style:normal;letter-spacing:.05em;margin-right:6px}
+  .sw.bx{display:inline-block;width:11px;height:11px;vertical-align:-1px} .sw{font-style:normal;letter-spacing:.05em;margin-right:6px}
   .event{border:1px dashed var(--text);padding:.6rem .9rem;margin:.75rem 0}
   .event h3{margin:0 0 .3rem}
   .pill{display:inline-block;border:1px dashed #1f4a27;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
@@ -368,7 +372,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw" style="color:#4a7a4a">///</i>GM open</span>${isGM()?'':'<span><i class="sw" style="color:#3f7a45">:::</i>you are free</span><span><i class="sw" style="color:#b8f0b8">###</i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#78b878">===</i>crawl</span><span><i class="sw" style="color:#2f5a35">xxx</i>crawl full</span><span><i class="sw" style="color:#1f4a27">...</i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:#245a2e"></i>GM open</span>${isGM()?'':'<span><i class="sw bx" style="background:#3f8a4c"></i>you are free</span><span><i class="sw bx" style="background:#b8f0b8"></i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#78b878">===</i>crawl</span><span><i class="sw" style="color:#2f5a35">xxx</i>crawl full</span><span><i class="sw bx" style="background:#0e1f12;border:1px solid #1f4a27"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -392,7 +396,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw" style="color:#4a7a4a">///</i>you are open</span>':'<span><i class="sw" style="color:#3f7a45">:::</i>you are free</span><span><i class="sw" style="color:#4a7a4a">///</i>GM open</span><span><i class="sw" style="color:#b8f0b8">###</i>match</span>'}<span><i class="sw" style="color:#1f4a27">...</i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw bx" style="background:#245a2e"></i>you are open</span>':'<span><i class="sw bx" style="background:#3f8a4c"></i>you are free</span><span><i class="sw bx" style="background:#245a2e"></i>GM open</span><span><i class="sw bx" style="background:#b8f0b8"></i>match</span>'}<span><i class="sw bx" style="background:#0e1f12;border:1px solid #1f4a27"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
