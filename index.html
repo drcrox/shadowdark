@@ -197,6 +197,7 @@
 /* square band area under the date; cells rectangular 3:4 */
 .cal .day{height:auto!important;aspect-ratio:3/4}
 .bds{bottom:auto!important;aspect-ratio:1/1;height:auto!important}
+.actbar{border:1px dashed #b48cff;color:#d7c2ff;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700}
 </style>
 
 
@@ -243,7 +244,7 @@ const uniq = a => [...new Set(a)];
 function norm(d){
   d = d || {};
   d.users = d.users || []; d.chars = d.chars || []; d.events = d.events || []; d.allowed = d.allowed || [];
-  d.avail = d.avail || {}; d.pavail = d.pavail || {}; d.tomb = d.tomb || {}; d.tomb.chars = d.tomb.chars || []; d.tomb.events = d.tomb.events || [];
+  d.avail = d.avail || {}; d.pavail = d.pavail || {}; d.tomb = d.tomb || {}; d.tomb.chars = d.tomb.chars || []; d.tomb.events = d.tomb.events || []; d.tomb.users = d.tomb.users || [];
   const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(k => { if(m[k]===true) m[k] = {...ALL}; });
   fix(d.avail); Object.values(d.pavail).forEach(fix);
   d.events.forEach(e => { if(!e.part) e.part = 'n'; e.signups = e.signups || []; });
@@ -253,14 +254,14 @@ function norm(d){
   return d;
 }
 const shared = () => { const o = {}; Object.keys(db).forEach(k => { if(!RESERVED.includes(k)) o[k] = db[k]; }); return o; };
-function adopt(data, version, email){ db = norm(JSON.parse(JSON.stringify(data))); db.session = email; net.version = version; net.last = JSON.stringify(shared()); }
+function adopt(data, version, email){ db = norm(JSON.parse(JSON.stringify(data))); net.real = email; db.session = (email===CFG.gmEmail && ui.actAs && db.users.some(u=>u.email===ui.actAs&&u.test)) ? ui.actAs : (ui.actAs=null, email); net.version = version; net.last = JSON.stringify(shared()); }
 // When two people save at once: keep the server's copy, then re-apply what this person owns.
 function merge(R, L, me){
-  const gm = me === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
-  out.tomb = { chars: uniq([...(R.tomb.chars||[]), ...(L.tomb.chars||[])]), events: uniq([...(R.tomb.events||[]), ...(L.tomb.events||[])]) };
-  const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()];
+  const gm = (net.real||me) === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
+  out.tomb = { chars: uniq([...(R.tomb.chars||[]), ...(L.tomb.chars||[])]), events: uniq([...(R.tomb.events||[]), ...(L.tomb.events||[])]), users: uniq([...(R.tomb.users||[]), ...(L.tomb.users||[])]) };
+  const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()].filter(u => !out.tomb.users.includes(u.email));
   const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { const r = cm.get(c.id); if(!r || (c.at||0) > (r.at||0)) cm.set(c.id,c); });
-  out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id));
+  out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id) && !out.tomb.users.includes(c.owner));
   const hm = {...((R.map&&R.map.hexes)||{})}; Object.entries((L.map&&L.map.hexes)||{}).forEach(([k,h]) => { const x = hm[k]; if(!x || (h.at||0) > (x.at||0)) hm[k] = h; }); const pr=(R.map&&R.map.party)||null, pl=(L.map&&L.map.party)||null; out.map = {hexes:hm, party:(pl&&(!pr||(pl.at||0)>(pr.at||0)))?pl:pr};
   if(gm){ out.avail = L.avail; out.allowed = L.allowed; }
   if(L.pavail[me]) out.pavail[me] = L.pavail[me]; else delete out.pavail[me];
@@ -274,6 +275,8 @@ function merge(R, L, me){
     em.set(e.id, base);
   });
   out.events = [...em.values()].filter(e => !out.tomb.events.includes(e.id));
+  out.events.forEach(e => { e.signups = (e.signups||[]).filter(x => !out.tomb.users.includes(x.owner)); });
+  out.tomb.users.forEach(em => { delete out.pavail[em]; });
   return norm(out);
 }
 let saveTimer = null;
@@ -383,7 +386,7 @@ const has = (m,d,k) => !!(m[d] && m[d][k]);
 const dayHas = (m,d) => !!m[d] && Object.keys(m[d]).length > 0;
 function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; else delete o[k]; if(!Object.keys(o).length) delete m[d]; }
 const myAvailMap = () => isGM() ? db.avail : (db.pavail[db.session] = db.pavail[db.session] || {});
-const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && db.allowed.includes(u.email) && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
+const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && (db.allowed.includes(u.email) || u.test) && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
 const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
@@ -462,6 +465,7 @@ function render(){
   if(!db.session){ app.innerHTML = authView(); frame(app); return; }
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   app.innerHTML = `
+    ${actBar()}
     ${banner()}
     <div class="card menu">
       <nav>
@@ -518,7 +522,7 @@ function monthGrid(mode){
       if(me) cls += ' mine';
       if(!open && !me && fp) cls += ' demand';
       if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':'');
-        txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); sl = Math.max(0,e.max-e.signups.length)+'/'+e.max; }
+        txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); sl = e.signups.length+'/'+e.max; }
       else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
       const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
       const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
@@ -623,6 +627,55 @@ function crawlsView(){
       <p><button class="btn" type="submit">Create crawl</button> <button class="btn ghost" type="button" data-a="schedToggle">Cancel</button></p></form>`;
   return `<div class="card">${artTitle('Crawls')}<div style="margin:.4rem 0"><button class="btn sm${ui.sched?' ghost':''}" data-a="schedToggle">${ui.sched?'Close form':'[ + Schedule a crawl ]'}</button></div>${form}<p class="small muted">${evs.length} upcoming, by date. Times are in your time zone. Tap a date to open it on the calendar.</p>${body}</div>`;
 }
+/* ============ TEST USERS (GM only) ============ */
+const isRealGM = () => net.real === CFG.gmEmail;
+const TEST_FIRST = ['Brannoc','Mirelle','Dunstan','Ysolde','Gorm','Tam','Oska','Vex','Pip','Halric','Sable','Wren','Thorne','Isolde','Cobb','Nim','Rook','Maelis','Orin','Fenn'];
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function randTestChar(owner){
+  const c = ensureChar({id:uid(), owner, name:pick(TEST_FIRST), ancestry:pick(ANCESTRIES), class:pick(['Fighter','Priest','Thief','Wizard']), level:1, alignment:pick(ALIGNMENTS)}, true);
+  STATS.forEach(k => { c.base[k] = d6like(6)+d6like(6)+d6like(6); });
+  c.hpRolls = [rollHd(c)];
+  normTalents(c);
+  if(c.class==='Priest'||c.class==='Wizard'){ const al = derive(c).allow; c.spells = []; al.forEach((cnt,i)=>{ const L = [...SPELLS[c.class][i+1]]; for(let k=0;k<cnt && L.length;k++) c.spells.push(L.splice(Math.floor(Math.random()*L.length),1)[0]); }); }
+  c.talents = c.talents.slice(0, talentSlots(c));
+  const d = derive(c); c.stats = d.stats; c.hp = d.hp; c.ac = d.ac; c.at = Date.now(); return c;
+}
+function makeTestUsers(n, k){
+  const used = new Set(db.users.map(u=>u.name));
+  for(let i=0;i<n;i++){
+    let nm; for(let t=0;t<30;t++){ nm = '[TESTEE] ' + pick(TEST_FIRST); if(!used.has(nm)) break; }
+    if(used.has(nm)) nm += ' ' + (1+Math.floor(Math.random()*99));
+    used.add(nm);
+    const email = 'testee-' + uid() + '@test.invalid';
+    db.users.push({email, name:nm, test:1});
+    for(let j=0;j<k;j++) db.chars.push(randTestChar(email));
+  }
+}
+function deleteTestUser(em){
+  const u = db.users.find(x=>x.email===em); if(!u || !u.test) return;
+  db.chars.filter(c=>c.owner===em).forEach(c => db.tomb.chars.push(c.id));
+  db.chars = db.chars.filter(c=>c.owner!==em);
+  db.events.forEach(e => { e.signups = e.signups.filter(x=>x.owner!==em); });
+  delete db.pavail[em]; db.users = db.users.filter(x=>x.email!==em);
+  if(!db.tomb.users.includes(em)) db.tomb.users.push(em);
+  if(ui.actAs===em){ ui.actAs = null; db.session = net.real; }
+}
+function testUsersBlock(){
+  const tus = db.users.filter(u=>u.test); if(!tus.length && !isGM()) return '';
+  const rows = tus.map(u => { const cs = db.chars.filter(c=>c.owner===u.email);
+    return `<div class="mrow"><div class="mi"><div class="me">${esc(u.name)}</div><div class="small muted">${cs.length?cs.map(c=>esc(c.name+' the '+c.ancestry+(c.class&&c.class!=='None'?' '+c.class:'')+' '+c.level)).join(' · '):'no crawlers'}</div></div>
+      ${isGM()?`<span style="display:flex;gap:.4rem"><button class="btn sm" data-a="actAs" data-e="${esc(u.email)}">Act as</button><button class="btn danger sm" data-a="delTest" data-e="${esc(u.email)}">Delete</button></span>`:'<span class="muted small">test</span>'}</div>`; }).join('');
+  const opts = (a,b,sel) => Array.from({length:b-a+1},(_,i)=>`<option${a+i===sel?' selected':''}>${a+i}</option>`).join('');
+  return `<div style="margin-top:1.4rem"><div style="color:var(--green);letter-spacing:.08em">-- TEST USERS --</div>
+    <p class="small muted">${isGM()?'Fake users with fake crawlers for trying things out. Everyone can see them, marked [TESTEE]. They cannot log in.':'Fake users the GM uses for testing. They are marked [TESTEE].'}</p>
+    ${isGM()?`<form data-f="mkTest" class="row" style="align-items:flex-end"><div><label>Users</label><select name="n">${opts(1,5,2)}</select></div><div><label>Crawlers each</label><select name="k">${opts(0,3,2)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>`:''}
+    ${rows}
+    ${isGM()&&tus.length?`<p style="margin-top:.8rem"><button class="btn danger sm" data-a="delAllTest">Delete all test users</button></p>`:''}</div>`;
+}
+function actBar(){
+  if(!(isRealGM() && ui.actAs)) return '';
+  return `<div class="actbar"><span>ACTING AS ${esc(userName(db.session))}</span><button class="btn sm" data-a="unAct">Return to GM</button></div>`;
+}
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
     return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
@@ -632,6 +685,7 @@ function membersView(){
     <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove users.'}</p>
     ${rows}
     ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new user email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
+    ${testUsersBlock()}
   </div>`;
 }
 function sysInfo(){
@@ -1099,7 +1153,7 @@ document.addEventListener('click', e => {
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
   else if(a==='hexM'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.m = h.m===t.dataset.v ? '' : t.dataset.v; }); }
   else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
-  else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.loginErr=''; ui.view='calendar'; rpc('wm_logout',{p_token:tk}).catch(()=>{}); }
+  else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.actAs = null; ui.loginErr=''; ui.view='calendar'; rpc('wm_logout',{p_token:tk}).catch(()=>{}); }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
   else if(a==='day'){ if(t.dataset.go) ui.view = t.dataset.go; ui.sel = t.dataset.d; ui.scrollDay = !t.dataset.go; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
@@ -1111,6 +1165,10 @@ document.addEventListener('click', e => {
     const allOn = ds.length && ds.every(s => ks.every(k => has(m,s,k))); ds.forEach(s => ks.forEach(k => setPart(m,s,k,!allOn))); save(); }
   else if(a==='clearMonth'){ const m = myAvailMap(), pre = `${ui.year}-${pad(ui.month+1)}-`, ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
+  else if(a==='actAs'){ if(!isGM()) return; const em = t.dataset.e; if(!db.users.some(u=>u.email===em&&u.test)) return; ui.actAs = em; db.session = em; ui.editing = null; ui.view = 'calendar'; ui.sel = null; }
+  else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; db.session = net.real; ui.editing = null; ui.view = 'members'; ui.sel = null; }
+  else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
+  else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
   else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
@@ -1186,6 +1244,7 @@ document.addEventListener('submit', e => {
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
   else if(kind==='hexnote'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
+  else if(kind==='mkTest'){ if(!isGM()) return; makeTestUsers(Math.max(1,Math.min(5,+v.n||1)), Math.max(0,Math.min(3,+v.k||0))); ui.msg = 'Test users created.'; }
   else if(kind==='addMember'){ if(!isGM()) return; const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
   else if(kind==='char'){
