@@ -158,15 +158,15 @@ const CFG = {
   artTitle: 'Shadowdark',          // big ASCII-art banner text
   subtitle: 'Crawl Net v1.0',
   gmEmail: 'dr.crox.gm@gmail.com',
-  password: 'SHADOWDARK',          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
+  supabaseUrl: 'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
+  supabaseKey: 'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',   // public key, safe in the page; the data is locked behind the server login          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
 const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
 const CLASSES    = ['None','Fighter','Priest','Thief','Wizard'];   // 'None' = level 0 (no class yet)
 const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
 const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
 
-/* ============ STORAGE (mock: browser localStorage) ============ */
-const KEY = 'wm-crawl-board-v2';
+/* ============ STORAGE (shared database on Supabase) ============ */
 const uid = () => Math.random().toString(36).slice(2, 9);
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -174,30 +174,110 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); ret
 const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function seed() {
-  return { users:[{email:CFG.gmEmail,name:'The GM'}], chars:[], avail:{}, pavail:{}, events:[], allowed:[CFG.gmEmail], session:null };
+
+const TOKEN_KEY = 'wm-token-v1';
+const net = { token: localStorage.getItem(TOKEN_KEY) || '', version: 0, last: '', busy: false, again: false, status: '' };
+let db = null;
+const RESERVED = ['session'];
+async function rpc(fn, body){
+  const r = await fetch(CFG.supabaseUrl + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey: CFG.supabaseKey, 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
 }
-let db;
-function load(){ try{ db = JSON.parse(localStorage.getItem(KEY)); }catch(e){} if(!db) db = seed(); if(!db.pavail) db.pavail = {}; migrate(); }
-function migrate(){
-  const FAKE = e => /@example\.com$/.test(e||'');
-  db.users = db.users.filter(u=>!FAKE(u.email)); db.allowed = (db.allowed||[]).filter(e=>!FAKE(e));
-  db.chars = db.chars.filter(c=>!FAKE(c.owner)); db.events = db.events.filter(e=>!FAKE(e.creator));
-  Object.keys(db.pavail||{}).forEach(k=>{ if(FAKE(k)) delete db.pavail[k]; });
-  if(FAKE(db.session)) db.session = null;
-  const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(d => { if(m[d]===true) m[d] = {...ALL}; });
-  fix(db.avail); Object.values(db.pavail).forEach(fix);
-  db.events.forEach(e => { if(!e.part) e.part = 'n'; });
-  if(!db.allowed) db.allowed = db.users.map(u=>u.email);
-  if(CFG.gmEmail !== 'gm@example.com'){
-    db.allowed = db.allowed.filter(e=>e!=='gm@example.com'); db.users = db.users.filter(u=>u.email!=='gm@example.com');
-    if(db.session==='gm@example.com') db.session = null;
+const uniq = a => [...new Set(a)];
+function norm(d){
+  d = d || {};
+  d.users = d.users || []; d.chars = d.chars || []; d.events = d.events || []; d.allowed = d.allowed || [];
+  d.avail = d.avail || {}; d.pavail = d.pavail || {}; d.tomb = d.tomb || {}; d.tomb.chars = d.tomb.chars || []; d.tomb.events = d.tomb.events || [];
+  const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(k => { if(m[k]===true) m[k] = {...ALL}; });
+  fix(d.avail); Object.values(d.pavail).forEach(fix);
+  d.events.forEach(e => { if(!e.part) e.part = 'n'; e.signups = e.signups || []; });
+  if(!d.allowed.includes(CFG.gmEmail)) d.allowed.unshift(CFG.gmEmail);
+  if(!d.users.some(u=>u.email===CFG.gmEmail)) d.users.unshift({email:CFG.gmEmail,name:'The GM'});
+  return d;
+}
+const shared = () => { const o = {}; Object.keys(db).forEach(k => { if(!RESERVED.includes(k)) o[k] = db[k]; }); return o; };
+function adopt(data, version, email){ db = norm(JSON.parse(JSON.stringify(data))); db.session = email; net.version = version; net.last = JSON.stringify(shared()); }
+// When two people save at once: keep the server's copy, then re-apply what this person owns.
+function merge(R, L, me){
+  const gm = me === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
+  out.tomb = { chars: uniq([...(R.tomb.chars||[]), ...(L.tomb.chars||[])]), events: uniq([...(R.tomb.events||[]), ...(L.tomb.events||[])]) };
+  const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()];
+  const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { if(c.owner===me || !cm.has(c.id)) cm.set(c.id,c); });
+  out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id));
+  if(gm){ out.avail = L.avail; out.allowed = L.allowed; }
+  if(L.pavail[me]) out.pavail[me] = L.pavail[me]; else delete out.pavail[me];
+  const em = new Map(R.events.map(e=>[e.id,e]));
+  L.events.forEach(e => {
+    const r = em.get(e.id);
+    if(!r){ if(e.creator===me || gm) em.set(e.id, e); return; }
+    const base = (e.creator===me || gm) ? {...e} : {...r};
+    const sg = [...r.signups.filter(x=>x.owner!==me), ...e.signups.filter(x=>x.owner===me)], seen = new Set();
+    base.signups = sg.filter(x => !seen.has(x.charId) && seen.add(x.charId));
+    em.set(e.id, base);
+  });
+  out.events = [...em.values()].filter(e => !out.tomb.events.includes(e.id));
+  return norm(out);
+}
+let saveTimer = null;
+function setStatus(t){ net.status = t; const el = document.getElementById('netstat'); if(el) el.textContent = t; }
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(push, 250); }
+async function push(){
+  if(!db || !db.session) return;
+  if(net.busy){ net.again = true; return; }
+  const cur = JSON.stringify(shared()); if(cur === net.last) return;
+  net.busy = true; setStatus('saving...');
+  try{
+    for(let i=0; i<4; i++){
+      const r = await rpc('wm_save', { p_token: net.token, p_data: shared(), p_base: net.version });
+      if(!r.ok){ setStatus('signed out'); db.session = null; net.token = ''; localStorage.removeItem(TOKEN_KEY); render(); return; }
+      if(!r.conflict){ net.version = r.version; net.last = JSON.stringify(shared()); setStatus('saved'); break; }
+      const email = db.session, m = merge(norm(r.data), norm(shared()), email);
+      Object.keys(db).forEach(k => delete db[k]); Object.assign(db, m); db.session = email; net.version = r.version; render();
+      if(i===3) setStatus('could not save, try again');
+    }
+  }catch(e){ setStatus('offline - changes not saved yet'); setTimeout(()=>save(), 5000); }
+  net.busy = false;
+  if(net.again){ net.again = false; save(); }
+}
+async function pull(){
+  if(!db || !db.session || net.busy || document.hidden) return;
+  if(JSON.stringify(shared()) !== net.last){ save(); return; }
+  try{
+    const r = await rpc('wm_load', { p_token: net.token });
+    if(!r.ok){ db.session = null; net.token = ''; localStorage.removeItem(TOKEN_KEY); render(); return; }
+    if(r.version !== net.version){
+      const ae = document.activeElement;
+      if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // don't disturb someone mid-typing; next poll will catch up
+      adopt(r.data, r.version, r.email); render();
+    }
+    setStatus('saved');
+  }catch(e){ setStatus('offline'); }
+}
+async function boot(){
+  if(net.token){
+    try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); ui.loading = false; render(); return; } }
+    catch(e){ ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
+    net.token = ''; localStorage.removeItem(TOKEN_KEY);
   }
-  if(!db.allowed.includes(CFG.gmEmail)) db.allowed.unshift(CFG.gmEmail);
-  if(!db.users.some(u=>u.email===CFG.gmEmail)) db.users.unshift({email:CFG.gmEmail,name:'The GM'});
+  db = norm(null); db.session = null; ui.loading = false; render();
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
-load();
+async function doLogin(email, password){
+  ui.loginErr = ''; ui.busy = true; render();
+  try{
+    const r = await rpc('wm_login', { p_email: email, p_password: password });
+    if(r.ok){
+      net.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); adopt(r.data, r.version, r.email);
+      if(!db.users.some(u=>u.email===r.email)) db.users.push({email:r.email, name:r.email.split('@')[0]});
+      ui.view = 'calendar'; ui.busy = false; save(); render(); return;
+    }
+    ui.loginErr = 'Email or password not accepted.';
+  }catch(e){ ui.loginErr = 'Cannot reach the server. Check your connection and try again.'; }
+  ui.busy = false; render();
+}
+setInterval(pull, 20000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) pull(); });
+window.addEventListener('online', () => { save(); pull(); });
 
 /* ============ HELPERS ============ */
 const me = () => db.users.find(u => u.email === db.session);
@@ -231,7 +311,7 @@ const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short'
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
-const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'' };
+const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -301,6 +381,7 @@ function frame(root){
 /* ============ VIEWS ============ */
 function render(){
   const app = document.getElementById('app');
+  if(ui.loading || !db){ app.innerHTML = '<div class="login"><p class="muted" style="text-align:center">Loading...</p></div>'; return; }
   if(!db.session){ app.innerHTML = authView(); frame(app); return; }
   app.innerHTML = `
     ${banner()}
@@ -318,7 +399,8 @@ function render(){
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
       ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' && isGM() ? membersView() : editView()
     }</main>
-    <div class="bar" style="margin-top:1.5rem"></div>`;
+    <div class="bar" style="margin-top:1.5rem"></div>
+    <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
   ui.msg = '';
   frame(app);
   if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
@@ -331,7 +413,7 @@ function authView(){
       <input name="email" type="email" placeholder="email" required autofocus>
       <input name="password" type="password" placeholder="password" required>
       ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
-      <button type="submit" class="btn" style="align-self:center">Login</button>
+      <button type="submit" class="btn" style="align-self:center" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button>
     </form>
     </div>`;
 }
@@ -426,7 +508,10 @@ function settingsView(){
       <label>Phone number (optional)</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-123-4567" value="${esc(u.phone||'')}">
       <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other crawlers (on crawl sign-ups and the member list)</label>
       <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
-    </form></div>`;
+    </form>
+    ${isGM()?`<form data-f="setpw" style="margin-top:1.5rem"><label>Change the shared login password (GM only)</label>
+      <input name="pw" type="text" autocomplete="off" placeholder="new password (6+ characters)" required minlength="6">
+      <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
@@ -539,7 +624,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
   if(a==='nav'){ ui.view = t.dataset.v; }
-  else if(a==='signout'){ db.session = null; ui.loginErr=''; ui.view='calendar'; save(); }
+  else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.loginErr=''; ui.view='calendar'; rpc('wm_logout',{p_token:tk}).catch(()=>{}); }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
   else if(a==='day'){ if(t.dataset.go) ui.view = t.dataset.go; ui.sel = t.dataset.d; ui.scrollDay = !t.dataset.go; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
@@ -553,12 +638,12 @@ document.addEventListener('click', e => {
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
   else if(a==='removeMember'){ const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
-  else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); save(); }
+  else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
   else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
   else if(a==='editChar'){ ui.editing = JSON.parse(JSON.stringify(charById(t.dataset.c))); ui.view='edit'; }
   else if(a==='delChar'){ if(!confirm('Delete this character and remove them from any crawls?')) return;
-    const id = t.dataset.c; db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
-  render();
+    const id = t.dataset.c; db.tomb.chars.push(id); db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
+  save(); render();
 });
 document.addEventListener('change', e => {
   if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
@@ -566,14 +651,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
-  if(kind==='login'){
-    const email = String(v.email||'').trim().toLowerCase();
-    if(db.allowed.includes(email) && String(v.password||'').trim().toUpperCase() === CFG.password){
-      let u = db.users.find(x=>x.email===email);
-      if(!u){ u = {email, name: email.split('@')[0]}; db.users.push(u); }
-      db.session = email; ui.view = 'calendar'; ui.loginErr = '';
-    } else ui.loginErr = 'Email or password not accepted.';
-  }
+  if(kind==='login'){ doLogin(String(v.email||'').trim().toLowerCase(), String(v.password||'')); return; }
   else if(kind==='newEvent'){
     const ev = {id:uid(), date:f.dataset.d, part:v.part, title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
     if(v.char) ev.signups.push({charId:v.char, owner:db.session});
@@ -583,6 +661,7 @@ document.addEventListener('submit', e => {
     const ev = db.events.find(x=>x.id===f.dataset.e);
     if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session))ev.signups.push({charId:v.char, owner:db.session});
   }
+  else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
   else if(kind==='addMember'){ const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
@@ -598,7 +677,7 @@ document.addEventListener('submit', e => {
   }
   save(); render();
 });
-render();
+boot();
 </script>
 </body>
 </html>
