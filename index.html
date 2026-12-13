@@ -7,8 +7,8 @@
 <style>
   /* BBS / ANSI-art look */
   :root{
-    --bg:#000; --text:#aaaaaa; --white:#ffffff; --blue:#0000aa; --muted:#6b6b6b;
-    --green:#55ff55; --cyan:#55ffff; --yellow:#ffff55; --red:#aa0000; --lred:#ff5555;
+    --bg:#000; --text:#2fd82f; --white:#c8ffc8; --blue:#0b4d0b; --muted:#1f8f1f;
+    --green:#5dff5d; --cyan:#8cff8c; --yellow:#ffb000; --red:#aa0000; --lred:#ff6a5a;
   }
   *{box-sizing:border-box;border-radius:0 !important}
   html{background:var(--bg)}
@@ -20,13 +20,13 @@
   h3{display:inline-block;background:var(--blue);color:var(--white);padding:0 .6rem;text-transform:uppercase;font-size:1rem;letter-spacing:.04em}
   a{color:var(--cyan)}
   svg.pix{display:block;height:auto;max-width:100%;margin:.2rem 0 .8rem}
-  .bar{height:12px;background:#d8d8d8;box-shadow:8px 6px 0 var(--blue);margin:0 8px 14px 0}
+  .bar{height:12px;background:#9dff9d;box-shadow:8px 6px 0 #0b5a0b;margin:0 8px 14px 0}
   .spaced{background:var(--blue);color:var(--white);text-align:right;padding:0 .6rem;white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem}
   .strip{background:var(--blue);color:var(--white);padding:0 .6rem}
   .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;background:var(--blue);color:var(--white);padding:0 .6rem;margin:0 0 1.1rem}
   .menu nav{display:flex;gap:.9rem;flex-wrap:wrap}
   .menu nav button{background:none;border:0;color:var(--white);font:inherit;cursor:pointer;padding:0 .4rem;text-transform:uppercase}
-  .menu nav button.on,.menu nav button:hover{background:#d8d8d8;color:#000}
+  .menu nav button.on,.menu nav button:hover{background:var(--text);color:#000}
   .menu .who{margin-left:auto;font-size:.9rem}
   .badge{display:inline-block;font-size:.75rem;padding:0 .4rem;background:var(--red);color:#fff;margin-left:.35rem}
   main{padding:0}
@@ -63,7 +63,7 @@
   .cal-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
   .dow{text-align:center;font-size:.75rem;color:var(--white);background:var(--blue);text-transform:uppercase}
-  .day{background:#000;border:1px dashed #555;cursor:default;position:relative;overflow:hidden}
+  .day{background:#000;border:1px dashed #1f6f1f;cursor:default;position:relative;overflow:hidden}
   .day.blank{background:transparent;border:0}
   .day.past{opacity:.4}
   .day.sel{outline:2px solid var(--white);outline-offset:-2px}
@@ -75,12 +75,13 @@
   .bd{flex:1;display:flex;align-items:center;gap:.3rem;font-size:.68rem;padding:0 5px 0 1.9em;overflow:hidden;white-space:nowrap;min-height:0}
   .bd .px{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .bd .pc{order:2;color:var(--cyan);font-style:normal;text-shadow:0 0 3px #000}
-  .bd.open{background:#0a7d0a}
-  .bd.mine{background:#8a8a00;color:#fff}
-  .bd.mine.open{background:#008a8a;color:#fff}
-  .bd.demand{background:#14143c}
-  .bd.ev{background:var(--blue);color:#fff}
-  .bd.ev.full{background:#555}
+  .bd.open{background:#17a317}
+  .bd.mine{background:#a06a00;color:#fff}
+  .bd.mine.open{background:#5dff5d;color:#000}
+  .bd.mine.open .pc{color:#000}
+  .bd.demand{background:#0b2a0b}
+  .bd.ev{background:#007a7a;color:#fff}
+  .bd.ev.full{background:#4a4a4a}
   .bd.open .pc,.bd.mine .pc,.bd.ev .pc{color:#fff}
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
@@ -90,10 +91,10 @@
   .sw{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px}
   .event{border:1px dashed var(--text);padding:.6rem .9rem;margin:.75rem 0}
   .event h3{margin:0 0 .3rem}
-  .pill{display:inline-block;border:1px dashed #555;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
+  .pill{display:inline-block;border:1px dashed #1f6f1f;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
-  .stats div{border:1px dashed #555;font-size:.8rem;color:var(--cyan)}
+  .stats div{border:1px dashed #1f6f1f;font-size:.8rem;color:var(--cyan)}
   .stats b{display:block;font-size:1rem;color:var(--white)}
   .info{margin:.4rem 0 0}
   .info div{display:grid;grid-template-columns:10.5em 1fr;background:var(--blue);color:var(--white);margin-bottom:2px;padding:0 .5rem}
@@ -112,7 +113,7 @@
   .banner{border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .8rem;font-size:.85rem;margin-bottom:1rem}
   .demo{margin-top:2rem;font-size:.85rem;color:var(--muted)}
   .demo select{width:auto;display:inline-block;padding:0 .3rem}
-  .gearbar{height:10px;border:1px dashed #555;margin-top:.25rem}
+  .gearbar{height:10px;border:1px dashed #1f6f1f;margin-top:.25rem}
   .gearbar i{display:block;height:100%;background:var(--green)} .gearbar i.over{background:var(--lred)}
   ul.tight{margin:.25rem 0;padding-left:1.1rem;list-style:"- "}
   summary{cursor:pointer;color:var(--cyan)}
@@ -232,8 +233,8 @@ function pix(text, p){
     x += g[0].length + 1;
   }
   const sh=Math.max(2,Math.round(p*0.6)), W=(x-1)*p+sh, H=7*p+sh;
-  const shade=['#ffffff','#ffffff','#e4e4e4','#cfcfcf','#b8b8b8','#a0a0a0','#a0a0a0'];
-  const shadow=cells.map(([c,r])=>`<rect x="${c*p+sh}" y="${r*p+sh}" width="${p}" height="${p}" fill="#0000aa"/>`).join('');
+  const shade=['#d6ffd6','#d6ffd6','#a8ffa8','#7dff7d','#4fe04f','#33cc33','#33cc33'];
+  const shadow=cells.map(([c,r])=>`<rect x="${c*p+sh}" y="${r*p+sh}" width="${p}" height="${p}" fill="#0b5a0b"/>`).join('');
   const fill=cells.map(([c,r])=>`<rect x="${c*p}" y="${r*p}" width="${p}" height="${p}" fill="${shade[r]}"/>`).join('');
   return `<svg class="pix" viewBox="0 0 ${W} ${H}" width="${W}" shape-rendering="crispEdges" role="img" aria-label="${esc(text)}">${shadow}${fill}</svg>`;
 }
@@ -339,7 +340,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw" style="background:#0a7d0a"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#8a8a00"></i>you are free</span><span><i class="sw" style="background:#008a8a"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:var(--blue)"></i>crawl</span><span><i class="sw" style="background:#555"></i>crawl full</span><span><i class="sw" style="background:#14143c;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw" style="background:#17a317"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#a06a00"></i>you are free</span><span><i class="sw" style="background:#5dff5d"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:#007a7a"></i>crawl</span><span><i class="sw" style="background:#4a4a4a"></i>crawl full</span><span><i class="sw" style="background:#0b2a0b;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -363,7 +364,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw" style="background:#0a7d0a"></i>you are open</span>':'<span><i class="sw" style="background:#8a8a00"></i>you are free</span><span><i class="sw" style="background:#0a7d0a"></i>GM open</span><span><i class="sw" style="background:#008a8a"></i>match</span>'}<span><i class="sw" style="background:#14143c;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw" style="background:#17a317"></i>you are open</span>':'<span><i class="sw" style="background:#a06a00"></i>you are free</span><span><i class="sw" style="background:#17a317"></i>GM open</span><span><i class="sw" style="background:#5dff5d"></i>match</span>'}<span><i class="sw" style="background:#0b2a0b;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
