@@ -219,6 +219,7 @@
 .cal .bd.ev.l1{--bc:#ffa040}.cal .bd.ev.l1 .px,.cal .bd.ev.l1 .sl{color:#ffa040}
 .cal .bd.ev.full{--bc:transparent;background-color:#3b2475;box-shadow:inset 0 0 0 1px #b48cff,0 0 7px rgba(154,107,240,.55)}.cal .bd.ev.full .px,.cal .bd.ev.full .sl{color:#e6d9ff}
 .cal .bd.ev.full{--bc:#d7c2ff;box-shadow:0 0 7px rgba(154,107,240,.55)}
+.cal .bd.nb{--b:0px}
 </style>
 
 
@@ -551,9 +552,12 @@ function monthGrid(mode){
       const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
       return {cls, key: cls==='bd' ? '' : cls.replace(' match',''), act, fch, names, txt, fp, sl};
     });
+    const bandColor = c => c.includes(' ev') ? (c.includes('full')?'#d7c2ff':c.includes(' l1')?'#ffa040':c.includes(' l2')?'#c6f03c':'#7a4fd0') : c.includes('mine')&&c.includes('open') ? '#d8ffd8' : c.includes('open') ? '#4fae5c' : c.includes('mine') ? '#9be09b' : c.includes('demand') ? '#2b6a36' : 'transparent';
     const bands = bandInfo.map((b,i)=>{
+      const pv = bandInfo[i-1], nx = bandInfo[i+1];
+      const ju = b.key && pv && pv.key && pv.key!==b.key, nb = b.key && nx && nx.key && nx.key!==b.key;
       const jt = b.key && bandInfo[i-1] && bandInfo[i-1].key===b.key, jb = b.key && bandInfo[i+1] && bandInfo[i+1].key===b.key;
-      return `<div class="${b.cls}${jt?' jt':''}${jb?' jb':''}"${b.act} data-f="${b.fch.repeat(60)}" title="${b.names}"><span class="px">${b.txt}</span>${b.sl?`<span class="sl">${b.sl}</span>`:(b.fp?`<i class="pc">${b.fp}</i>`:'')}</div>`;
+      return `<div class="${b.cls}${jt?' jt':''}${jb?' jb':''}${nb?' nb':''}${ju?' ju':''}" style="--uc:${ju?bandColor(pv.cls):'transparent'}"${b.act} data-f="${b.fch.repeat(60)}" title="${b.names}"><span class="px">${b.txt}</span>${b.sl?`<span class="sl">${b.sl}</span>`:(b.fp?`<i class="pc">${b.fp}</i>`:'')}</div>`;
     }).join('');
     const cls = ['day', s<todayStr()?'past':'', mode==='cal'&&s===ui.sel?'sel':'', s===todayStr()?'today':''].join(' ');
     const dayAttr = mode==='cal' ? `data-a="day" data-d="${s}"` : '';
