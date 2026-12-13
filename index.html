@@ -7,8 +7,8 @@
 <style>
   /* BBS / ANSI-art look */
   :root{
-    --bg:#0e0e0e; --text:#c8c8c8; --white:#f2f2f2; --blue:#4a4a4a; --muted:#8c8c8c;
-    --green:#9a9a9a; --cyan:#d8d8d8; --yellow:#d8d8d8; --red:#b0b0b0; --lred:#d0d0d0;
+    --bg:#0b0a0d; --text:#cfcbd6; --white:#f2f0f5; --blue:#3b1d5a; --muted:#8a8596;
+    --green:#a9a3b8; --cyan:#d8d4e0; --yellow:#d8d4e0; --red:#a9a3b8; --lred:#d0cbd9;
   }
   *{box-sizing:border-box;border-radius:0 !important}
   html{background:var(--bg)}
@@ -20,7 +20,7 @@
   h3{display:inline-block;background:var(--blue);color:var(--white);padding:0 .6rem;text-transform:uppercase;font-size:1rem;letter-spacing:.04em}
   a{color:var(--cyan)}
   pre.asc{margin:.2rem 0 .8rem;font-family:inherit;font-weight:700;line-height:1.02;white-space:pre;overflow:hidden}
-  .bar{height:12px;background:#f0f0f0;box-shadow:8px 6px 0 #3a3a3a;margin:0 8px 14px 0}
+  .bar{height:12px;background:#f2f0f5;box-shadow:8px 6px 0 #3b1d5a;margin:0 8px 14px 0}
   .spaced{background:var(--blue);color:var(--white);text-align:right;padding:0 .6rem;white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem}
   .strip{background:var(--blue);color:var(--white);padding:0 .6rem}
   .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;background:var(--blue);color:var(--white);padding:0 .6rem;margin:0 0 1.1rem}
@@ -63,7 +63,7 @@
   .cal-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
   .dow{text-align:center;font-size:.75rem;color:var(--white);background:var(--blue);text-transform:uppercase}
-  .day{background:var(--bg);border:1px dashed #555555;cursor:default;position:relative;overflow:hidden}
+  .day{background:var(--bg);border:1px dashed #4a4458;cursor:default;position:relative;overflow:hidden}
   .day.blank{background:transparent;border:0}
   .day.past{opacity:.4}
   .day.sel{outline:2px solid var(--white);outline-offset:-2px}
@@ -75,26 +75,26 @@
   .bd{flex:1;display:flex;align-items:center;gap:.3rem;font-size:.68rem;padding:0 5px 0 1.9em;overflow:hidden;white-space:nowrap;min-height:0}
   .bd .px{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .bd .pc{order:2;color:var(--cyan);font-style:normal;text-shadow:0 0 3px #000}
-  .bd.open{background:#707070}
-  .bd.mine{background:#444444;color:#fff}
-  .bd.mine.open{background:#f0f0f0;color:#000}
+  .bd.open{background:#6e6a78}
+  .bd.mine{background:#3b1d5a;color:#fff}
+  .bd.mine.open{background:#f2f0f5;color:#000}
   .bd.mine.open .pc{color:#000}
-  .bd.demand{background:#1c1c1c}
-  .bd.ev{background:#b8b8b8;color:#000}
-  .bd.ev.full{background:#2e2e2e;color:#fff;box-shadow:inset 0 0 0 1px #888}
+  .bd.demand{background:#17141c}
+  .bd.ev{background:#a9a3b8;color:#000}
+  .bd.ev.full{background:#2a1840;color:#fff;box-shadow:inset 0 0 0 1px #6a5a88}
   .bd.open{color:#000}.bd.open .pc,.bd.ev .pc{color:#000}.bd.mine .pc,.bd.ev.full .pc{color:#fff}
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
   .num[data-a]{cursor:pointer} .num[data-a]:hover{background:var(--white);color:#000;text-shadow:none}
-  .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #333333;padding:.3rem 0}
+  .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #2a2633;padding:.3rem 0}
   .legend{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);margin-top:.75rem;flex-wrap:wrap}
   .sw{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px}
   .event{border:1px dashed var(--text);padding:.6rem .9rem;margin:.75rem 0}
   .event h3{margin:0 0 .3rem}
-  .pill{display:inline-block;border:1px dashed #555555;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
+  .pill{display:inline-block;border:1px dashed #4a4458;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
-  .stats div{border:1px dashed #555555;font-size:.8rem;color:var(--cyan)}
+  .stats div{border:1px dashed #4a4458;font-size:.8rem;color:var(--cyan)}
   .stats b{display:block;font-size:1rem;color:var(--white)}
   .info{margin:.4rem 0 0}
   .info div{display:grid;grid-template-columns:10.5em 1fr;background:var(--blue);color:var(--white);margin-bottom:2px;padding:0 .5rem}
@@ -113,7 +113,7 @@
   .banner{border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .8rem;font-size:.85rem;margin-bottom:1rem}
   .demo{margin-top:2rem;font-size:.85rem;color:var(--muted)}
   .demo select{width:auto;display:inline-block;padding:0 .3rem}
-  .gearbar{height:10px;border:1px dashed #555555;margin-top:.25rem}
+  .gearbar{height:10px;border:1px dashed #4a4458;margin-top:.25rem}
   .gearbar i{display:block;height:100%;background:var(--green)} .gearbar i.over{background:var(--lred)}
   ul.tight{margin:.25rem 0;padding-left:1.1rem;list-style:"- "}
   summary{cursor:pointer;color:var(--cyan)}
@@ -225,7 +225,7 @@ const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), 
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
-const COL=['#ffffff','#f0f0f0','#e0e0e0','#d0d0d0','#c0c0c0','#b0b0b0','#a0a0a0'];
+const COL=['#ffffff','#f2f0f5','#e2dfe8','#d0cbd9','#bdb7c9','#a9a3b8','#948da6'];
 const mk0=w=>{ const rows=Array(7).fill(''); for(const ch of w){ AG[ch].slice(0,7).forEach((r,i)=>{ rows[i]+=r; }); } return rows.map(r=>r.replace(/\s+$/,'')); };
 const AG={"A": ["      .o.       ", "     .888.      ", "    .8\"888.     ", "   .8' `888.    ", "  .88ooo8888.   ", " .8'     `888.  ", "o88o     o8888o ", "                ", "                ", "                "], "B": ["oooooooooo.  ", "`888'   `Y8b ", " 888     888 ", " 888oooo888' ", " 888    `88b ", " 888    .88P ", "o888bood8P'  ", "             ", "             ", "             "], "C": ["  .oooooo.   ", " d8P'  `Y8b  ", "888          ", "888          ", "888          ", "`88b    ooo  ", " `Y8bood8P'  ", "             ", "             ", "             "], "D": ["oooooooooo.   ", "`888'   `Y8b  ", " 888      888 ", " 888      888 ", " 888      888 ", " 888     d88' ", "o888bood8P'   ", "              ", "              ", "              "], "E": ["oooooooooooo ", "`888'     `8 ", " 888         ", " 888oooo8    ", " 888    \"    ", " 888       o ", "o888ooooood8 ", "             ", "             ", "             "], "F": ["oooooooooooo ", "`888'     `8 ", " 888         ", " 888oooo8    ", " 888    \"    ", " 888         ", "o888o        ", "             ", "             ", "             "], "G": ["  .oooooo.    ", " d8P'  `Y8b   ", "888           ", "888           ", "888     ooooo ", "`88.    .88'  ", " `Y8bood8P'   ", "              ", "              ", "              "], "H": ["ooooo   ooooo ", "`888'   `888' ", " 888     888  ", " 888ooooo888  ", " 888     888  ", " 888     888  ", "o888o   o888o ", "              ", "              ", "              "], "I": ["ooooo ", "`888' ", " 888  ", " 888  ", " 888  ", " 888  ", "o888o ", "      ", "      ", "      "], "J": ["   oooo ", "   `888 ", "    888 ", "    888 ", "    888 ", "    888 ", ".o. 88P ", "`Y888P  ", "        ", "        "], "K": ["oooo    oooo ", "`888   .8P'  ", " 888  d8'    ", " 88888[      ", " 888`88b.    ", " 888  `88b.  ", "o888o  o888o ", "             ", "             ", "             "], "L": ["ooooo        ", "`888'        ", " 888         ", " 888         ", " 888         ", " 888       o ", "o888ooooood8 ", "             ", "             ", "             "], "M": ["ooo        ooooo ", "`88.       .888' ", " 888b     d'888  ", " 8 Y88. .P  888  ", " 8  `888'   888  ", " 8    Y     888  ", "o8o        o888o ", "                 ", "                 ", "                 "], "N": ["ooooo      ooo ", "`888b.     `8' ", " 8 `88b.    8  ", " 8   `88b.  8  ", " 8     `88b.8  ", " 8       `888  ", "o8o        `8  ", "               ", "               ", "               "], "O": ["  .oooooo.   ", " d8P'  `Y8b  ", "888      888 ", "888      888 ", "888      888 ", "`88b    d88' ", " `Y8bood8P'  ", "             ", "             ", "             "], "P": ["ooooooooo.   ", "`888   `Y88. ", " 888   .d88' ", " 888ooo88P'  ", " 888         ", " 888         ", "o888o        ", "             ", "             ", "             "], "Q": ["  .oooooo.      ", " d8P'  `Y8b     ", "888      888    ", "888      888    ", "888      888    ", "`88b    d88b    ", " `Y8bood8P'Ybd' ", "                ", "                ", "                "], "R": ["ooooooooo.   ", "`888   `Y88. ", " 888   .d88' ", " 888ooo88P'  ", " 888`88b.    ", " 888  `88b.  ", "o888o  o888o ", "             ", "             ", "             "], "S": [" .oooooo..o ", "d8P'    `Y8 ", "Y88bo.      ", " `\"Y8888o.  ", "     `\"Y88b ", "oo     .d8P ", "8\"\"88888P'  ", "            ", "            ", "            "], "T": ["ooooooooooooo ", "8'   888   `8 ", "     888      ", "     888      ", "     888      ", "     888      ", "    o888o     ", "              ", "              ", "              "], "U": ["ooooo     ooo ", "`888'     `8' ", " 888       8  ", " 888       8  ", " 888       8  ", " `88.    .8'  ", "   `YbodP'    ", "              ", "              ", "              "], "V": ["oooooo     oooo ", " `888.     .8'  ", "  `888.   .8'   ", "   `888. .8'    ", "    `888.8'     ", "     `888'      ", "      `8'       ", "                ", "                ", "                "], "W": ["oooooo   oooooo     oooo ", " `888.    `888.     .8'  ", "  `888.   .8888.   .8'   ", "   `888  .8'`888. .8'    ", "    `888.8'  `888.8'     ", "     `888'    `888'      ", "      `8'      `8'       ", "                         ", "                         ", "                         "], "X": ["ooooooo  ooooo ", " `8888    d8'  ", "   Y888..8P    ", "    `8888'     ", "   .8PY888.    ", "  d8'  `888b   ", "o888o  o88888o ", "               ", "               ", "               "], "Y": ["oooooo   oooo ", " `888.   .8'  ", "  `888. .8'   ", "   `888.8'    ", "    `888'     ", "     888      ", "    o888o     ", "              ", "              ", "              "], "Z": [" oooooooooooo ", "d'\"\"\"\"\"\"d888' ", "      .888P   ", "     d888'    ", "   .888P      ", "  d888'    .P ", ".8888888888P  ", "              ", "              ", "              "], "0": ["  .oooo.   ", " d8P'`Y8b  ", "888    888 ", "888    888 ", "888    888 ", "`88b  d88' ", " `Y8bd8P'  ", "           ", "           ", "           "], "1": ["  .o  ", "o888  ", " 888  ", " 888  ", " 888  ", " 888  ", "o888o ", "      ", "      ", "      "], "2": ["  .oooo.   ", ".dP\"\"Y88b  ", "      ]8P' ", "    .d8P'  ", "  .dP'     ", ".oP     .o ", "8888888888 ", "           ", "           ", "           "], "3": ["  .oooo.   ", ".dP\"\"Y88b  ", "      ]8P' ", "    <88b.  ", "     `88b. ", "o.   .88P  ", "`8bd88P'   ", "           ", "           ", "           "], "4": ["      .o   ", "    .d88   ", "  .d'888   ", ".d'  888   ", "88ooo888oo ", "     888   ", "    o888o  ", "           ", "           ", "           "], "5": ["  oooooooo ", " dP\"\"\"\"\"\"\" ", "d88888b.   ", "    `Y88b  ", "      ]88  ", "o.   .88P  ", "`8bd88P'   ", "           ", "           ", "           "], "6": ["    .ooo   ", "  .88'     ", " d88'      ", "d888P\"Ybo. ", "Y88[   ]88 ", "`Y88   88P ", " `88bod8'  ", "           ", "           ", "           "], "7": [" ooooooooo ", "d\"\"\"\"\"\"\"8' ", "      .8'  ", "     .8'   ", "    .8'    ", "   .8'     ", "  .8'      ", "           ", "           ", "           "], "8": [" .ooooo.   ", "d88'   `8. ", "Y88..  .8' ", " `88888b.  ", ".8'  ``88b ", "`8.   .88P ", " `boood8'  ", "           ", "           ", "           "], "9": [" .ooooo.   ", "888' `Y88. ", "888    888 ", " `Vbood888 ", "      888' ", "    .88P'  ", "  .oP'     ", "           ", "           ", "           "], ".": ["    ", "    ", "    ", "    ", "    ", ".o. ", "Y8P ", "    ", "    ", "    "], "-": ["        ", "        ", "        ", "        ", "8888888 ", "        ", "        ", "        ", "        ", "        "], ":": ["    ", "    ", "    ", "    ", "o8o ", "`\"' ", "o8o ", "`\"' ", "    ", "    "], "'": ["o8o ", "`YP ", " '  ", "    ", "    ", "    ", "    ", "    ", "    ", "    "], " ": ["     ", "     ", "     ", "     ", "     ", "     ", "     ", "     ", "     ", "     "]};
 function pix(text, p){
@@ -238,7 +238,7 @@ function pix(text, p){
   const w1=Math.max(...lines[0].map(r=>r.length));
   if(T.includes(' ') && (big || w1*0.6*10>width)) lines=T.split(' ').map(mk);
   const cols=Math.max(...lines.flat().map(r=>r.length));
-  const col=['#ffffff','#f0f0f0','#e0e0e0','#d0d0d0','#c0c0c0','#b0b0b0','#a0a0a0','#a0a0a0'];
+  const col=['#ffffff','#f2f0f5','#e2dfe8','#d0cbd9','#bdb7c9','#a9a3b8','#948da6','#948da6'];
   const fs=`min(${big?16:15}px,calc((100vw - ${big?56:130}px)/${(cols*0.6).toFixed(1)}),${(width/(cols*0.6)).toFixed(1)}px)`;
   const body=lines.map(rows=>rows.map((r,i)=>`<span style="color:${col[i]}">${esc(r)}</span>`).join('\n')).join('\n\n');
   return `<pre class="asc" style="font-size:${fs}" role="img" aria-label="${esc(text)}">${body}</pre>`;
@@ -345,7 +345,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw" style="background:#707070"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#444444"></i>you are free</span><span><i class="sw" style="background:#f0f0f0"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:#b8b8b8"></i>crawl</span><span><i class="sw" style="background:#2e2e2e"></i>crawl full</span><span><i class="sw" style="background:#1c1c1c;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw" style="background:#6e6a78"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#3b1d5a"></i>you are free</span><span><i class="sw" style="background:#f2f0f5"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:#a9a3b8"></i>crawl</span><span><i class="sw" style="background:#2a1840"></i>crawl full</span><span><i class="sw" style="background:#17141c;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -369,7 +369,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw" style="background:#707070"></i>you are open</span>':'<span><i class="sw" style="background:#444444"></i>you are free</span><span><i class="sw" style="background:#707070"></i>GM open</span><span><i class="sw" style="background:#f0f0f0"></i>match</span>'}<span><i class="sw" style="background:#1c1c1c;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw" style="background:#6e6a78"></i>you are open</span>':'<span><i class="sw" style="background:#3b1d5a"></i>you are free</span><span><i class="sw" style="background:#6e6a78"></i>GM open</span><span><i class="sw" style="background:#f2f0f5"></i>match</span>'}<span><i class="sw" style="background:#17141c;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
