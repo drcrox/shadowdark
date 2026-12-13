@@ -73,7 +73,7 @@
   .day .hd{position:absolute;top:0;left:0;z-index:2;padding:0 .3rem;height:1.25rem;line-height:1.25rem;pointer-events:none}
   .day .num{font-size:.8rem;background:var(--bg);padding:0 .2rem;pointer-events:auto}
   .day.today .num{color:var(--white)} .day.today .num:before{content:"["} .day.today .num:after{content:"]"}
-  .bds{position:absolute;inset:0;display:flex;flex-direction:column}
+  .bds{position:absolute;inset:1.25rem 1px 1px 1px;display:flex;flex-direction:column}
   .bd{flex:1;display:flex;align-items:center;gap:.3rem;font-size:.68rem;padding:0 5px 0 1.9em;overflow:hidden;white-space:nowrap;min-height:0}
   .bd .px{flex:0 1 auto;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis} .bd .px:empty{display:none} .bd .pc{margin-left:auto}
   .bd .pc{order:2;color:var(--cyan);font-style:normal;text-shadow:0 0 3px #000}
@@ -82,10 +82,9 @@
   .bd:before{content:attr(data-f);position:absolute;inset:0;overflow:hidden;white-space:nowrap;line-height:1.5;letter-spacing:.08em;font-size:.8rem;pointer-events:none;color:#4a7a4a}
   .bd .px,.bd .pc{position:relative;z-index:1;background:var(--bg);padding:0 .25rem;color:var(--white)}
   .bd.open,.bd.mine,.bd.demand{background:var(--bg)}
-  .bd.open{background:#245a2e} .bd.mine{background:#3f8a4c} .bd.mine.open{background:#b8f0b8} .bd.demand{background:#0e1f12}
+  .bd{box-sizing:border-box;margin:1px 2px} .bd.open{border:1px solid #4fae5c} .bd.mine{border:1px solid #9be09b} .bd.mine.open{border:2px solid #d8ffd8} .bd.demand{border:1px dashed #2b6a36}
   .bd.open:before,.bd.mine:before,.bd.demand:before{content:none}
   .bd.open .px,.bd.open .pc,.bd.mine .px,.bd.mine .pc,.bd.demand .px,.bd.demand .pc{background:transparent;padding:0 .2rem}
-  .bd.mine .px,.bd.mine .pc,.bd.mine.open .px,.bd.mine.open .pc{color:#050805}
   .bd.ev .px{background:#7a4fd0;color:#fff;font-weight:700;order:1;margin:0}.bd.ev .pc{order:0;margin:0}.bd.ev.full .px{background:#4a3380;color:#cbbbee}
   .bd{justify-content:flex-end}.bd .px{order:1;margin:0}.bd .pc{order:0;margin:0}
   .bd.ev:before{color:#78b878} .bd.ev.full:before{color:#2f5a35}
@@ -155,8 +154,8 @@
     .menu .who{display:block;text-align:center;margin:.2rem 0 0;padding:.5rem .4rem .2rem;border-top:1px dashed #1f4a27;font-size:.85rem;overflow-wrap:anywhere}
     a[data-a="day"]{display:inline-block;padding:.35rem 0}
     .cal{gap:2px}
-    .day{height:auto;aspect-ratio:1/1}
-    .day .num{font-size:.7rem}
+    .day{height:auto;aspect-ratio:3/4}
+    .day .num{font-size:.7rem}.day .hd{height:.95rem;line-height:.95rem}.bds{inset:.95rem 1px 1px 1px}.bd{margin:1px}
     h2.ptitle{font-size:clamp(1.05rem,5.2vw,1.45rem);letter-spacing:.1em;overflow-wrap:anywhere}
     button.btn.ghost.sm{padding:0 .5rem;font-size:clamp(.64rem,3.3vw,.85rem);letter-spacing:0}
     .menu nav button{min-height:38px}
@@ -512,7 +511,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw bx" style="background:#245a2e"></i>GM open</span>${isGM()?'':'<span><i class="sw bx" style="background:#3f8a4c"></i>you are free</span><span><i class="sw bx" style="background:#b8f0b8"></i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#78b878">===</i>crawl</span><span><i class="sw" style="color:#2f5a35">xxx</i>crawl full</span><span><i class="sw bx" style="background:#0e1f12;border:1px solid #1f4a27"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#78b878">===</i>crawl</span><span><i class="sw" style="color:#2f5a35">xxx</i>crawl full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -536,7 +535,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw bx" style="background:#245a2e"></i>you are open</span>':'<span><i class="sw bx" style="background:#3f8a4c"></i>you are free</span><span><i class="sw bx" style="background:#245a2e"></i>GM open</span><span><i class="sw bx" style="background:#b8f0b8"></i>match</span>'}<span><i class="sw bx" style="background:#0e1f12;border:1px solid #1f4a27"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>you are open</span>':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
