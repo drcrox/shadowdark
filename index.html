@@ -584,13 +584,17 @@ function dayPanel(s){
 
 function charsView(){
   const list = myChars();
+  const others = db.chars.filter(c=>c.owner!==db.session).sort((x,y)=>(ownerName(x.owner)+x.name).localeCompare(ownerName(y.owner)+y.name));
   return `${artTitle("My Characters")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
-  ${list.length ? `<div class="chars">${list.map(charCard).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}`;
+  ${list.length ? `<div class="chars">${list.map(charCard).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(charCard).join('')}</div></div>` : ''}`;
 }
+const ownerName = em => { const u = db.users.find(x=>x.email===em); return u ? u.name : em; };
 function charCard(c){
   const used = gearUsed(c), cap = gearCap(c);
   return `<div class="card char">
     <h3>${esc(c.name)}</h3>
+    ${c.owner!==db.session?`<div class="small">Crawler: ${esc(ownerName(c.owner))}</div>`:''}
     <div class="muted">Level ${c.level} ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} · ${esc(c.alignment)}</div>
     <div class="small">HP ${c.hp} · AC ${c.ac} · XP ${c.xp}${c.background?` · ${esc(c.background)}`:''}</div>
     <div class="stats">${STATS.map(k=>`<div>${k}<b>${c.stats[k]}</b><span class="muted">${fmtMod(mod(c.stats[k]))}</span></div>`).join('')}</div>
@@ -598,8 +602,8 @@ function charCard(c){
     <div class="small" style="margin-top:.4rem"><b>Gear</b> (${used}/${cap} slots)<div class="gearbar"><i class="${used>cap?'over':''}" style="width:${Math.min(100,used/cap*100)}%"></i></div>
       <ul class="tight">${c.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
     ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
-    <div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c.id}">Edit</button>
-    <button class="btn danger sm" data-a="delChar" data-c="${c.id}">Delete</button></div></div>`;
+    ${c.owner===db.session?`<div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c.id}">Edit</button>
+    <button class="btn danger sm" data-a="delChar" data-c="${c.id}">Delete</button></div>`:''}</div>`;
 }
 function editView(){
   const c = ui.editing;
