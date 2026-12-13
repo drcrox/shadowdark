@@ -214,6 +214,11 @@
 .cal .bd.ev.full{--bc:#d7c2ff;box-shadow:0 0 7px rgba(154,107,240,.55)}
 .cal .bd.nb{--b:0px}
 
+  pre.bn-d,pre.bn-m{letter-spacing:0;line-height:1.05}
+  pre.bn-d{font-size:min(11px,calc((100vw - 24px) / 64))}
+  pre.bn-m{font-size:min(11px,calc((100vw - 24px) / 41));display:none}
+  @media (max-width:640px){pre.bn-d{display:none}pre.bn-m{display:block}}
+
   /* nav entries are real links now */
   .menu nav a{display:inline-flex;align-items:center;text-decoration:none}
   @media(max-width:850px){.menu nav a{display:flex}}

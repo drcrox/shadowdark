@@ -188,7 +188,7 @@ const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
 const PAGE_FILES = {'calendar': 'calendar.html', 'crawls': 'crawls.html', 'map': 'map.html', 'chars': 'crawlers.html', 'members': 'users.html', 'avail': 'availability.html', 'settings': 'profile.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
-const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'calendar.html'; };
+const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'crawls.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
 const ui = { actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
@@ -238,8 +238,8 @@ function skullArt(px=8,vh=52){
   return `<pre class="asc skull" style="font-size:${fs}" role="img" aria-label="A skull wearing a crown">${esc(SKULL)}</pre>`;
 }
 function bannerArt(full){
-  const fs=full?'min(11px,calc((100vw - 24px) / 64));letter-spacing:0;line-height:1.05':'min(12px,calc((100vw - 40px) / 46))';
-  return `<pre class="bn" style="font-size:${fs}" role="img" aria-label="Shadowdark - The Western Reaches">${full?BN_FULL:BN_MINI}</pre>`;
+  if(!full) return `<pre class="bn" style="font-size:min(12px,calc((100vw - 40px) / 46))" role="img" aria-label="Shadowdark - The Western Reaches">${BN_MINI}</pre>`;
+  return `<pre class="bn bn-d" role="img" aria-label="Shadowdark - The Western Reaches">${BN_FULL}</pre><pre class="bn bn-m" role="img" aria-label="Shadowdark - The Western Reaches">${BN_PHONE}</pre>`;
 }
 const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
 const spaced = t => t.toUpperCase().split('').join(' ').replace(/ {1}  /g,'   ');
@@ -361,7 +361,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c6f03c"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #ffa040"></i>1 seat left</span><span><i class="sw bx" style="background:#3b2475;border:1px dashed #d7c2ff"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM available</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM available and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM available and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c6f03c"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #ffa040"></i>1 seat left</span><span><i class="sw bx" style="background:#3b2475;border:1px dashed #d7c2ff"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -385,7 +385,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>you are open</span>':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>you are available</span>':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM available</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
@@ -463,7 +463,7 @@ function randomTestEvents(n){
   if(!tus.length) return 'Create test users first.';
   const slots = [], t0 = new Date();
   for(let i=0;i<42;i++){ const s = ymd(addDays(t0,i)); PARTS.forEach(p => { if(has(db.avail,s,p.k) && !db.events.some(e=>e.date===s && e.part===p.k)) slots.push({s,p}); }); }
-  if(!slots.length) return 'No free GM-open slots. Open some days on your own availability first: crawls can only go on GM-open slots.';
+  if(!slots.length) return 'No free GM-available slots. Open some days on your own availability first: crawls can only go on GM-available slots.';
   const chars = db.chars.filter(c => tus.some(u=>u.email===c.owner));
   let made = 0;
   while(made<n && slots.length){
@@ -516,7 +516,7 @@ function testUsersBlock(){
     ${rows}
     ${isGM()&&tus.length?`<div style="margin-top:1rem;color:var(--green);letter-spacing:.08em">-- RANDOM TEST DATA --</div>
       <form data-f="rndAvail" class="row" style="align-items:flex-end"><div><label>Test users' availability (next 4 weeks)</label><select name="d"><option value="0.25">Sparse</option><option value="0.45" selected>Normal</option><option value="0.7">Busy</option></select></div><button class="btn sm" style="flex:0" type="submit">Randomize</button></form>
-      <form data-f="rndEvents" class="row" style="align-items:flex-end"><div><label>Random crawls on GM-open slots</label><select name="n">${opts(1,10,3)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>
+      <form data-f="rndEvents" class="row" style="align-items:flex-end"><div><label>Random crawls on GM-available slots</label><select name="n">${opts(1,10,3)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>
       <p style="margin-top:.6rem"><button class="btn ghost sm" data-a="clearTestData">Clear test crawls and availability</button></p>`:''}
     ${isGM()&&tus.length?`<p style="margin-top:.8rem"><button class="btn danger sm" data-a="delAllTest">Delete all test users</button></p>`:''}</div>`;
 }
@@ -547,7 +547,7 @@ function dayPanel(s){
   let h = `<h3>${esc(longDate(s))}</h3><div style="margin:.5rem 0">` + PARTS.map(p => {
     const open = has(db.avail,s,p.k), fp = freePlayers(s,p.k), on = has(my,s,p.k);
     return `<div class="prow"><div><b>${p.label}</b></div>
-      <div class="small">${open?'<span style="color:var(--green)">GM open</span>':'<span class="muted">unavailable</span>'}<br>${fp.length?esc(fp.map(u=>u.name).join(', ')):'<span class="muted">no players free</span>'}</div>
+      <div class="small">${open?'<span style="color:var(--green)">GM available</span>':'<span class="muted">unavailable</span>'}<br>${fp.length?esc(fp.map(u=>u.name).join(', ')):'<span class="muted">no players free</span>'}</div>
       ${past?'':`<button class="btn sm ${on?'ghost':''}" data-a="togPart" data-d="${s}" data-p="${p.k}">${gm?(on?'Close':'Open'):(on?'Not free':"I'm free")}</button>`}</div>`;
   }).join('') + '</div>';
   h += evs.map(e => {
