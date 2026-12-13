@@ -102,8 +102,8 @@
   .tal{border:1px dashed #1f4a27;padding:.5rem .6rem;margin:.5rem 0}.tal select,.tal input{margin-top:.35rem}
   .spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.1rem .6rem;margin:.2rem 0 .6rem}
   label.chk{display:flex;gap:.4rem;align-items:center;cursor:pointer}label.chk input{width:auto;min-height:0}
-  #hexmap{overflow:auto;max-height:min(66vh,560px);border:1px dashed #1f4a27;background:#030704;-webkit-overflow-scrolling:touch}
-  .hxin{position:relative}
+  #hexmap{display:flex;overflow:auto;width:100%;max-width:560px;aspect-ratio:1/1;margin:0 auto;border:1px dashed #1f4a27;background:#030704;-webkit-overflow-scrolling:touch}
+  .hxin{position:relative}.hxw{margin:auto;flex:none}
   .hx{position:absolute;width:33px;height:38px;border:0;padding:0;margin:0;font:inherit;font-size:1rem;line-height:38px;text-align:center;cursor:pointer;color:#cfe8cf;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#16301a;font-variant-emoji:text}
   .hx.ghost{background:#0a140b;color:#2f6a38;font-size:.9rem}.hx.ghost:hover{background:#12301a;color:#8fd08f}
   .hx.sel{background:#e0d070 !important;color:#000}.hx.mk{font-weight:700;color:#fff}
@@ -447,7 +447,9 @@ function render(){
   ui.msg = '';
   frame(app);
   const hmEl = document.getElementById('hexmap');
-  if(hmEl){ if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = (+hmEl.dataset.cx) - hmEl.clientWidth/2; hmEl.scrollTop = (+hmEl.dataset.cy) - hmEl.clientHeight/2; } }
+  if(hmEl){ const S = +hmEl.dataset.s, sc = Math.max(.55, Math.min(1, (hmEl.clientWidth-2)/S)), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
+    inn.style.transform = `scale(${sc})`; inn.style.transformOrigin = '0 0'; w.style.width = w.style.height = (S*sc)+'px'; w.style.position = 'relative';
+    if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; } }
   if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
 }
 
@@ -983,10 +985,10 @@ function mapView(){
   live.forEach(k=>{ const [q,r] = hexQR(k); HEXDIR.forEach(([dq,dr])=>{ const nk = hexKey(q+dq,r+dr); if(!liveSet.has(nk)) ghosts.add(nk); }); });
   const W=34, HH=38, RS=29, PAD=10, pos = k => { const [q,r] = hexQR(k); return {x:W*(q+r/2), y:RS*r}; };
   const all = [...live, ...ghosts].map(k=>({k, ...pos(k)}));
-  const minX = Math.min(...all.map(a=>a.x)), maxX = Math.max(...all.map(a=>a.x)), minY = Math.min(...all.map(a=>a.y)), maxY = Math.max(...all.map(a=>a.y));
-  const party = liveSet.has((db.map.party||{}).k) ? db.map.party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null, o = pos(sel || party);
+  const R0 = Math.max(W*3.2, ...all.map(a=>Math.max(Math.abs(a.x)+W/2, Math.abs(a.y)+HH/2))), S = Math.ceil(2*R0 + 2*PAD);
+  const party = liveSet.has((db.map.party||{}).k) ? db.map.party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
   const cells = all.map(a=>{
-    const h = H[a.k], st = `left:${a.x-minX+PAD}px;top:${a.y-minY+PAD}px`;
+    const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
     if(!liveSet.has(a.k)) return `<button class="hx ghost" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
     const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
     return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
@@ -1002,7 +1004,7 @@ function mapView(){
     : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered.</p>';
   return `<div class="card">${artTitle('Map')}
     <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
-    <div id="hexmap" data-cx="${o.x-minX+PAD+W/2}" data-cy="${o.y-minY+PAD+HH/2}"><div class="hxin" style="width:${maxX-minX+W+PAD*2}px;height:${maxY-minY+HH+PAD*2}px">${cells}</div></div>
+    <div id="hexmap" data-s="${S}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div>
     ${panel}
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
     <details style="margin-top:.6rem"><summary class="small">Legend and move costs</summary><p class="small muted">${MOVE_NOTE}</p>
