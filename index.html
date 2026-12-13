@@ -107,7 +107,7 @@
   .hx{position:absolute;width:33px;height:38px;border:0;padding:0;margin:0;font:inherit;font-size:1rem;line-height:38px;text-align:center;cursor:pointer;color:#cfe8cf;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#16301a;font-variant-emoji:text}
   .hx.ghost{background:#0a140b;color:#2f6a38;font-size:.9rem}.hx.ghost:hover{background:#12301a;color:#8fd08f}
   .hx.sel{background:#e0d070 !important;color:#000}.hx.mk{font-weight:700;color:#fff}
-  .t-plains{background:#2c5a2a}.t-forest{background:#14502a}.t-hills{background:#6a6030}.t-mountains{background:#555a58}.t-water{background:#1f5278}.t-swamp{background:#3a5a3a}.t-desert{background:#7a6a34}.t-unk{background:#2a2a2a}.t-ocean{background:#123a66}.t-river{background:#2a6a8a}.t-jungle{background:#0f6a2a}.t-coast{background:#8a8a50}.t-path{background:#7a5a30}.t-salt{background:#a0a0a0;color:#222}.t-lava{background:#8a2a10}.t-ice{background:#6a98a8}.t-tunnels{background:#2a2438}.hx.seen{opacity:.5}.hx.pty{background-image:radial-gradient(circle,transparent 52%,#ff5cf0 54%,#ff5cf0 70%,transparent 72%)}.hx.pty.sel{background-image:radial-gradient(circle,transparent 52%,#ff5cf0 54%,#ff5cf0 70%,transparent 72%)}.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.1rem .6rem;margin:.4rem 0}
+  .t-plains{background:#2c5a2a}.t-forest{background:#14502a}.t-hills{background:#6a6030}.t-mountains{background:#555a58}.t-water{background:#1f5278}.t-swamp{background:#3a5a3a}.t-desert{background:#7a6a34}.t-unk{background:#2a2a2a}.t-ocean{background:#123a66}.t-river{background:#2a6a8a}.t-jungle{background:#0f6a2a}.t-coast{background:#8a8a50}.t-path{background:#7a5a30}.t-salt{background:#a0a0a0;color:#222}.t-lava{background:#8a2a10}.t-ice{background:#6a98a8}.t-tunnels{background:#2a2438}.hx.seen{opacity:.5}.hx.uns::after{content:'?';position:absolute;right:4px;top:-9px;font-size:.65rem;line-height:1;color:#e0d070;font-weight:700}.hx.pty{background-image:radial-gradient(circle,transparent 52%,#ff5cf0 54%,#ff5cf0 70%,transparent 72%)}.hx.pty.sel{background-image:radial-gradient(circle,transparent 52%,#ff5cf0 54%,#ff5cf0 70%,transparent 72%)}.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.1rem .6rem;margin:.4rem 0}
   .hexpanel{margin-top:.8rem;border-top:1px dashed #1f4a27;padding-top:.6rem}.hxrow{display:flex;flex-wrap:wrap;gap:.3rem;margin:.2rem 0 .5rem}.hxrow .btn.on{color:var(--white);border-color:var(--white)}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
@@ -974,7 +974,7 @@ function updatePreview(){ const p = document.getElementById('cpreview'); if(!p |
 /* ============ MAP ============ */
 const TERRAIN = {plains:['.','Plains'],forest:['♣︎','Forest'],hills:['n','Hills'],mountains:['▲','Mountains'],water:['~','Lake'],ocean:['~','Ocean'],river:['≈','River'],coast:[')','Coast'],swamp:['%','Swamp'],desert:[':','Desert'],jungle:['&','Jungle'],path:['=','Path/road'],salt:['_','Salt flat'],lava:['^','Lava'],ice:['≡','Arctic/ice'],tunnels:['#','Deep tunnels']};
 const TCOST = {plains:'1',hills:'1',coast:'1',desert:'1',path:'1',salt:'1',tunnels:'1',forest:'2',mountains:'2',swamp:'2',jungle:'2',river:'2 (1 by boat)',water:'boat only',ocean:'boat only',ice:'boat only',lava:'impassable'};
-const MARKERS = {town:['⌂','Town'],dungeon:['Ω','Dungeon'],danger:['!','Danger'],camp:['*','Camp'],treasure:['$','Treasure'],mystery:['?','Mystery']};
+const MARKERS = {town:['⌂','Town'],dungeon:['Ω','Dungeon'],danger:['!','Danger'],camp:['*','Camp'],treasure:['$','Treasure'],mystery:['?','Mystery'],ruins:['R','Ruins'],cave:['C','Cave'],tower:['T','Tower/keep'],shrine:['+','Shrine/temple'],port:['P','Port/dock'],lair:['M','Lair/monster'],faction:['F','Faction/NPC'],resource:['W','Water/resource']};
 const MOVE_NOTE = 'Hexes cost 1 to enter (normal) or 2 (difficult). Walking 4 hexes/day, mounted 6, sailing 8; pushing x1.5.';
 const HEXDIR = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
 const hexKey = (q,r) => q+','+r, hexQR = k => k.split(',').map(Number);
@@ -989,19 +989,19 @@ function mapView(){
     const h = H[a.k], st = `left:${a.x-minX+PAD}px;top:${a.y-minY+PAD}px`;
     if(!liveSet.has(a.k)) return `<button class="hx ghost" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
     const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
-    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
+    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
   }).join('');
   const h = sel ? H[sel] : null;
   const panel = h ? `<div class="hexpanel"><div class="small"><b>${esc(h.n||'Unnamed hex')}</b> <span class="muted">(${sel.replace(',',', ')})</span>${h.by?` · added by ${esc(userName(h.by))}`:''}</div>
-      <div class="small">Move cost: <b>${esc(TCOST[h.t]||'?')}</b>${h.s?' · <span class="muted">seen, not entered</span>':''}${sel===party?' · <span style="color:#ff5cf0">party is here</span>':''}</div>
-      <div class="hxrow"><button class="btn ghost sm${sel===party?' on':''}" data-a="hexParty">@ Party is here</button><button class="btn ghost sm${h.s?' on':''}" data-a="hexSeen">${h.s?'Mark entered':'Mark seen only'}</button></div>
+      <div class="small">Move cost: <b>${esc(TCOST[h.t]||'?')}</b>${h.s?' · <span class="muted">seen, not entered</span>':''}${h.u?' · <span style="color:#e0d070">unsure</span>':''}${sel===party?' · <span style="color:#ff5cf0">party is here</span>':''}</div>
+      <div class="hxrow"><button class="btn ghost sm${sel===party?' on':''}" data-a="hexParty">@ Party is here</button><button class="btn ghost sm${h.s?' on':''}" data-a="hexSeen">${h.s?'Mark entered':'Mark seen only'}</button><button class="btn ghost sm${h.u?' on':''}" data-a="hexUns">? Unsure</button></div>
       <div class="small muted">Terrain</div><div class="hxrow">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<button class="btn ghost sm${h.t===k?' on':''}" data-a="hexT" data-v="${k}">${g} ${l}</button>`).join('')}</div>
       <div class="small muted">Marker</div><div class="hxrow">${Object.entries(MARKERS).map(([k,[g,l]])=>`<button class="btn ghost sm${h.m===k?' on':''}" data-a="hexM" data-v="${k}">${g} ${l}</button>`).join('')}</div>
       <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
     : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered.</p>';
   return `<div class="card">${artTitle('Map')}
-    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered.</p>
+    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
     <div id="hexmap" data-cx="${o.x-minX+PAD+W/2}" data-cy="${o.y-minY+PAD+HH/2}"><div class="hxin" style="width:${maxX-minX+W+PAD*2}px;height:${maxY-minY+HH+PAD*2}px">${cells}</div></div>
     ${panel}
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
@@ -1029,6 +1029,7 @@ document.addEventListener('click', e => {
   else if(a==='hex'){ ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
   else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
   else if(a==='hexParty'){ if(ui.mapSel) db.map.party = {k:ui.mapSel, at:Date.now()}; }
+  else if(a==='hexUns'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.u = h.u ? 0 : 1; }); }
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
   else if(a==='hexM'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.m = h.m===t.dataset.v ? '' : t.dataset.v; }); }
   else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
