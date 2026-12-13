@@ -7,20 +7,20 @@
 <style>
   /* BBS / ANSI-art look */
   :root{
-    --bg:#000; --text:#2fd82f; --white:#c8ffc8; --blue:#0b4d0b; --muted:#1f8f1f;
-    --green:#5dff5d; --cyan:#8cff8c; --yellow:#ffb000; --red:#aa0000; --lred:#ff6a5a;
+    --bg:#000; --text:#ffffff; --white:#ffff00; --blue:#0000ff; --muted:#00dede;
+    --green:#00ff00; --cyan:#00ffff; --yellow:#ffff00; --red:#ff0000; --lred:#ff5050;
   }
   *{box-sizing:border-box;border-radius:0 !important}
   html{background:var(--bg)}
   body{margin:0;padding:clamp(8px,2vw,24px);background:var(--bg);color:var(--text);
     font:16px/1.45 "Courier New",Courier,"Nimbus Mono PS","Liberation Mono",monospace;font-weight:600}
   #app{max-width:1180px;margin:0 auto}
-  ::selection{background:var(--text);color:#000}
+  ::selection{background:var(--yellow);color:#000}
   h1,h2,h3{font-family:inherit;margin:0 0 .5rem}
   h3{display:inline-block;background:var(--blue);color:var(--white);padding:0 .6rem;text-transform:uppercase;font-size:1rem;letter-spacing:.04em}
   a{color:var(--cyan)}
   svg.pix{display:block;height:auto;max-width:100%;margin:.2rem 0 .8rem}
-  .bar{height:12px;background:#9dff9d;box-shadow:8px 6px 0 #0b5a0b;margin:0 8px 14px 0}
+  .bar{height:12px;background:#ffff00;box-shadow:8px 6px 0 #0000a0;margin:0 8px 14px 0}
   .spaced{background:var(--blue);color:var(--white);text-align:right;padding:0 .6rem;white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem}
   .strip{background:var(--blue);color:var(--white);padding:0 .6rem}
   .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;background:var(--blue);color:var(--white);padding:0 .6rem;margin:0 0 1.1rem}
@@ -75,14 +75,14 @@
   .bd{flex:1;display:flex;align-items:center;gap:.3rem;font-size:.68rem;padding:0 5px 0 1.9em;overflow:hidden;white-space:nowrap;min-height:0}
   .bd .px{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .bd .pc{order:2;color:var(--cyan);font-style:normal;text-shadow:0 0 3px #000}
-  .bd.open{background:#17a317}
-  .bd.mine{background:#a06a00;color:#fff}
-  .bd.mine.open{background:#5dff5d;color:#000}
+  .bd.open{background:#00c000}
+  .bd.mine{background:#0000ff;color:#fff}
+  .bd.mine.open{background:#ffff00;color:#000}
   .bd.mine.open .pc{color:#000}
-  .bd.demand{background:#0b2a0b}
-  .bd.ev{background:#007a7a;color:#fff}
-  .bd.ev.full{background:#4a4a4a}
-  .bd.open .pc,.bd.mine .pc,.bd.ev .pc{color:#fff}
+  .bd.demand{background:#00002e}
+  .bd.ev{background:#c000c0;color:#fff}
+  .bd.ev.full{background:#c80000}
+  .bd.open{color:#000}.bd.open .pc{color:#000}.bd.mine .pc,.bd.ev .pc{color:#fff}
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
   .num[data-a]{cursor:pointer} .num[data-a]:hover{background:var(--white);color:#000;text-shadow:none}
@@ -233,8 +233,8 @@ function pix(text, p){
     x += g[0].length + 1;
   }
   const sh=Math.max(2,Math.round(p*0.6)), W=(x-1)*p+sh, H=7*p+sh;
-  const shade=['#d6ffd6','#d6ffd6','#a8ffa8','#7dff7d','#4fe04f','#33cc33','#33cc33'];
-  const shadow=cells.map(([c,r])=>`<rect x="${c*p+sh}" y="${r*p+sh}" width="${p}" height="${p}" fill="#0b5a0b"/>`).join('');
+  const shade=['#ffff00','#ffff00','#00ffff','#00ffff','#00ff00','#ff00ff','#ff0000'];
+  const shadow=cells.map(([c,r])=>`<rect x="${c*p+sh}" y="${r*p+sh}" width="${p}" height="${p}" fill="#0000a0"/>`).join('');
   const fill=cells.map(([c,r])=>`<rect x="${c*p}" y="${r*p}" width="${p}" height="${p}" fill="${shade[r]}"/>`).join('');
   return `<svg class="pix" viewBox="0 0 ${W} ${H}" width="${W}" shape-rendering="crispEdges" role="img" aria-label="${esc(text)}">${shadow}${fill}</svg>`;
 }
@@ -340,7 +340,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw" style="background:#17a317"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#a06a00"></i>you are free</span><span><i class="sw" style="background:#5dff5d"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:#007a7a"></i>crawl</span><span><i class="sw" style="background:#4a4a4a"></i>crawl full</span><span><i class="sw" style="background:#0b2a0b;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw" style="background:#00c000"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#0000ff"></i>you are free</span><span><i class="sw" style="background:#ffff00"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:#c000c0"></i>crawl</span><span><i class="sw" style="background:#c80000"></i>crawl full</span><span><i class="sw" style="background:#00002e;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -364,7 +364,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw" style="background:#17a317"></i>you are open</span>':'<span><i class="sw" style="background:#a06a00"></i>you are free</span><span><i class="sw" style="background:#17a317"></i>GM open</span><span><i class="sw" style="background:#5dff5d"></i>match</span>'}<span><i class="sw" style="background:#0b2a0b;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw" style="background:#00c000"></i>you are open</span>':'<span><i class="sw" style="background:#0000ff"></i>you are free</span><span><i class="sw" style="background:#00c000"></i>GM open</span><span><i class="sw" style="background:#ffff00"></i>match</span>'}<span><i class="sw" style="background:#00002e;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
