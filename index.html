@@ -515,122 +515,9 @@ function dayPanel(s){
   return h;
 }
 
-
-const NAMES = {
-  Human:['Aldric','Brenna','Cedric','Dara','Edda','Fenn','Garrick','Hana','Isolde','Joren','Kestrel','Lyra','Marek','Nessa','Orrin','Petra'],
-  Elf:['Aelindra','Caelith','Eryndor','Faelar','Ilyana','Liriel','Naerith','Quelenna','Sylvar','Thalion','Vaeril','Yllara'],
-  Dwarf:['Barik','Dagna','Dorgun','Gurda','Hjalmar','Kildra','Morgrim','Rurik','Thorra','Ulfgar','Varga','Brunhilde'],
-  Halfling:['Bramble','Cora','Dobbin','Elsbeth','Finnick','Hobb','Pippa','Rosie','Tam','Wilby','Marigold','Perrin'],
-  'Half-Orc':['Brakka','Dorg','Gorza','Hruk','Krell','Mogra','Ruzk','Shaga','Thrak','Urzul','Vorka','Zug'],
-  Goblin:['Blix','Grizzle','Knick','Mizzer','Nib','Skrit','Snaggle','Tazz','Vex','Wort','Zik','Pogg']
-};
-/* ---- Random 1st-level character: follows the rulebook's Random Characters tables (V4.9) ---- */
-const dN = n => 1 + Math.floor(Math.random()*n);
-const pick1 = a => a[Math.floor(Math.random()*a.length)];
-const sample = (a,n) => { const b=a.slice(), out=[]; while(out.length<n && b.length) out.push(b.splice(Math.floor(Math.random()*b.length),1)[0]); return out; };
-const HIT_DIE = {Fighter:8, Priest:6, Thief:4, Wizard:4};
-const CLASS_WEAPONS = {
-  Fighter:[['Bastard sword',2],['Club',1],['Crossbow',1],['Dagger',1],['Greataxe',2],['Greatsword',2],['Javelin',1],['Longbow',1],['Longsword',1],['Mace',1],['Shortbow',1],['Shortsword',1],['Spear',1],['Staff',1],['Warhammer',1]],
-  Priest:['Club','Crossbow','Dagger','Mace','Longsword','Staff','Warhammer'].map(n=>[n,1]),
-  Thief:['Club','Crossbow','Dagger','Shortbow','Shortsword'].map(n=>[n,1]),
-  Wizard:['Dagger','Staff'].map(n=>[n,1])
-};
-const CRAWLING_KIT = [['Backpack',0],['Flint and steel',1],['Torches (2)',2],['Rations (3)',1],['Iron spikes (10)',1],['Grappling hook',1],['Rope, 60\'',1]];
-const WIZ_T1 = ['Alarm','Burning hands','Charm person','Detect magic','Feather fall','Floating disk','Hold portal','Light','Mage armor','Magic missile','Protection from evil','Sleep'];
-const PRI_T1 = ['Light','Cure wounds','Holy weapon','Protection from evil','Shield of faith'];
-const LANG_COMMON = ['Dwarvish','Elvish','Giant','Goblin','Merran','Orcish','Reptilian','Sylvan','Thanian'];
-const LANG_RARE = ['Celestial','Diabolic','Draconic','Primordial'];
-const ANC_LANG = {Human:['Common'], Elf:['Common','Elvish','Sylvan'], Dwarf:['Common','Dwarvish'], Halfling:['Common'], 'Half-Orc':['Common','Orcish'], Goblin:['Common','Goblin']};
-const ANC_FEAT = {
-  Human:'Ambitious: one extra talent roll at 1st level',
-  Elf:'Farsight: +1 to ranged attacks or +1 to spellcasting checks (choose one)',
-  Dwarf:'Stout: +2 HP, and HP is rolled with advantage',
-  Halfling:'Stealthy: once a day, invisible for 3 rounds',
-  'Half-Orc':'Mighty: +1 to melee attack and damage rolls',
-  Goblin:'Keen Senses: cannot be surprised'
-};
-const BACKGROUNDS = ['Urchin','Wanted','Cult Initiate',"Thieves' Guild",'Banished','Orphaned',"Wizard's Apprentice",'Jeweler','Herbalist','Barbarian','Mercenary','Sailor','Acolyte','Soldier','Ranger','Scout','Minstrel','Scholar','Noble','Chirurgeon'];
-const TITLES = {Fighter:{Lawful:'Squire',Chaotic:'Knave',Neutral:'Warrior'}, Priest:{Lawful:'Acolyte',Chaotic:'Initiate',Neutral:'Seeker'}, Thief:{Lawful:'Footpad',Chaotic:'Thug',Neutral:'Robber'}, Wizard:{Lawful:'Apprentice',Chaotic:'Adept',Neutral:'Shaman'}};
-const DEITIES = {Lawful:['Saint Terragnis','Madeera the Covenant'], Neutral:['Gede','Ord'], Chaotic:['Memnon','Shune the Vile','Ramlaat']};
-const CLASS_INFO = {
-  Fighter:'Fighter: Hauler (positive CON mod adds gear slots).',
-  Priest:'Priest: Turn Undead (free spell), WIS spellcasting.',
-  Thief:'Thief: Backstab (+1 weapon die vs. unaware foes), Thievery (advantage on climbing, sneaking and hiding, disguise, traps, delicate tasks).',
-  Wizard:'Wizard: INT spellcasting; can learn spells from scrolls (DC 15 INT, one day of study).'
-};
-function rollCharacter(){
-  const cls = ['Fighter','Priest','Thief','Wizard'][dN(4)-1];
-  const r12 = dN(12), anc = r12<=4?'Human': r12<=6?'Elf': r12<=8?'Dwarf': r12<=10?'Halfling': r12===11?'Half-Orc':'Goblin';
-  const a6 = dN(6), align = a6<=3?'Lawful': a6<=5?'Neutral':'Chaotic';
-  // stats: 3d6 in order; optional reroll of the whole set if none are 14+
-  let sc, tries=0; do { sc = STATS.map(()=>dN(6)+dN(6)+dN(6)); tries++; } while(Math.max(...sc)<14 && tries<100);
-  const stats = {}; STATS.forEach((k,i)=>stats[k]=sc[i]);
-  const bump = (k,n) => { stats[k] = Math.min(20, stats[k]+n); };
-  // weapon + spells first (some talents refer to them)
-  const [wName,wSlots] = pick1(CLASS_WEAPONS[cls]);
-  let spells = [];
-  if(cls==='Wizard') spells = sample(WIZ_T1,3);
-  if(cls==='Priest') spells = ['Turn Undead'].concat(sample(PRI_T1,2));
-  // talents: one roll on the class table (Humans roll twice); duplicates stack
-  const talents = []; let acBonus = 0, initAdv = false;
-  const anySpell = () => pick1(spells.length?spells:['a spell you know']);
-  const rollTalent = () => {
-    const r = dN(6)+dN(6), t = {r};
-    if(cls==='Fighter'){
-      if(r===2) t.text='Weapon Mastery with one more weapon type (choose)';
-      else if(r<=6) t.text='+1 to melee and ranged attacks';
-      else if(r<=9){ const k=pick1(['STR','DEX','CON']); bump(k,2); t.text=`+2 ${k} (applied)`; }
-      else if(r<=11){ acBonus++; t.text='+1 AC from one kind of armor (applied to your leather)'; }
-      else { const k=pick1(STATS); bump(k,2); t.text=`talent of your choice, or +2 stat points (here: +2 ${k} applied)`; }
-    } else if(cls==='Priest'){
-      if(r===2) t.text=`advantage on casting one spell you know (${anySpell()})`;
-      else if(r<=6) t.text='+1 to melee and ranged attacks';
-      else if(r<=9) t.text='+1 to priest spellcasting checks';
-      else if(r<=11){ const k=pick1(['STR','WIS']); bump(k,2); t.text=`+2 ${k} (applied)`; }
-      else { const k=pick1(STATS); bump(k,2); t.text=`talent of your choice, or +2 stat points (here: +2 ${k} applied)`; }
-    } else if(cls==='Thief'){
-      if(r===2){ if(initAdv) return null; initAdv=true; t.text='advantage on initiative rolls'; }
-      else if(r<=5) t.text='Backstab deals +1 die of damage';
-      else if(r<=9){ const k=pick1(['STR','DEX','CHA']); bump(k,2); t.text=`+2 ${k} (applied)`; }
-      else if(r<=11) t.text='+1 to melee and ranged attacks';
-      else { const k=pick1(STATS); bump(k,2); t.text=`talent of your choice, or +2 stat points (here: +2 ${k} applied)`; }
-    } else {
-      if(r===2) t.text='make 1 random magic item (rulebook, pg. 282; ask your GM)';
-      else if(r<=7){ if(Math.random()<.5){ bump('INT',2); t.text='+2 INT (applied)'; } else t.text='+1 to wizard spellcasting checks'; }
-      else if(r<=9) t.text=`advantage on casting one spell you know (${anySpell()})`;
-      else if(r<=11){ const extra=sample(WIZ_T1.filter(x=>!spells.includes(x)),1); if(extra.length) spells.push(extra[0]); t.text=`one additional wizard spell (${extra[0]||'choose one'})`; }
-      else { const k=pick1(STATS); bump(k,2); t.text=`talent of your choice, or +2 stat points (here: +2 ${k} applied)`; }
-    }
-    return t;
-  };
-  for(let i=0;i<(anc==='Human'?2:1);i++){ let t=null, g=0; while(!t && g++<20) t=rollTalent(); if(t) talents.push(t); }
-  // hit points: one roll of the class die + CON mod (min 1); dwarves roll with advantage and add 2
-  const hd = HIT_DIE[cls]; let hp = dN(hd); if(anc==='Dwarf') hp = Math.max(hp, dN(hd)) + 2;
-  hp = Math.max(1, hp + mod(stats.CON));
-  // gear: crawling kit, one weapon, leather armor if allowed, 5 gp
-  const canArmor = cls!=='Wizard';
-  const gear = [{name:wName, slots:wSlots}];
-  if(canArmor) gear.push({name:'Leather armor', slots:1});
-  CRAWLING_KIT.forEach(([n,sl]) => gear.push({name:n, slots:sl}));
-  gear.push({name:'Coins: 5 gp', slots:0});
-  const ac = (canArmor?11:10) + mod(stats.DEX) + acBonus;
-  // languages
-  const known = ANC_LANG[anc].slice();
-  const addCommon = n => { sample(LANG_COMMON.filter(l=>!known.includes(l)), n).forEach(l=>known.push(l)); };
-  if(anc==='Human') addCommon(1);
-  if(cls==='Priest') known.push(pick1(['Celestial','Diabolic','Primordial']));
-  if(cls==='Wizard'){ addCommon(2); sample(LANG_RARE.filter(l=>!known.includes(l)),2).forEach(l=>known.push(l)); }
-  const title = TITLES[cls][align], bg = pick1(BACKGROUNDS);
-  const lines = [`Title: ${title}.`, `Languages: ${known.join(', ')}.`, `Ancestry - ${ANC_FEAT[anc]}.`, CLASS_INFO[cls]];
-  if(cls==='Fighter') lines.push(`Weapon Mastery: ${wName.toLowerCase()}s (+1 attack and damage, plus half level). Grit: ${pick1(['STR','DEX'])} (advantage on checks to overcome opposition).`);
-  if(cls==='Priest') lines.push(`Deity: ${pick1(DEITIES[align])} (rulebook god matching your alignment; swap for a god of your setting).`);
-  talents.forEach((t,i) => lines.push(`Talent${talents.length>1?' '+(i+1):''} (rolled ${t.r}): ${t.text}.`));
-  return {id:uid(), owner:db.session, name:pick1(NAMES[anc]), ancestry:anc, class:cls, alignment:align, level:1, xp:0, hp, ac, background:bg, notes:lines.join('\n'), spells, gear, stats};
-}
-
 function charsView(){
   const list = myChars();
-  return `${artTitle("My Characters")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="rollChar">Roll random character</button><button class="btn" data-a="newChar">+ New character</button></div>
+  return `${artTitle("My Characters")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
   ${list.length ? `<div class="chars">${list.map(charCard).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}`;
 }
 function charCard(c){
@@ -650,8 +537,7 @@ function charCard(c){
 function editView(){
   const c = ui.editing;
   const opt = (arr, v) => arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
-  return `<div class="card" style="max-width:720px">${artTitle(db.chars.some(x=>x.id===c.id)?'Edit character':(ui.rolled?'Random character':'New character'))}
-  ${ui.rolled&&!db.chars.some(x=>x.id===c.id)?`<p class="small">Rolled with the rulebook's random character tables (stats, ancestry, class, talent, background, gear). Change anything you like, then save.</p><p><button type="button" class="btn ghost sm" data-a="rollChar">Re-roll</button></p>`:''}
+  return `<div class="card" style="max-width:720px">${artTitle(db.chars.some(x=>x.id===c.id)?'Edit character':'New character')}
   <form data-f="char">
     <label>Name</label><input name="name" required value="${esc(c.name)}">
     <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
@@ -695,9 +581,8 @@ document.addEventListener('click', e => {
   else if(a==='removeMember'){ const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); save(); }
-  else if(a==='rollChar'){ ui.editing = rollCharacter(); ui.rolled = true; ui.view='edit'; }
-  else if(a==='newChar'){ ui.rolled = false; ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'Fighter', alignment:'Neutral', level:1, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
-  else if(a==='editChar'){ ui.rolled = false; ui.editing = JSON.parse(JSON.stringify(charById(t.dataset.c))); ui.view='edit'; }
+  else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'Fighter', alignment:'Neutral', level:1, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
+  else if(a==='editChar'){ ui.editing = JSON.parse(JSON.stringify(charById(t.dataset.c))); ui.view='edit'; }
   else if(a==='delChar'){ if(!confirm('Delete this character and remove them from any crawls?')) return;
     const id = t.dataset.c; db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
   render();
