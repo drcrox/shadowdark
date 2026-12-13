@@ -285,7 +285,7 @@ function bannerArt(full){
 }
 const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
 const spaced = t => t.toUpperCase().split('').join(' ').replace(/ {1}  /g,'   ');
-const banner = () => bannerArt(false);
+const banner = () => bannerArt(true);
 (function(){ const st=document.createElement('style'); const bars='|\\A'.repeat(300);
   st.textContent=`.bl:before,.br:before{content:"${bars}"}`; document.head.appendChild(st); })();
 function frame(root){
