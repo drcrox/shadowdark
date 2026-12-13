@@ -416,7 +416,7 @@ function settingsView(){
     ${artTitle('Profile')}
     <form data-f="settings">
       <label>Display name</label><input name="name" value="${esc(u.name)}" required>
-      <p><button class="btn" type="submit">Save</button></p>
+      <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
     </form></div>`;
 }
 function membersView(){
