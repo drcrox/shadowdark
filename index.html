@@ -431,16 +431,16 @@ function render(){
     ${banner()}
     <div class="card menu">
       <nav>
-        <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
-        <button data-a="nav" data-v="crawls" class="${ui.view==='crawls'?'on':''}">[2] Crawls</button>
-        <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[3] Characters</button>
-        <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[4] Availability</button>
-        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[5] Map</button>
-        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[6] Profile</button>
-        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[7] Crawlers</button>
+        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[1] Map</button>
+        <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[2] Calendar</button>
+        <button data-a="nav" data-v="crawls" class="${ui.view==='crawls'?'on':''}">[3] Crawls</button>
+        <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[4] Crawlers</button>
+        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Users</button>
+        <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[6] Availability</button>
+        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[7] Profile</button>
         <button data-a="signout">[Q] Sign off</button>
       </nav>
-      <div class="who">Crawler: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
+      <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
       ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : ui.view==='crawls' ? crawlsView() : ui.view==='map' ? mapView() : editView()
@@ -556,7 +556,7 @@ function settingsView(){
     <form data-f="settings">
       <label>Display name</label><input name="name" value="${esc(u.name)}" required>
       <label>Phone number (optional)</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-123-4567" value="${esc(u.phone||'')}">
-      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other crawlers (on crawl sign-ups and the member list)</label>
+      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other users (on crawl sign-ups and the member list)</label>
       <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
     </form>
     ${isGM()?`<form data-f="setpw" style="margin-top:1.5rem"><label>Change the shared login password (GM only)</label>
@@ -590,16 +590,16 @@ function membersView(){
     return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
       ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
-    ${artTitle('Crawlers')}
-    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove crawlers.'}</p>
+    ${artTitle('Users')}
+    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove users.'}</p>
     ${rows}
-    ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new crawler email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
+    ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new user email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
   </div>`;
 }
 function sysInfo(){
   const up = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
   const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
-  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Crawlers',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Characters',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
+  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Crawlers',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
 }
 function dayPanel(s){
   const past = s < todayStr(), evs = eventsOn(s), mine = myChars(), gm = isGM(), my = myAvailMap();
@@ -637,7 +637,7 @@ function dayPanel(s){
         <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt">
         <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(openParts)}</select></div>
         <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="5" required></div></div>
-        <p class="small muted">Other crawlers see this converted to their own time zone.</p>
+        <p class="small muted">Other users see this converted to their own time zone.</p>
         <label>Target / location</label><input name="location" placeholder="Where are you heading?">
         <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring..."></textarea>
         <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
@@ -651,7 +651,7 @@ function dayPanel(s){
 function charsView(){
   const list = myChars();
   const others = db.chars.filter(c=>c.owner!==db.session).sort((x,y)=>(ownerName(x.owner)+x.name).localeCompare(ownerName(y.owner)+y.name));
-  return `${artTitle("My Characters")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
+  return `${artTitle("My Crawlers")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
   ${list.length ? `<div class="chars">${list.map(c=>charCard(c)).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
   ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
 }
@@ -844,7 +844,7 @@ function charCard(c0, preview){
   const spellList = d.spells.map(s=>esc(s)+(d.adv.includes(s)?' <span class="muted">(adv.)</span>':''));
   return `<div class="card char">
     <h3>${esc(c.name||'Unnamed')}</h3>
-    ${c0.owner!==db.session?`<div class="small">Crawler: ${esc(ownerName(c0.owner))}</div>`:''}
+    ${c0.owner!==db.session?`<div class="small">User: ${esc(ownerName(c0.owner))}</div>`:''}
     <div class="muted">Level ${d.lvl} ${esc(c.ancestry)}${d.cls!=='None'?' '+esc(d.cls):''} · ${esc(c.alignment)}${d.title?` · ${esc(d.title)}`:''}</div>
     <div class="small">HP ${d.hp} · AC ${d.ac} · XP ${c.xp}/${d.lvl*10||10}${c.background?` · ${esc(c.background)}`:''}</div>
     <div class="small">Melee ${sgn(d.melee)}${d.mdmg?` (dmg ${sgn(d.mdmg)})`:''} · Ranged ${sgn(d.ranged)}${d.cast!==null?` · Spell check ${sgn(d.cast)} ${d.castStat}`:''}${d.init?' · Adv. on initiative':''}</div>
