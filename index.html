@@ -101,6 +101,13 @@
   .info dd{margin:0;padding-left:.5rem}
   label.chk{display:flex;gap:.6rem;align-items:flex-start;text-transform:none;color:var(--text);font-size:.9rem;margin:.8rem 0}
   label.chk input{width:auto;margin-top:.25rem}
+  .login{max-width:560px;margin:7vh auto 0;display:flex;flex-direction:column;align-items:center}
+  .login form{width:min(360px,100%);margin-top:1.5rem;display:flex;flex-direction:column;gap:.7rem}
+  .login input{text-align:center;font-size:1.05rem;padding:.5rem .6rem}
+  .login input[readonly]{color:var(--text)}
+  .login .err{color:var(--lred);text-align:center;font-size:.9rem}
+  .hidden-submit{position:absolute;left:-9999px}
+  .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
   .banner{border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .8rem;font-size:.85rem;margin-bottom:1rem}
   .demo{margin-top:2rem;font-size:.85rem;color:var(--muted)}
   .demo select{width:auto;display:inline-block;padding:0 .3rem}
@@ -125,7 +132,8 @@ const CFG = {
   siteName: 'West Marches Crawl Board',
   artTitle: 'West Marches',          // big ASCII-art banner text
   subtitle: 'Crawl Net v1.0',
-  gmEmail: 'gm@example.com',        // whoever signs in with this email is the GM
+  gmEmail: 'gm@example.com',
+  password: 'SHADOWDARK',          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
 const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
 const CLASSES    = ['Fighter','Priest','Thief','Wizard'];
@@ -160,12 +168,12 @@ function seed() {
   [[4,P('n')],[5,P('n')],[11,P('a')],[12,P('n')],[18,P('n')],[19,P('n')]].forEach(([n,o])=>put(pavail['ben@example.com'],n,o));
   [[4,P('n')],[9,P('n')],[12,P('e')],[16,P('n')]].forEach(([n,o])=>put(pavail['cy@example.com'],n,o));
   return {
-    users:[{email:CFG.gmEmail,name:'The GM'},{email:'ana@example.com',name:'Ana',phone:'(555) 010-0101',sms:{on:true,created:true,filled:true}},{email:'ben@example.com',name:'Ben'},{email:'cy@example.com',name:'Cy'}],
+    users:[{email:CFG.gmEmail,name:'The GM'},{email:'ana@example.com',name:'Ana'},{email:'ben@example.com',name:'Ben'},{email:'cy@example.com',name:'Cy'}],
     chars:[ana,ana2,ben,cy], avail, pavail,
     events:[{id:uid(), date:ymd(addDays(t,4)), part:'n', title:'Into the Sunken Chapel', location:'North of the old road', max:5,
       notes:'Bring torches. Retrieve the lost bell if possible.', creator:'ben@example.com',
       signups:[{charId:ben.id, owner:'ben@example.com'},{charId:ana.id, owner:'ana@example.com'}]}],
-    outbox:[], session:null
+    allowed:['gm@example.com','ana@example.com','ben@example.com','cy@example.com'], session:null
   };
 }
 let db;
@@ -174,7 +182,7 @@ function migrate(){
   const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(d => { if(m[d]===true) m[d] = {...ALL}; });
   fix(db.avail); Object.values(db.pavail).forEach(fix);
   db.events.forEach(e => { if(!e.part) e.part = 'n'; });
-  if(!db.outbox) db.outbox = [];
+  if(!db.allowed) db.allowed = db.users.map(u=>u.email);
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
 load();
@@ -206,18 +214,11 @@ function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; e
 const myAvailMap = () => isGM() ? db.avail : (db.pavail[db.session] = db.pavail[db.session] || {});
 const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
 const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-function notify(kind, emails, text){
-  [...new Set(emails)].forEach(em => { const u = db.users.find(x=>x.email===em);
-    if(u && u.phone && u.sms && u.sms.on && u.sms[kind]) db.outbox.unshift({email:em, to:u.phone, kind, text:text+' Reply STOP to opt out.', at:Date.now()}); });
-  db.outbox = db.outbox.slice(0,200);
-}
-function checkFilled(ev){
-  if(ev.signups.length >= ev.max) notify('filled', [...ev.signups.map(x=>x.owner), CFG.gmEmail], `CRAWL FULL: "${ev.title}" (${shortDate(ev.date)}, ${partLabel(ev.part)}) has its full party.`);
-}
+const DEMO = /[?&]demo\b/.test(location.search);   // add ?demo to the address to show demo tools
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
-const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all' };
+const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginEmail:'', loginErr:'' };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -260,41 +261,37 @@ function render(){
         <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
         <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
         <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[3] Availability</button>
-        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[4] Settings</button>
+        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[4] Profile</button>
+        ${isGM()?`<button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Members</button>`:''}
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">Caller: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' && isGM() ? membersView() : editView()
     }</main>
-    <div class="demo">
+    ${DEMO ? `    <div class="demo">
       <span class="strip">Demo tools</span> Switch caller:
       <select data-a="switch">${db.users.map(u=>`<option value="${esc(u.email)}" ${u.email===db.session?'selected':''}>${esc(u.name)} (${esc(u.email)})</option>`).join('')}</select>
       <button class="btn ghost sm" data-a="reset">Reset demo data</button>
       <div style="margin-top:.4rem">Data lives in this browser only. The real version will use a server and real sign-in.</div>
-    </div>
+    </div>` : ''}
     <div class="bar" style="margin-top:1.5rem"></div>`;
   ui.msg = '';
   frame(app);
 }
 
 function authView(){
-  return `<div class="auth card" id="authcard">
-    ${banner(5)}
-    <p>Log in with your email to manage characters and sign up for crawls.</p>
-    <form data-f="signin">
-      <label>Email</label><input name="email" type="email" required placeholder="you@example.com">
-      <label>Display name <span class="small">(first time only)</span></label><input name="name" placeholder="What should we call you?">
-      <p><button class="btn" type="submit">Enter the Marches</button></p>
-      <p class="small muted">Or, in the real version:</p>
-      <p><button class="btn ghost" type="button" data-a="oauth" data-p="Google">Continue with Google</button>
-      <button class="btn ghost" type="button" data-a="oauth" data-p="Apple">Continue with Apple</button></p>
-    </form>
-    <div class="banner">Mock-up: no email is actually checked or sent. The real site will use Google sign-in or an emailed magic link.
-      <div style="margin-top:.5rem"><button class="btn ghost sm" data-a="demo" data-e="${esc(CFG.gmEmail)}">Demo: sign in as GM</button>
-      <button class="btn ghost sm" data-a="demo" data-e="ana@example.com">Demo: sign in as Ana (player)</button></div></div>
-  </div>`;
+  const step2 = !!ui.loginEmail;
+  return `<div class="login">
+    ${pix(CFG.artTitle, 8)}
+    <form data-f="login" autocomplete="off">
+      <input name="email" type="email" placeholder="email" required ${step2?`value="${esc(ui.loginEmail)}" readonly`:'autofocus'}>
+      ${step2 ? '<input name="password" type="password" placeholder="password" required autofocus>' : ''}
+      ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
+      <button type="submit" class="hidden-submit">go</button>
+      ${step2 ? '<button type="button" class="linkbtn" data-a="loginBack">use a different email</button>' : ''}
+    </form></div>`;
 }
 
 function monthGrid(mode){
@@ -379,23 +376,24 @@ function availView(){
 }
 
 function settingsView(){
-  const u = me(), sm = u.sms || {};
-  const texts = db.outbox.filter(o=>o.email===db.session).slice(0,8);
-  return `<div class="grid2"><div class="card">
-    ${artTitle('Settings')}
+  const u = me();
+  return `<div class="card" style="max-width:560px">
+    ${artTitle('Profile')}
     <form data-f="settings">
       <label>Display name</label><input name="name" value="${esc(u.name)}" required>
-      <label>Mobile number for texts</label><input name="phone" type="tel" placeholder="(555) 123-4567" value="${esc(u.phone||'')}">
-      <label class="chk"><input type="checkbox" name="on" ${sm.on?'checked':''}> I agree to receive text messages about crawls from ${esc(CFG.siteName)}. Message and data rates may apply. Reply STOP to opt out.</label>
-      <label class="chk"><input type="checkbox" name="created" ${sm.created!==false?'checked':''}> Text me when a new crawl is created</label>
-      <label class="chk"><input type="checkbox" name="filled" ${sm.filled!==false?'checked':''}> Text me when a crawl I joined fills up${isGM()?' (as GM: any crawl)':''}</label>
-      <p><button class="btn" type="submit">Save settings</button></p>
-    </form>
-    <p class="small muted">Mock-up: nothing is really sent. Texts that would go out appear in the demo box beside this form.</p>
-  </div>
-  <div class="card"><h3>Demo: texts to your phone</h3>
-    ${texts.length ? texts.map(o=>`<div class="small" style="margin:.5rem 0;border:1px dashed #555;padding:.3rem .5rem"><span class="muted">To ${esc(o.to)} · ${esc(o.kind)}</span><br>${esc(o.text)}</div>`).join('') : '<p class="muted small">No texts yet. Turn texts on, then have someone create a crawl or fill one.</p>'}
-  </div></div>`;
+      <p><button class="btn" type="submit">Save</button></p>
+    </form></div>`;
+}
+function membersView(){
+  const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
+    return `<div class="prow" style="grid-template-columns:1fr auto auto"><div>${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name):'not joined yet'}</div>
+      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
+  return `<div class="card" style="max-width:720px">
+    ${artTitle('Members')}
+    <p class="small">Only these emails can log in. Removing one locks that person out.</p>
+    ${rows}
+    <form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new member email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>
+  </div>`;
 }
 function sysInfo(){
   const up = db.events.filter(e=>e.date>=todayStr()).sort((a,b)=>(a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part)));
@@ -497,11 +495,8 @@ document.addEventListener('click', e => {
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
   if(a==='nav'){ ui.view = t.dataset.v; }
-  else if(a==='signout'){ db.session = null; save(); }
-  else if(a==='oauth'){ const f=document.querySelector('form[data-f=signin]'), em=f.elements.email;
-    if(!em.value.trim()){ em.placeholder='MOCK: TYPE AN EMAIL, THEN CLICK '+t.dataset.p.toUpperCase(); em.focus(); return; }
-    f.requestSubmit(); return; }
-  else if(a==='demo'){ db.session = t.dataset.e; save(); }
+  else if(a==='signout'){ db.session = null; ui.loginEmail=''; ui.loginErr=''; ui.view='calendar'; save(); }
+  else if(a==='loginBack'){ ui.loginEmail=''; ui.loginErr=''; }
   else if(a==='reset'){ if(!confirm('Reset all demo data?')) return; localStorage.removeItem(KEY); db = seed(); ui.sel = null; ui.view='calendar'; }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
@@ -514,6 +509,7 @@ document.addEventListener('click', e => {
     const allOn = ds.length && ds.every(s => ks.every(k => has(m,s,k))); ds.forEach(s => ks.forEach(k => setPart(m,s,k,!allOn))); save(); }
   else if(a==='clearMonth'){ const m = myAvailMap(), pre = `${ui.year}-${pad(ui.month+1)}-`, ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
+  else if(a==='removeMember'){ const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); save(); }
   else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'Fighter', alignment:'Neutral', level:1, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
@@ -529,31 +525,30 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
-  if(kind==='signin'){
-    const email = v.email.trim().toLowerCase();
-    let u = db.users.find(x=>x.email===email);
-    if(!u){ u = {email, name:(v.name||'').trim() || email.split('@')[0]}; db.users.push(u); }
-    db.session = email; ui.view='calendar';
+  if(kind==='login' && ui.loginEmail) v.email = ui.loginEmail;
+  if(kind==='login'){
+    if(!ui.loginEmail){
+      const email = v.email.trim().toLowerCase();
+      if(db.allowed.includes(email)){ ui.loginEmail = email; ui.loginErr = ''; }
+      else ui.loginErr = 'That email is not on the list.';
+    } else if(String(v.password||'').trim().toUpperCase() === CFG.password){
+      const email = ui.loginEmail; let u = db.users.find(x=>x.email===email);
+      if(!u){ u = {email, name: email.split('@')[0]}; db.users.push(u); }
+      db.session = email; ui.view = 'calendar'; ui.loginEmail = ''; ui.loginErr = '';
+    } else ui.loginErr = 'Wrong password.';
   }
   else if(kind==='newEvent'){
     const ev = {id:uid(), date:f.dataset.d, part:v.part, title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
     if(v.char) ev.signups.push({charId:v.char, owner:db.session});
     db.events.push(ev); ui.msg = 'Crawl created.';
-    notify('created', db.users.map(u=>u.email).filter(x=>x!==db.session), `NEW CRAWL: "${ev.title}" - ${shortDate(ev.date)}, ${partLabel(ev.part)}. Sign up: ${CFG.siteUrl}.`);
-    checkFilled(ev);
   }
   else if(kind==='signup'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
-    if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session)){ ev.signups.push({charId:v.char, owner:db.session}); checkFilled(ev); }
+    if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session))ev.signups.push({charId:v.char, owner:db.session});
   }
-  else if(kind==='settings'){
-    const u = me(), digits = (v.phone||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
-    const ok = digits.length === 10;
-    u.name = v.name.trim() || u.name;
-    u.phone = ok ? `(${digits.slice(0,3)}) ${digits.slice(3,6)}-${digits.slice(6)}` : '';
-    u.sms = {on: !!v.on && ok, created: !!v.created, filled: !!v.filled};
-    ui.msg = v.on && !ok ? 'Enter a valid 10-digit mobile number to turn on texts. Other settings saved.' : 'Settings saved.';
-  }
+  else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; ui.msg = 'Saved.'; }
+  else if(kind==='addMember'){ const em = v.email.trim().toLowerCase();
+    if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
   else if(kind==='char'){
     const c = ui.editing, num = (x,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+x)&&x!==''?+x:d));
     Object.assign(c, {name:v.name.trim(), ancestry:v.ancestry, class:v.class, alignment:v.alignment,
