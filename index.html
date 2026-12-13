@@ -546,7 +546,7 @@ document.addEventListener('click', e => {
   else if(a==='removeMember'){ const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); save(); }
-  else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'Fighter', alignment:'Neutral', level:1, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
+  else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
   else if(a==='editChar'){ ui.editing = JSON.parse(JSON.stringify(charById(t.dataset.c))); ui.view='edit'; }
   else if(a==='delChar'){ if(!confirm('Delete this character and remove them from any crawls?')) return;
     const id = t.dataset.c; db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
@@ -581,7 +581,7 @@ document.addEventListener('submit', e => {
   else if(kind==='char'){
     const c = ui.editing, num = (x,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+x)&&x!==''?+x:d));
     Object.assign(c, {name:v.name.trim(), ancestry:v.ancestry, class:v.class, alignment:v.alignment,
-      level:num(v.level,1,0,10), xp:num(v.xp,0,0,99999), hp:num(v.hp,1,0,999), ac:num(v.ac,10,0,40), background:v.background.trim(), notes:v.notes.trim(),
+      level:num(v.level,0,0,10), xp:num(v.xp,0,0,99999), hp:num(v.hp,1,0,999), ac:num(v.ac,10,0,40), background:v.background.trim(), notes:v.notes.trim(),
       spells:v.spells.split('\n').map(s=>s.trim()).filter(Boolean),
       gear:v.gear.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const [n,s]=l.split('|'); return {name:n.trim(), slots:s!==undefined&&s.trim()!==''&&!isNaN(+s)?+s:1};})});
     STATS.forEach(k => c.stats[k] = num(v['s_'+k],10,1,20));
