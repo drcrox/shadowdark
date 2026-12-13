@@ -571,7 +571,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -717,7 +717,7 @@ function dayPanel(s){
   let h = `<h3>${esc(longDate(s))}</h3><div style="margin:.5rem 0">` + PARTS.map(p => {
     const open = has(db.avail,s,p.k), fp = freePlayers(s,p.k), on = has(my,s,p.k);
     return `<div class="prow"><div><b>${p.label}</b></div>
-      <div class="small">${open?'<span style="color:var(--green)">GM open</span>':'<span class="muted">GM closed</span>'}<br>${fp.length?esc(fp.map(u=>u.name).join(', ')):'<span class="muted">no players free</span>'}</div>
+      <div class="small">${open?'<span style="color:var(--green)">GM open</span>':'<span class="muted">unavailable</span>'}<br>${fp.length?esc(fp.map(u=>u.name).join(', ')):'<span class="muted">no players free</span>'}</div>
       ${past?'':`<button class="btn sm ${on?'ghost':''}" data-a="togPart" data-d="${s}" data-p="${p.k}">${gm?(on?'Close':'Open'):(on?'Not free':"I'm free")}</button>`}</div>`;
   }).join('') + '</div>';
   h += evs.map(e => {
