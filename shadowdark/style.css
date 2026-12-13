@@ -142,7 +142,7 @@
     .cal-head>span[style*="flex:1"]:not(:first-child){display:none}
     .cal-head .btn{flex:1 1 0;padding:0 .2rem}
     .menu{display:block;padding:.15rem 0}
-    .menu nav{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:0 .4rem;width:100%}
+    .menu nav{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 .4rem;width:100%}
     .menu nav{padding:0 .1rem}
     .menu nav :is(a,button){min-height:44px;min-width:0;text-align:left;padding:0 .2rem 0 .9rem;white-space:nowrap;font-size:clamp(.72rem,3.7vw,.95rem)}
     .menu .who{display:block;text-align:center;margin:.2rem 0 0;padding:.5rem .4rem .2rem;border-top:1px dashed #1f4a27;font-size:.85rem;overflow-wrap:anywhere}
@@ -214,9 +214,31 @@
 .cal .bd.ev.full{--bc:#d7c2ff;box-shadow:0 0 7px rgba(154,107,240,.55)}
 .cal .bd.nb{--b:0px}
 
+  .bw{position:relative;line-height:1.05}
+  .bw pre.bn{margin:0;font-size:inherit;letter-spacing:0;line-height:1.05}
+  .bw-d{font-size:min(11px,calc((100vw - 24px) / 64))}
+  .bw-m{font-size:min(11px,calc((100vw - 24px) / 38));display:none}
+  @media (max-width:640px){.bw-d{display:none}.bw-m{display:block}}
+  .login{margin-top:2vh}
+  .login .bw form{width:auto;margin:0;display:block}
+  .login .fld,.login .lrow{position:absolute;display:flex;align-items:center;background:#050b06;box-sizing:border-box;font-family:"Courier New",Courier,"Nimbus Mono PS","Liberation Mono",monospace;font-weight:400;line-height:1.05;padding:0 1ch;gap:1ch;cursor:text;margin:0;font-size:inherit;text-transform:none;color:#8fd08f}
+  .login .lrow{cursor:default;justify-content:center}
+  .login .fld::after{content:'';position:absolute;left:0;right:0;top:0;bottom:0}
+  .login .fld:nth-of-type(1)::after{top:-.6em}
+  .login .fld:nth-of-type(2)::after{bottom:-.6em}
+  .login .fld{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .login .fld span{color:#4f8f55;white-space:nowrap}
+  .login .fld input{--k:.6;width:calc(100% / var(--k));height:calc(100% / var(--k));min-height:0;box-sizing:border-box;border:0;background:transparent;padding:0;margin:0;font:inherit;font-size:16px;line-height:1;color:#d8ffd8;text-align:left;transform:scale(var(--k));transform-origin:0 50%;caret-color:#8fd08f;outline:0}
+  .login .fld:focus-within span{color:#8fd08f}
+  .login .lrow{left:0;right:0;background:transparent;padding:0}
+  .login .lrow .btn{position:relative;font:inherit;font-weight:400;line-height:1.05;background:#050b06;padding:0 1ch;min-height:0}
+  .login .lrow .btn::before,.login .lrow .btn::after{margin:0 .6ch}
+  .login .lrow .btn::after{content:"]"}
+  .login .lrow .btn:hover:not(:disabled){color:#c9a6ff;text-shadow:0 0 6px rgba(176,130,255,.8)}
+  .login .err{margin-top:.8rem}
   pre.bn-d,pre.bn-m{letter-spacing:0;line-height:1.05}
   pre.bn-d{font-size:min(11px,calc((100vw - 24px) / 64))}
-  pre.bn-m{font-size:min(11px,calc((100vw - 24px) / 41));display:none}
+  pre.bn-m{font-size:min(11px,calc((100vw - 24px) / 38));display:none}
   @media (max-width:640px){pre.bn-d{display:none}pre.bn-m{display:block}}
 
   /* nav entries are real links now */

@@ -186,12 +186,12 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'calendar': 'calendar.html', 'crawls': 'crawls.html', 'map': 'map.html', 'chars': 'crawlers.html', 'members': 'users.html', 'avail': 'availability.html', 'settings': 'profile.html'};
+const PAGE_FILES = {'crawls': 'crawls.html', 'map': 'map.html', 'calendar': 'calendar.html', 'chars': 'crawlers.html', 'settings': 'profile.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
 const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'crawls.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
-const ui = { actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
+const ui = { calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -262,7 +262,7 @@ function render(){
   if(ui.loading || !db){ app.innerHTML = '<div class="login"><p class="muted" style="text-align:center">Loading...</p></div>'; return; }
   if(!db.session){
     if(PAGE!=='login'){ location.replace('index.html?next=' + encodeURIComponent(PAGE_FILE)); return; }
-    app.innerHTML = authView(); frame(app); return;
+    app.innerHTML = authView(); frame(app); fitLogin(); return;
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
   { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
@@ -272,13 +272,11 @@ function render(){
     ${banner()}
     <div class="card menu">
       <nav>
-        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[1] Calendar</a>
-        <a href="crawls.html" class="${ui.view==='crawls'?'on':''}">[2] Crawls</a>
-        <a href="map.html" class="${ui.view==='map'?'on':''}">[3] Map</a>
+        <a href="crawls.html" class="${ui.view==='crawls'?'on':''}">[1] Crawls</a>
+        <a href="map.html" class="${ui.view==='map'?'on':''}">[2] Map</a>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[3] Calendar</a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[4] Crawlers</a>
-        <a href="users.html" class="${ui.view==='members'?'on':''}">[5] Users</a>
-        <a href="availability.html" class="${ui.view==='avail'?'on':''}">[6] Availability</a>
-        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[7] Profile</a>
+        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[5] Profile</a>
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
@@ -297,15 +295,21 @@ function render(){
   if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
 }
 
+function fitLogin(){ document.querySelectorAll('.login .bw').forEach(bw => { const fs = parseFloat(getComputedStyle(bw).fontSize) || 10; bw.style.setProperty('--k', (fs/16).toFixed(4)); bw.querySelectorAll('.fld input').forEach(i => i.style.setProperty('--k', (fs/16).toFixed(4))); }); }
+window.addEventListener('resize', () => { if(document.querySelector('.login')) fitLogin(); });
 function authView(){
+  const form = (T, WT) => {
+    const W = 30, L = (WT - W) >> 1, pos = n => `top:calc(${T + n} * 1.05em);height:1.05em;left:calc(${L} * .602em);width:calc(${W} * .602em)`;
+    return `<form data-f="login" autocomplete="off">
+      <label class="fld" style="${pos(1)}"><span>user:</span><input name="email" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
+      <label class="fld" style="${pos(2)}"><span>pass:</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="lrow" style="top:calc(${T + 4} * 1.05em);height:1.05em"><button type="submit" class="btn" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button></div>
+    </form>`;
+  };
   return `<div class="login">
-    ${bannerArt(true)}
-    <form data-f="login" autocomplete="off">
-      <input name="email" type="email" placeholder="email" required autofocus>
-      <input name="password" type="password" placeholder="password" required>
-      ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
-      <button type="submit" class="btn" style="align-self:center" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button>
-    </form>
+    <div class="bw bw-d"><pre class="bn">${LOGINBN.d}</pre>${form(LOGINBN.td, LOGINBN.wd)}</div>
+    <div class="bw bw-m"><pre class="bn">${LOGINBN.m}</pre>${form(LOGINBN.tm, LOGINBN.wm)}</div>
+    ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
     </div>`;
 }
 
@@ -359,7 +363,9 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button>
         <button class="btn ghost sm" data-a="month" data-n="0">Today</button>
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
-      ${monthGrid('cal')}
+      <div style="margin:.2rem 0 .5rem"><button class="btn sm${ui.calEdit?'':' ghost'}" data-a="calEdit">${ui.calEdit?'Done editing':'Edit my availability'}</button></div>
+      ${ui.calEdit?`<p class="small" style="margin:.2rem 0">${isGM()?'Click a band to open that part of the day for games, or a day number to toggle the whole day.':'Click a band for each part of the day you are free, or a day number to toggle the whole day.'}</p>`:''}
+      ${monthGrid(ui.calEdit?'avail':'cal')}
       <div class="legend">${partsLegend}</div>
       <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM available</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM available and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM available and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c6f03c"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #ffa040"></i>1 seat left</span><span><i class="sw bx" style="background:#3b2475;border:1px dashed #d7c2ff"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
@@ -399,7 +405,7 @@ function availView(){
   </div></div>`;
 }
 
-function settingsView(){
+function profileCard(){
   const u = me();
   return `<div class="card" style="max-width:560px">
     ${artTitle('Profile')}
@@ -412,6 +418,9 @@ function settingsView(){
     ${isGM()?`<form data-f="setpw" style="margin-top:1.5rem"><label>Change the shared login password (GM only)</label>
       <input name="pw" type="text" autocomplete="off" placeholder="new password (6+ characters)" required minlength="6">
       <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
+}
+function settingsView(){
+  return profileCard() + '<div style="margin-top:1rem">' + availView() + '</div><div style="margin-top:1rem">' + membersView() + '</div>';
 }
 function crawlsView(){
   const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv), months = [...new Set(evs.map(e=>e.date.slice(0,7)))];
@@ -1014,6 +1023,7 @@ document.addEventListener('click', e => {
   else if(a==='clearMonth'){ const m = myAvailMap(), pre = `${ui.year}-${pad(ui.month+1)}-`, ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
   else if(a==='actAs'){ if(!isGM()) return; const em = t.dataset.e; if(!db.users.some(u=>u.email===em&&u.test)) return; ui.actAs = em; ssSet('sd-actas',em); db.session = em; ui.editing = null; ui.sel = null; go('calendar.html'); return; }
+  else if(a==='calEdit'){ ui.calEdit = !ui.calEdit; }
   else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; ui.editing = null; ui.sel = null; go('users.html'); return; }
   else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
   else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
