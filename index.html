@@ -1063,6 +1063,13 @@ document.addEventListener('change', e => {
     if(soft) updatePreview(); else { const y = scrollY; render(); scrollTo(0,y); } return; }
   if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
 });
+document.addEventListener('contextmenu', e => {
+  const t = e.target.closest && e.target.closest('.hx[data-a=hex]'); if(!t) return;
+  e.preventDefault(); const k = t.dataset.k;
+  if(k==='0,0'){ return alert('Home can\'t be removed.'); }
+  if(!confirm('Remove this hex from the map?')) return;
+  db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; if(ui.mapSel===k) ui.mapSel = null; save(); render();
+});
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
