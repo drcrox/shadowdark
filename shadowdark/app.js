@@ -243,7 +243,7 @@ function bannerArt(full){
 }
 const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
 const spaced = t => t.toUpperCase().split('').join(' ').replace(/ {1}  /g,'   ');
-const banner = () => bannerArt(true);
+const banner = () => '<div id="bnkeep">' + bannerArt(true) + '</div>';
 (function(){ const st=document.createElement('style'); const bars='|\\A'.repeat(300);
   st.textContent=`.bl:before,.br:before{content:"${bars}"}`; document.head.appendChild(st); })();
 function frame(root){
@@ -266,6 +266,7 @@ function render(){
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
   { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   app.innerHTML = `
     ${actBar()}
@@ -286,6 +287,7 @@ function render(){
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
+  if(_bk){ const _nb = document.getElementById('bnkeep'); if(_nb) _nb.replaceWith(_bk); }
   ui.msg = '';
   frame(app);
   const hmEl = document.getElementById('hexmap');
@@ -649,7 +651,7 @@ function dayPanel(s){
 function charsView(){
   const list = myChars();
   const others = db.chars.filter(c=>c.owner!==db.session).sort((x,y)=>(ownerName(x.owner)+x.name).localeCompare(ownerName(y.owner)+y.name));
-  return `${artTitle("My Crawlers")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
+  return `${artTitle("My Crawlers")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>
   ${list.length ? `<div class="chars">${list.map(c=>charCard(c)).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
   ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
 }
@@ -909,6 +911,63 @@ function spellUI(c, d){
   return out;
 }
 
+const RC_NAMES = {
+  'Dwarf': 'Hilde Torbin Marga Bruno Karina Naugrim Brenna Darvin Elga Alric Isolde Gendry Bruga Junnor Vidrid Torson Brielle Ulfgar Sarna Grimm'.split(' '),
+  'Elf': 'Eliara Ryarn Sariel Tirolas Galira Varos Daeniel Axidor Hiralia Cyrwin Lothiel Zaphiel Nayra Ithior Amriel Elyon Jirwyn Natinel Fiora Ruhiel'.split(' '),
+  'Goblin': 'Iggs Tark Nix Lenk Roke Fitz Tila Riggs Prim Zeb Finn Borg Yark Deeg Nibs Brak Fink Rizzo Squib Grix'.split(' '),
+  'Halfling': 'Willow Benny Annie Tucker Marie Hobb Cora Gordie Rose Ardo Alma Norbert Jennie Barvin Tilly Pike Lydia Marlow Astrid Jasper'.split(' '),
+  'Half-Orc': 'Vara Gralk Ranna Korv Zasha Hrogar Klara Tragan Brolga Drago Yelena Krull Ulara Tulk Shiraal Wulf Ivara Hirok Aja Zoraan'.split(' '),
+  'Human': 'Zali Bram Clara Nattias Rina Denton Mirena Aran Morgan Giralt Tamra Oscar Ishana Rogar Jasmin Tarin Yuri Malchor Lienna Godfrey'.split(' '),
+};
+const RC_ANC = ['Human','Human','Human','Human','Elf','Elf','Dwarf','Dwarf','Halfling','Halfling','Half-Orc','Goblin'];
+const RC_GEAR0 = ['Torch','Dagger','Pole','Shortbow and 5 arrows',"Rope, 60'",'Oil, flask','Crowbar','Iron spikes (10)','Flint and steel','Grappling hook','Club','Caltrops (one bag)'];
+const RC_WEAPONS = {Priest:['Club','Crossbow','Dagger','Mace','Longsword','Staff','Warhammer'],Thief:['Club','Crossbow','Dagger','Shortbow','Shortsword'],Wizard:['Dagger','Staff']};
+const RC_DEITY = ['Saint Terragnis','Saint Terragnis','Gede','Madeera the Covenant','Ord','Memnon','Shune the Vile','Ramlaat'];
+const RC_PRIEST_SPELLS = ['Light','Cure Wounds','Holy Weapon','Protection From Evil','Shield of Faith'];
+const RC_COMMON = ['Dwarvish','Elvish','Giant','Goblin','Merran','Orcish','Reptilian','Sylvan','Thanian'];
+const RC_RARE = ['Celestial','Diabolic','Draconic','Primordial'];
+const RC_ANC_LANG = {Dwarf:['Dwarvish'],Elf:['Elvish','Sylvan'],Goblin:['Goblin'],Halfling:[],'Half-Orc':['Orcish'],Human:[]};
+const rcD = n => 1 + Math.floor(Math.random()*n);
+const rcPick = a => a[rcD(a.length)-1];
+/* Random characters follow the Shadowdark core rules (Random Characters pg 40-41, Names pg 38, Starting Gear pg 33). */
+function rollRandomChar(level){
+  const anc = RC_ANC[rcD(12)-1], base = {}; STATS.forEach(k => base[k] = rcD(6)+rcD(6)+rcD(6));
+  const al = rcD(6);
+  const c = {name:rcPick(RC_NAMES[anc]), ancestry:anc, class:'None', level:0, xp:0, alignment: al<=3?'Lawful':al<=5?'Neutral':'Chaotic', background:BACKGROUNDS[rcD(20)-1], base, notes:'', gear:[], hpRolls:[], talents:[], spells:[], choices:{}};
+  if(level < 1){ for(let i = rcD(4); i > 0; i--) c.gear.push({name:RC_GEAR0[rcD(12)-1], slots:1}); return c; }
+  c.class = ['Fighter','Priest','Thief','Wizard'][rcD(4)-1]; c.level = 1;
+  if(c.class==='Priest'){ const dd = RC_DEITY[rcD(8)-1]; c.choices.deity = dd; c.alignment = Object.keys(DEITIES).find(a => DEITIES[a].includes(dd)); }
+  const pick = (pool, n) => { const out = []; while(out.length < n && pool.length > out.length){ const s = rcPick(pool); if(!out.includes(s)) out.push(s); } return out; };
+  if(c.class==='Priest') c.spells = pick(RC_PRIEST_SPELLS, 2);
+  if(c.class==='Wizard') c.spells = pick(SPELLS.Wizard[1], 3);
+  c.hpRolls = [rollHd(c)];
+  const wl = c.class==='Fighter' ? Object.keys(WEAPONS) : RC_WEAPONS[c.class], w = rcPick(wl);
+  CRAWLING_KIT.forEach(([n,s]) => c.gear.push({name:n, slots:s})); c.gear.push({name:w, slots:WEAPONS[w].s}); c.gear.push({name:'5 gp', slots:0});
+  if(c.class !== 'Wizard') c.armor = 'Leather armor';
+  if(c.class==='Fighter'){ c.choices.wm = w; c.choices.grit = rcPick(['STR','DEX']); }
+  if(anc==='Elf') c.choices.farsight = (c.class==='Priest'||c.class==='Wizard') ? rcPick(['Ranged attacks','Spellcasting']) : 'Ranged attacks';
+  const known = new Set(RC_ANC_LANG[anc]), langs = [];
+  const addL = (list, skip, n) => { for(let t=0; t<40 && langs.length<n; t++){ const l = list[rcD(list.length)-1]; if(known.has(l) || l===skip) continue; known.add(l); langs.push(l); } };
+  if(anc==='Human') addL(RC_COMMON, '', 1);
+  if(c.class==='Wizard'){ const b = langs.length; addL(RC_COMMON, '', b+2); const b2 = langs.length; addL(RC_RARE, '', b2+2); }
+  if(c.class==='Priest'){ const b = langs.length; addL(RC_RARE, 'Draconic', b+1); }
+  if(langs.length) c.notes = 'Extra languages: ' + langs.join(', ');
+  const rows = TALENTS[c.class], n = talentSlots(c), taken = [], used = [];
+  for(let i=0; i<n; i++){
+    let row = null; for(let t=0; t<12; t++){ const r2 = rcD(6)+rcD(6); row = rows.find(x => { const [a,b] = x.roll.split('-').map(Number); return r2>=a && r2<=(b||a); }); if(!(row.unique && used.includes(row.id))) break; }
+    used.push(row.id);
+    const e = {row:row.id, s1:'STR', s2:'STR', mode:'talent'};
+    const fill = (r, key) => { if(!r.ch) return; const k = r.ch.k;
+      if(k==='opt') e[key] = rcPick(r.ch.o);
+      else if(k==='weapon'){ const ws = Object.keys(WEAPONS).filter(x => x !== c.choices.wm); e[key] = rcPick(ws); }
+      else if(k==='spell') e[key] = rcPick([...(c.class==='Priest'?['Turn Undead']:[]), ...c.spells]);
+      else if(k==='newspell'){ const s2 = rcPick(SPELLS.Wizard[1].filter(x => !c.spells.includes(x) && !taken.includes(x))); e[key] = s2; taken.push(s2); }
+      else if(k==='text') e[key] = rcPick(['Potion','Scroll','Wand','Ring','Weapon','Armor']); };
+    if(row.id==='free'){ const sub = rcPick(rows.filter(x => x.id !== 'free')); e.sub = sub.id; fill(sub, 'c1'); } else fill(row, 'c1');
+    c.talents.push(e);
+  }
+  return c;
+}
 function editView(){
   const c = ensureChar(ui.editing, true); normTalents(c);
   const d = derive(c);
@@ -926,6 +985,7 @@ function editView(){
   const armorOpts = armorOptions(c), canMith = ARMORS[c.armor].metal && c.class!=='Thief';
   return `<div class="card" style="max-width:760px">${artTitle(isNew?'New character':'Edit character')}
   <form data-f="char">
+    ${isNew?`<div class="small muted" style="margin:.2rem 0 .5rem">Roll a random character (core rules):</div><div style="margin:0 0 .7rem"><button type="button" class="btn sm" data-a="rollRand" data-lv="0">Gauntlet crawler (level 0)</button> <button type="button" class="btn sm" data-a="rollRand" data-lv="1">Level 1 character</button></div>`:''}
     <label>Name</label><input name="name" required value="${esc(c.name)}">
     <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
       <div><label>Class</label><select name="class">${opt(CLASSES,c.class)}</select></div>
@@ -1078,9 +1138,11 @@ document.addEventListener('click', e => {
   else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
   else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
   else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
-  else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
+  else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); delete db.pavail[em]; }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
+  else if(a==='newRolled'){ ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:uid(), owner:db.session}, true); ui.view='edit'; }
+  else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
   else if(a==='newChar'){ ui.editing = ensureChar({id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, background:'', notes:''}, true); ui.view='edit'; }
   else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.editing = ensureChar(ch); ui.view='edit'; }
   else if(a==='delChar'){ const dc = charById(t.dataset.c); if(!dc || (dc.owner!==db.session && !isGM())) return; if(!confirm('Delete this character and remove them from any crawls?')) return;
@@ -1092,7 +1154,7 @@ document.addEventListener('change', e => {
   const cf = e.target.closest && e.target.closest('form[data-f=char]');
   if(cf && ui.editing){ if(e.target.name==='gearpick') return; syncEdit(cf); const tg = e.target, soft = (tg.tagName==='INPUT'&&tg.type!=='checkbox') || tg.tagName==='TEXTAREA';
     if(soft) updatePreview(); else { const y = scrollY; render(); scrollTo(0,y); } return; }
-  if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
+  if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; return; }
   if(e.target.dataset.a==='schedDate'){ const f = e.target.form, g = n => f.elements[n] ? f.elements[n].value : ''; ui.schedDate = e.target.value; ui.schedDraft = {title:g('title'), max:g('max'), location:g('location'), notes:g('notes'), char:g('char')}; render(); return; }
 });
 function closeCtx(){ const m = document.getElementById('ctxmenu'); if(m) m.remove(); }
@@ -1122,10 +1184,11 @@ function ctxOpenSub(row){
   let r = sb.getBoundingClientRect(); if(r.right > innerWidth - 4){ sb.style.left = 'auto'; sb.style.right = '100%'; }
   r = sb.getBoundingClientRect(); if(r.bottom > innerHeight - 4){ sb.style.top = (-4 - (r.bottom - innerHeight + 4)) + 'px'; r = sb.getBoundingClientRect(); if(r.top < 4) sb.style.top = (parseFloat(sb.style.top) + (4 - r.top)) + 'px'; }
 }
-document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest('#ctxmenu'); if(!m) return; const row = e.target.closest('.ctxrow'); if(row) ctxOpenSub(row); else m.querySelectorAll('.ctxrow.open').forEach(x=>x.classList.remove('open')); });
+let ctxT = 0;
+document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest('#ctxmenu'); if(!m) return; clearTimeout(ctxT); const row = e.target.closest('.ctxrow'); if(row) ctxOpenSub(row); else ctxT = setTimeout(() => { const mm = document.getElementById('ctxmenu'); if(mm) mm.querySelectorAll('.ctxrow.open').forEach(x=>x.classList.remove('open')); }, 280); });
 document.addEventListener('mousedown', e => { if(!(e.target.closest && e.target.closest('#ctxmenu'))) closeCtx(); }, true);
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeCtx(); });
-window.addEventListener('scroll', closeCtx, true); window.addEventListener('resize', closeCtx);
+window.addEventListener('scroll', e => { const t = e.target; if(t && t.nodeType===1 && t.closest && t.closest('#ctxmenu')) return; closeCtx(); }, true); window.addEventListener('resize', closeCtx);
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('#ctxmenu button'); if(!b) return; e.stopPropagation(); e.preventDefault();
   const a = b.dataset.ctx, k = b.dataset.k;
