@@ -430,17 +430,18 @@ function render(){
     <div class="card menu">
       <nav>
         <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
-        <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
-        <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[3] Availability</button>
-        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[4] Map</button>
-        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[5] Profile</button>
-        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[6] Crawlers</button>
+        <button data-a="nav" data-v="crawls" class="${ui.view==='crawls'?'on':''}">[2] Crawls</button>
+        <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[3] Characters</button>
+        <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[4] Availability</button>
+        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[5] Map</button>
+        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[6] Profile</button>
+        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[7] Crawlers</button>
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">Crawler: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : ui.view==='map' ? mapView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : ui.view==='crawls' ? crawlsView() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -559,6 +560,15 @@ function settingsView(){
     ${isGM()?`<form data-f="setpw" style="margin-top:1.5rem"><label>Change the shared login password (GM only)</label>
       <input name="pw" type="text" autocomplete="off" placeholder="new password (6+ characters)" required minlength="6">
       <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
+}
+function crawlsView(){
+  const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv), months = [...new Set(evs.map(e=>e.date.slice(0,7)))];
+  const body = months.length ? months.map(m=>{ const [y,mo] = m.split('-').map(Number);
+    return `<div style="margin:1.1rem 0 .3rem;color:var(--white);letter-spacing:.06em"><b>${esc(new Date(y,mo-1,1).toLocaleDateString(undefined,{month:'long'}).toUpperCase())} ${y}:</b></div>
+    ${evs.filter(e=>e.date.slice(0,7)===m).map(e=>{ const mine = e.signups.some(x=>x.owner===db.session), full = e.signups.length>=e.max, d = parseYmd(e.date);
+      return `<div style="margin:.45rem 0"><a href="#" data-a="day" data-go="calendar" data-d="${e.date}">${esc(d.toLocaleDateString(undefined,{month:'short'}))} ${d.getDate()}</a> @ <b style="color:#b79cf0">${esc(evTime(e,true))}</b> · <b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span>${mine?' <span class="badge">you</span>':''}
+        <div class="small muted">${esc(e.location||'Location TBD')} · ${mine?'you are in':full?'full':'open'}${e.signups.length?' · '+e.signups.map(x=>{const c=charById(x.charId);return esc(c?c.name:'(deleted)')}).join(', '):''}</div></div>`}).join('')}`}).join('') : '<p class="muted">No crawls scheduled yet. Pick a day on the calendar to propose one.</p>';
+  return `<div class="card">${artTitle('Crawls')}<p class="small muted">${evs.length} upcoming, by date. Times are in your time zone. Tap a date to open it on the calendar.</p>${body}</div>`;
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
