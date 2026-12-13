@@ -193,6 +193,10 @@
 .day.today .num:before{content:"[ "!important}.day.today .num:after{content:" ]"!important}
 .cal .day[data-a]:hover{z-index:4}
 @media(max-width:850px){.day.today .num:before{content:"["!important}.day.today .num:after{content:"]"!important}}
+
+/* square band area under the date; cells rectangular 3:4 */
+.cal .day{height:auto!important;aspect-ratio:3/4}
+.bds{bottom:auto!important;aspect-ratio:1/1;height:auto!important}
 </style>
 
 
