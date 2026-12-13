@@ -568,7 +568,20 @@ function crawlsView(){
     ${evs.filter(e=>e.date.slice(0,7)===m).map(e=>{ const mine = e.signups.some(x=>x.owner===db.session), full = e.signups.length>=e.max, d = parseYmd(e.date);
       return `<div style="margin:.45rem 0"><a href="#" data-a="day" data-go="calendar" data-d="${e.date}">${esc(d.toLocaleDateString(undefined,{month:'short'}))} ${d.getDate()}</a> @ <b style="color:#b79cf0">${esc(evTime(e,true))}</b> · <b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span>${mine?' <span class="badge">you</span>':''}
         <div class="small muted">${esc(e.location||'Location TBD')} · ${mine?'you are in':full?'full':'open'}${e.signups.length?' · '+e.signups.map(x=>{const c=charById(x.charId);return esc(c?c.name:'(deleted)')}).join(', '):''}</div></div>`}).join('')}`}).join('') : '<p class="muted">No crawls scheduled yet. Pick a day on the calendar to propose one.</p>';
-  return `<div class="card">${artTitle('Crawls')}<p class="small muted">${evs.length} upcoming, by date. Times are in your time zone. Tap a date to open it on the calendar.</p>${body}</div>`;
+  const openDates = Object.keys(db.avail).filter(d=>d>=todayStr() && PARTS.some(p=>has(db.avail,d,p.k))).sort(), dr = ui.schedDraft || {};
+  const sd = openDates.includes(ui.schedDate) ? ui.schedDate : openDates[0], sparts = sd ? PARTS.filter(p=>has(db.avail,sd,p.k)) : [], mine = myChars();
+  const form = !ui.sched ? '' : !openDates.length ? '<p class="small muted">The GM hasn\'t opened any days yet. Crawls can only be scheduled on days the GM has marked open.</p>' :
+    `<form data-f="newEvent" style="margin:.6rem 0;border:1px dashed #1f4a27;padding:.6rem">
+      <label>Date</label><select name="date" data-a="schedDate">${openDates.map(d=>`<option value="${d}"${d===sd?' selected':''}>${esc(longDate(d))}</option>`).join('')}</select>
+      <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt" value="${esc(dr.title||'')}">
+      <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(sparts)}</select></div>
+      <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="${esc(dr.max||5)}" required></div></div>
+      <p class="small muted">Only days and times the GM has opened are listed. Others see this in their own time zone.</p>
+      <label>Target / location</label><input name="location" placeholder="Where are you heading?" value="${esc(dr.location||'')}">
+      <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring...">${esc(dr.notes||'')}</textarea>
+      <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}"${dr.char===c.id?' selected':''}>${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
+      <p><button class="btn" type="submit">Create crawl</button> <button class="btn ghost" type="button" data-a="schedToggle">Cancel</button></p></form>`;
+  return `<div class="card">${artTitle('Crawls')}<div style="margin:.4rem 0"><button class="btn sm${ui.sched?' ghost':''}" data-a="schedToggle">${ui.sched?'Close form':'[ + Schedule a crawl ]'}</button></div>${form}<p class="small muted">${evs.length} upcoming, by date. Times are in your time zone. Tap a date to open it on the calendar.</p>${body}</div>`;
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
@@ -1040,6 +1053,7 @@ document.addEventListener('click', e => {
   else if(a==='hexAdd'){ const k = t.dataset.k; db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; ui.mapSel = k; }
   else if(a==='hex'){ ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
   else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
+  else if(a==='schedToggle'){ ui.sched = !ui.sched; ui.schedDraft = null; }
   else if(a==='hexParty'){ if(ui.mapSel) db.map.party = {k:ui.mapSel, at:Date.now()}; }
   else if(a==='hexUns'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.u = h.u ? 0 : 1; }); }
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
@@ -1072,6 +1086,7 @@ document.addEventListener('change', e => {
   if(cf && ui.editing){ if(e.target.name==='gearpick') return; syncEdit(cf); const tg = e.target, soft = (tg.tagName==='INPUT'&&tg.type!=='checkbox') || tg.tagName==='TEXTAREA';
     if(soft) updatePreview(); else { const y = scrollY; render(); scrollTo(0,y); } return; }
   if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
+  if(e.target.dataset.a==='schedDate'){ const f = e.target.form, g = n => f.elements[n] ? f.elements[n].value : ''; ui.schedDate = e.target.value; ui.schedDraft = {title:g('title'), max:g('max'), location:g('location'), notes:g('notes'), char:g('char')}; render(); return; }
 });
 document.addEventListener('contextmenu', e => {
   const t = e.target.closest && e.target.closest('.hx[data-a=hex]'); if(!t) return;
@@ -1085,11 +1100,11 @@ document.addEventListener('submit', e => {
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
   if(kind==='login'){ doLogin(String(v.email||'').trim().toLowerCase(), String(v.password||'')); return; }
   else if(kind==='newEvent'){
-    const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh), dd = parseYmd(f.dataset.d);
+    const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh), dateStr = v.date || f.dataset.d, dd = parseYmd(dateStr);
     const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
-    const ev = {id:uid(), date:f.dataset.d, part:pk, ts:when.getTime(), tz:myTz(), title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
+    const ev = {id:uid(), date:dateStr, part:pk, ts:when.getTime(), tz:myTz(), title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
     if(v.char) ev.signups.push({charId:v.char, owner:db.session});
-    db.events.push(ev); ui.msg = 'Crawl created.';
+    db.events.push(ev); ui.msg = 'Crawl created.'; ui.sched = false; ui.schedDraft = null;
   }
   else if(kind==='signup'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
