@@ -7,8 +7,8 @@
 <style>
   /* BBS / ANSI-art look */
   :root{
-    --bg:#0b0a0d; --text:#cfcbd6; --white:#f2f0f5; --blue:#3b1d5a; --muted:#8a8596;
-    --green:#a9a3b8; --cyan:#d8d4e0; --yellow:#d8d4e0; --red:#a9a3b8; --lred:#d0cbd9;
+    --bg:#050805; --text:#5fa05f; --white:#8fd08f; --blue:#1f4a27; --muted:#4f8f55;
+    --green:#78b878; --cyan:#78b878; --yellow:#78b878; --red:#4a7a4a; --lred:#b86f5f;
   }
   *{box-sizing:border-box;border-radius:0 !important}
   html{background:var(--bg)}
@@ -17,17 +17,17 @@
   #app{max-width:1180px;margin:0 auto}
   ::selection{background:var(--yellow);color:#000}
   h1,h2,h3{font-family:inherit;margin:0 0 .5rem}
-  h3{display:inline-block;color:var(--white);text-transform:uppercase;font-size:1rem;letter-spacing:.04em} h3:before{content:"[ ";color:#7a5fb0} h3:after{content:" ]";color:#7a5fb0}
+  h3{display:inline-block;color:var(--white);text-transform:uppercase;font-size:1rem;letter-spacing:.04em} h3:before{content:"[ ";color:#3f7a45} h3:after{content:" ]";color:#3f7a45}
   a{color:var(--cyan)}
-  pre.asc.skull{color:#d8d4e0;font-weight:600;line-height:1.02;text-align:left;margin:1rem auto;width:max-content;max-width:100%}
+  pre.asc.skull{color:#8fd08f;font-weight:600;line-height:1.02;text-align:left;margin:1rem auto;width:max-content;max-width:100%}
   pre.asc{margin:.2rem 0 .8rem;font-family:inherit;font-weight:700;line-height:1.02;white-space:pre;overflow:hidden}
-  .bar{line-height:1;margin:0 0 14px;overflow:hidden;white-space:nowrap;color:#7a5fb0;font-weight:700} .bar:before{content:"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"}
-  .spaced{display:flex;gap:.8rem;align-items:center;color:var(--white);white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem} .spaced:before{content:"------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------";flex:1;overflow:hidden;white-space:nowrap;letter-spacing:0;color:#4a4458}
-  .strip{color:var(--white)} .strip:before{content:"[ ";color:#7a5fb0} .strip:after{content:" ]";color:#7a5fb0}
-  .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;color:var(--text);padding:.15rem .3rem;margin:0 0 1.1rem;border-top:1px dashed #4a4458;border-bottom:1px dashed #4a4458}
+  .bar{line-height:1;margin:0 0 14px;overflow:hidden;white-space:nowrap;color:#3f7a45;font-weight:700} .bar:before{content:"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"}
+  .spaced{display:flex;gap:.8rem;align-items:center;color:var(--white);white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem} .spaced:before{content:"------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------";flex:1;overflow:hidden;white-space:nowrap;letter-spacing:0;color:#1f4a27}
+  .strip{color:var(--white)} .strip:before{content:"[ ";color:#3f7a45} .strip:after{content:" ]";color:#3f7a45}
+  .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;color:var(--text);padding:.15rem .3rem;margin:0 0 1.1rem;border-top:1px dashed #1f4a27;border-bottom:1px dashed #1f4a27}
   .menu nav{display:flex;gap:.9rem;flex-wrap:wrap}
   .menu nav button{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;padding:0 .4rem;text-transform:uppercase}
-  .menu nav button.on,.menu nav button:hover{color:var(--white);text-decoration:underline;text-underline-offset:3px} .menu nav button.on:before{content:">";margin-left:-.7rem;margin-right:.3rem;color:#7a5fb0}
+  .menu nav button.on,.menu nav button:hover{color:var(--white);text-decoration:underline;text-underline-offset:3px} .menu nav button.on:before{content:">";margin-left:-.7rem;margin-right:.3rem;color:#3f7a45}
   .menu .who{margin-left:auto;font-size:.9rem}
   .badge{display:inline-block;font-size:.75rem;color:var(--white);margin-left:.35rem} .badge:before{content:"["} .badge:after{content:"]"}
   main{padding:0}
@@ -63,8 +63,8 @@
   .muted{color:var(--muted)} .small{font-size:.85rem}
   .cal-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-  .dow{text-align:center;font-size:.75rem;color:var(--white);text-transform:uppercase;border-bottom:1px dashed #7a5fb0;letter-spacing:.1em}
-  .day{background:var(--bg);border:1px dashed #4a4458;cursor:default;position:relative;overflow:hidden}
+  .dow{text-align:center;font-size:.75rem;color:var(--white);text-transform:uppercase;border-bottom:1px dashed #3f7a45;letter-spacing:.1em}
+  .day{background:var(--bg);border:1px dashed #1f4a27;cursor:default;position:relative;overflow:hidden}
   .day.blank{background:transparent;border:0}
   .day.past{opacity:.4}
   .day.sel{outline:2px solid var(--white);outline-offset:-2px}
@@ -77,26 +77,26 @@
   .bd .px{flex:0 1 auto;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis} .bd .px:empty{display:none} .bd .pc{margin-left:auto}
   .bd .pc{order:2;color:var(--cyan);font-style:normal;text-shadow:0 0 3px #000}
   .bd{position:relative;font-size:.68rem;padding:0}
-  h2.ptitle{font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white);margin:0 0 .8rem;padding-bottom:.2rem;border-bottom:1px dashed #7a5fb0}
-  .bd:before{content:attr(data-f);position:absolute;inset:0;overflow:hidden;white-space:nowrap;line-height:1.5;letter-spacing:.08em;font-size:.8rem;pointer-events:none;color:#6e6a78}
+  h2.ptitle{font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white);margin:0 0 .8rem;padding-bottom:.2rem;border-bottom:1px dashed #3f7a45}
+  .bd:before{content:attr(data-f);position:absolute;inset:0;overflow:hidden;white-space:nowrap;line-height:1.5;letter-spacing:.08em;font-size:.8rem;pointer-events:none;color:#4a7a4a}
   .bd .px,.bd .pc{position:relative;z-index:1;background:var(--bg);padding:0 .25rem;color:var(--white)}
-  .bd.open:before{color:#9a96a6} .bd.mine:before{color:#7a5fb0} .bd.mine.open:before{color:#fff}
-  .bd.demand:before{color:#4a4458} .bd.ev:before{color:#c9c3d6} .bd.ev.full:before{color:#6a5a88}
+  .bd.open:before{color:#4a7a4a} .bd.mine:before{color:#3f7a45} .bd.mine.open:before{color:#b8f0b8}
+  .bd.demand:before{color:#1f4a27} .bd.ev:before{color:#78b878} .bd.ev.full:before{color:#2f5a35}
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
   .num[data-a]{cursor:pointer} .num[data-a]:hover{color:var(--white);text-decoration:underline;text-shadow:none}
-  .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #2a2633;padding:.3rem 0}
+  .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #123018;padding:.3rem 0}
   .legend{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);margin-top:.75rem;flex-wrap:wrap}
   .sw{font-style:normal;letter-spacing:.05em;margin-right:6px}
   .event{border:1px dashed var(--text);padding:.6rem .9rem;margin:.75rem 0}
   .event h3{margin:0 0 .3rem}
-  .pill{display:inline-block;border:1px dashed #4a4458;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
+  .pill{display:inline-block;border:1px dashed #1f4a27;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
-  .stats div{border:1px dashed #4a4458;font-size:.8rem;color:var(--cyan)}
+  .stats div{border:1px dashed #1f4a27;font-size:.8rem;color:var(--cyan)}
   .stats b{display:block;font-size:1rem;color:var(--white)}
   .info{margin:.4rem 0 0}
-  .info div{display:grid;grid-template-columns:10.5em 1fr;color:var(--white);margin-bottom:2px;padding:0 .5rem;border-bottom:1px dashed #2a2633}
+  .info div{display:grid;grid-template-columns:10.5em 1fr;color:var(--white);margin-bottom:2px;padding:0 .5rem;border-bottom:1px dashed #123018}
   .info dt{white-space:nowrap;text-align:right;padding-right:.5rem;margin:0} .info dt:after{content:" :"}
   .info dd{margin:0;padding-left:.5rem}
   label.chk{display:flex;gap:.6rem;align-items:flex-start;text-transform:none;color:var(--text);font-size:.9rem;margin:.8rem 0}
@@ -112,7 +112,7 @@
   .banner{border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .8rem;font-size:.85rem;margin-bottom:1rem}
   .demo{margin-top:2rem;font-size:.85rem;color:var(--muted)}
   .demo select{width:auto;display:inline-block;padding:0 .3rem}
-  .gearbar{height:12px;border:1px dashed #4a4458;margin-top:.25rem}
+  .gearbar{height:12px;border:1px dashed #1f4a27;margin-top:.25rem}
   .gearbar i{display:block;height:100%;overflow:hidden;white-space:nowrap;line-height:10px;font-size:10px;font-style:normal;color:var(--green)} .gearbar i:before{content:"################################################################################"} .gearbar i.over{color:var(--lred)}
   ul.tight{margin:.25rem 0;padding-left:1.1rem;list-style:"- "}
   summary{cursor:pointer;color:var(--cyan)}
@@ -224,8 +224,8 @@ const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), 
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
-const COL=['#ffffff','#f2f0f5','#e2dfe8','#d0cbd9','#bdb7c9','#a9a3b8','#948da6','#948da6'];
-const BC='#7a5fb0';
+const COL=['#ffffff','#b8f0b8','#a8e0a8','#8fd08f','#6fb06f','#78b878','#4f8f55','#4f8f55'];
+const BC='#3f7a45';
 const AG={"A": ["       d8888 ", "      d88888 ", "     d88P888 ", "    d88P 888 ", "   d88P  888 ", "  d88P   888 ", " d8888888888 ", "d88P     888 "], "B": ["888888b.   ", "888  \"88b  ", "888  .88P  ", "8888888K.  ", "888  \"Y88b ", "888    888 ", "888   d88P ", "8888888P\"  "], "C": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "888        ", "888        ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "D": ["8888888b.  ", "888  \"Y88b ", "888    888 ", "888    888 ", "888    888 ", "888    888 ", "888  .d88P ", "8888888P\"  "], "E": ["8888888888 ", "888        ", "888        ", "8888888    ", "888        ", "888        ", "888        ", "8888888888 "], "F": ["8888888888 ", "888        ", "888        ", "8888888    ", "888        ", "888        ", "888        ", "888        "], "G": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "888        ", "888  88888 ", "888    888 ", "Y88b  d88P ", " \"Y8888P88 "], "H": ["888    888 ", "888    888 ", "888    888 ", "8888888888 ", "888    888 ", "888    888 ", "888    888 ", "888    888 "], "I": ["8888888 ", "  888   ", "  888   ", "  888   ", "  888   ", "  888   ", "  888   ", "8888888 "], "J": ["  888888 ", "    \"88b ", "     888 ", "     888 ", "     888 ", "     888 ", "     88P ", "     888 "], "K": ["888    d8P  ", "888   d8P   ", "888  d8P    ", "888d88K     ", "8888888b    ", "888  Y88b   ", "888   Y88b  ", "888    Y88b "], "L": ["888      ", "888      ", "888      ", "888      ", "888      ", "888      ", "888      ", "88888888 "], "M": ["888b     d888 ", "8888b   d8888 ", "88888b.d88888 ", "888Y88888P888 ", "888 Y888P 888 ", "888  Y8P  888 ", "888   \"   888 ", "888       888 "], "N": ["888b    888 ", "8888b   888 ", "88888b  888 ", "888Y88b 888 ", "888 Y88b888 ", "888  Y88888 ", "888   Y8888 ", "888    Y888 "], "O": [" .d88888b.  ", "d88P\" \"Y88b ", "888     888 ", "888     888 ", "888     888 ", "888     888 ", "Y88b. .d88P ", " \"Y88888P\"  "], "P": ["8888888b.  ", "888   Y88b ", "888    888 ", "888   d88P ", "8888888P\"  ", "888        ", "888        ", "888        "], "Q": [" .d88888b.  ", "d88P\" \"Y88b ", "888     888 ", "888     888 ", "888     888 ", "888 Y8b 888 ", "Y88b.Y8b88P ", " \"Y888888\"  "], "R": ["8888888b.  ", "888   Y88b ", "888    888 ", "888   d88P ", "8888888P\"  ", "888 T88b   ", "888  T88b  ", "888   T88b "], "S": [" .d8888b.  ", "d88P  Y88b ", "Y88b.      ", " \"Y888b.   ", "    \"Y88b. ", "      \"888 ", "Y88b  d88P ", " \"Y8888P\"  "], "T": ["88888888888 ", "    888     ", "    888     ", "    888     ", "    888     ", "    888     ", "    888     ", "    888     "], "U": ["888     888 ", "888     888 ", "888     888 ", "888     888 ", "888     888 ", "888     888 ", "Y88b. .d88P ", " \"Y88888P\"  "], "V": ["888     888 ", "888     888 ", "888     888 ", "Y88b   d88P ", " Y88b d88P  ", "  Y88o88P   ", "   Y888P    ", "    Y8P     "], "W": ["888       888 ", "888   o   888 ", "888  d8b  888 ", "888 d888b 888 ", "888d88888b888 ", "88888P Y88888 ", "8888P   Y8888 ", "888P     Y888 "], "X": ["Y88b   d88P ", " Y88b d88P  ", "  Y88o88P   ", "   Y888P    ", "   d888b    ", "  d88888b   ", " d88P Y88b  ", "d88P   Y88b "], "Y": ["Y88b   d88P ", " Y88b d88P  ", "  Y88o88P   ", "   Y888P    ", "    888     ", "    888     ", "    888     ", "    888     "], "Z": ["8888888888P ", "      d88P  ", "     d88P   ", "    d88P    ", "   d88P     ", "  d88P      ", " d88P       ", "d8888888888 "], "0": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "888    888 ", "888    888 ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "1": [" d888   ", "d8888   ", "  888   ", "  888   ", "  888   ", "  888   ", "  888   ", "8888888 "], "2": [" .d8888b.  ", "d88P  Y88b ", "       888 ", "     .d88P ", " .od888P\"  ", "d88P\"      ", "888\"       ", "888888888  "], "3": [" .d8888b.  ", "d88P  Y88b ", "     .d88P ", "    8888\"  ", "     \"Y8b. ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "4": ["    d8888  ", "   d8P888  ", "  d8P 888  ", " d8P  888  ", "d88   888  ", "8888888888 ", "      888  ", "      888  "], "5": ["888888888  ", "888        ", "888        ", "8888888b.  ", "     \"Y88b ", "       888 ", "Y88b  d88P ", " \"Y8888P\"  "], "6": [" .d8888b.  ", "d88P  Y88b ", "888        ", "888d888b.  ", "888P \"Y88b ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "7": ["8888888888 ", "      d88P ", "     d88P  ", "    d88P   ", " 88888888  ", "  d88P     ", " d88P      ", "d88P       "], "8": [" .d8888b.  ", "d88P  Y88b ", "Y88b. d88P ", " \"Y88888\"  ", ".d8P\"\"Y8b. ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "9": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "Y88b. d888 ", " \"Y888P888 ", "       888 ", "Y88b  d88P ", " \"Y8888P\"  "], ".": ["    ", "    ", "    ", "    ", "    ", "    ", "d8b ", "Y8P "], "-": ["       ", "       ", "       ", "       ", "       ", "888888 ", "       ", "       "], ":": ["    ", "    ", "    ", "d8b ", "Y8P ", "    ", "d8b ", "Y8P "], "'": ["d8b ", "88P ", "8P  ", "\"   ", "    ", "    ", "    ", "    "], " ": ["     ", "     ", "     ", "     ", "     ", "     ", "     ", "     "]};
 const gl=w=>{ const rows=Array(8).fill(''); for(const ch of w){ (AG[ch]||AG['-']).forEach((r,i)=>{ rows[i]+=r+' '; }); } return rows.map(r=>r.replace(/\s+$/,'')); };
 const mw=rows=>Math.max(...rows.map(r=>r.length));
@@ -368,7 +368,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw" style="color:#9a96a6">///</i>GM open</span>${isGM()?'':'<span><i class="sw" style="color:#7a5fb0">:::</i>you are free</span><span><i class="sw" style="color:#fff">###</i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#c9c3d6">===</i>crawl</span><span><i class="sw" style="color:#6a5a88">xxx</i>crawl full</span><span><i class="sw" style="color:#4a4458">...</i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw" style="color:#4a7a4a">///</i>GM open</span>${isGM()?'':'<span><i class="sw" style="color:#3f7a45">:::</i>you are free</span><span><i class="sw" style="color:#b8f0b8">###</i>match: GM open and you are free</span>'}<span><i class="sw" style="color:#78b878">===</i>crawl</span><span><i class="sw" style="color:#2f5a35">xxx</i>crawl full</span><span><i class="sw" style="color:#1f4a27">...</i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -392,7 +392,7 @@ function availView(){
       <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
     ${monthGrid('avail')}
     <div class="legend">${partsLegend}</div>
-    <div class="legend">${gm?'<span><i class="sw" style="color:#9a96a6">///</i>you are open</span>':'<span><i class="sw" style="color:#7a5fb0">:::</i>you are free</span><span><i class="sw" style="color:#9a96a6">///</i>GM open</span><span><i class="sw" style="color:#fff">###</i>match</span>'}<span><i class="sw" style="color:#4a4458">...</i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <div class="legend">${gm?'<span><i class="sw" style="color:#4a7a4a">///</i>you are open</span>':'<span><i class="sw" style="color:#3f7a45">:::</i>you are free</span><span><i class="sw" style="color:#4a7a4a">///</i>GM open</span><span><i class="sw" style="color:#b8f0b8">###</i>match</span>'}<span><i class="sw" style="color:#1f4a27">...</i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
     <h3 style="margin-top:1rem">Quick set</h3>
     <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
       <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
