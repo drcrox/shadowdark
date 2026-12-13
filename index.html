@@ -218,7 +218,7 @@ const DEMO = /[?&]demo\b/.test(location.search);   // add ?demo to the address t
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
-const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginEmail:'', loginErr:'' };
+const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'' };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -282,15 +282,13 @@ function render(){
 }
 
 function authView(){
-  const step2 = !!ui.loginEmail;
   return `<div class="login">
     ${pix(CFG.artTitle, 8)}
     <form data-f="login" autocomplete="off">
-      <input name="email" type="email" placeholder="email" required ${step2?`value="${esc(ui.loginEmail)}" readonly`:'autofocus'}>
-      ${step2 ? '<input name="password" type="password" placeholder="password" required autofocus>' : ''}
+      <input name="email" type="email" placeholder="email" required autofocus>
+      <input name="password" type="password" placeholder="password" required>
       ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
-      <button type="submit" class="hidden-submit">go</button>
-      ${step2 ? '<button type="button" class="linkbtn" data-a="loginBack">use a different email</button>' : ''}
+      <button type="submit" class="btn" style="align-self:center">Login</button>
     </form></div>`;
 }
 
@@ -495,8 +493,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
   if(a==='nav'){ ui.view = t.dataset.v; }
-  else if(a==='signout'){ db.session = null; ui.loginEmail=''; ui.loginErr=''; ui.view='calendar'; save(); }
-  else if(a==='loginBack'){ ui.loginEmail=''; ui.loginErr=''; }
+  else if(a==='signout'){ db.session = null; ui.loginErr=''; ui.view='calendar'; save(); }
   else if(a==='reset'){ if(!confirm('Reset all demo data?')) return; localStorage.removeItem(KEY); db = seed(); ui.sel = null; ui.view='calendar'; }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
@@ -525,17 +522,13 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
-  if(kind==='login' && ui.loginEmail) v.email = ui.loginEmail;
   if(kind==='login'){
-    if(!ui.loginEmail){
-      const email = v.email.trim().toLowerCase();
-      if(db.allowed.includes(email)){ ui.loginEmail = email; ui.loginErr = ''; }
-      else ui.loginErr = 'That email is not on the list.';
-    } else if(String(v.password||'').trim().toUpperCase() === CFG.password){
-      const email = ui.loginEmail; let u = db.users.find(x=>x.email===email);
+    const email = String(v.email||'').trim().toLowerCase();
+    if(db.allowed.includes(email) && String(v.password||'').trim().toUpperCase() === CFG.password){
+      let u = db.users.find(x=>x.email===email);
       if(!u){ u = {email, name: email.split('@')[0]}; db.users.push(u); }
-      db.session = email; ui.view = 'calendar'; ui.loginEmail = ''; ui.loginErr = '';
-    } else ui.loginErr = 'Wrong password.';
+      db.session = email; ui.view = 'calendar'; ui.loginErr = '';
+    } else ui.loginErr = 'Email or password not accepted.';
   }
   else if(kind==='newEvent'){
     const ev = {id:uid(), date:f.dataset.d, part:v.part, title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
