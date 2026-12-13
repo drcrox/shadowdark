@@ -345,8 +345,7 @@ function calendarView(){
   const upcoming = db.events.filter(e=>e.date>=todayStr()).sort((a,b)=>(a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part))).slice(0,6);
   return `<div class="grid2">
     <div class="card">
-      ${artTitle(first.toLocaleDateString(undefined,{month:'long'}))}
-      <div class="cal-head"><span style="flex:1;font-size:1.2rem;letter-spacing:.3em">${first.getFullYear()}</span>
+      <div class="cal-head"><span style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white)">${esc(monthName)}</span>
         <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button>
         <button class="btn ghost sm" data-a="month" data-n="0">Today</button>
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
