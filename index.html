@@ -164,6 +164,35 @@
     .mrow{grid-template-columns:minmax(0,1fr)}.mrow>.btn,.mrow>span{justify-self:start}
     form[data-f=addMember]{flex-direction:column;align-items:stretch !important}form[data-f=addMember]>*{flex:none !important;width:100%}
   }
+  /* --- v2: flush dashed boxes, single-line date boundaries, hollow purple crawls --- */
+  .cal{gap:0;padding:0 1px 1px 0}.cal .day{margin:0 -1px -1px 0;overflow:visible}.cal .day.past{overflow:hidden}.cal .day.past .bds{display:flex}
+  .bds{inset:1.25rem -1px -1px -1px;z-index:2}
+  .cal .bd{margin:0}.cal .bd.open,.cal .bd.mine,.cal .bd.demand,.cal .bd.ev{background:var(--bg)}
+  .cal .bd.open{border:1px dashed #4fae5c}.cal .bd.mine{border:1px dashed #9be09b}.cal .bd.mine.open{border:1px dashed #d8ffd8}.cal .bd.demand{border:1px dashed #2b6a36}
+  .cal .bd.ev{border:1px dashed #7a4fd0}.cal .bd.ev.full{border-color:#4a3380}.cal .bd.ev:before{content:none}
+  .cal .bd.ev .px{background:transparent;color:#c9b3ff;font-weight:700;order:0;margin:0 auto 0 0;padding:0 .3rem}
+  .cal .bd.ev .sl{order:1;color:#c9b3ff;font-weight:700;padding:0 .3rem;position:relative;z-index:1}
+  .cal .bd.ev.full .px,.cal .bd.ev.full .sl{color:#8f7cc0}
+  .cal .bd.jt{border-top-width:0}.cal .bd.jb{border-bottom-width:0}
+  .day .num{padding:0}.day .num:before{content:"[ "}.day .num:after{content:" ]"}.day.today .num:before{content:"[ "}.day.today .num:after{content:" ]"}.day .hd{white-space:nowrap}
+  .day.today .hd,.day.today .num{font-size:.7rem}.day.today .hd:before{content:"- ";color:#9a6bf0;font-weight:700}.day.today .hd:after{content:" -";color:#9a6bf0;font-weight:700}
+  @media(max-width:850px){.cal{gap:0}.bds{inset:.95rem -1px -1px -1px}.day .num:before,.day.today .num:before{content:"["}.day .num:after,.day.today .num:after{content:"]"}.day .num{font-size:.66rem}.day.today .hd:before,.day.today .hd:after{content:"-"}.cal .bd{margin:0}.cal .bd.ev .sl{display:none}.cal .bd.ev .px{padding:0 .15rem;font-size:.62rem;margin:0 auto 0 0}}
+
+/* v3: faint solid cell frame, inset dashed boxes, double line between weeks */
+.cal{gap:5px 0;padding:0}
+.cal .day{margin:0 0 0 -1px;border:1px solid #1d3a24;overflow:hidden}
+.cal .day:nth-child(7n+1){margin-left:0}
+.bds{inset:1.3rem 3px 3px 3px;z-index:2}
+.cal .bd.jt{margin-top:0}.cal .bd.jb{margin-bottom:0}
+@media(max-width:850px){.bds{inset:1rem 2px 2px 2px}}
+
+@media(min-width:851px){.cal .bd.ev{font-size:.74rem}.cal .bd.ev .px{padding:0 .2rem;text-overflow:clip}.cal .bd.ev .sl{padding:0 .2rem;margin:0}.bds{inset:1.3rem 2px 3px 2px}}
+
+.day.today .hd:before,.day.today .hd:after{content:none!important}
+.day.today .num{color:#b48cff!important;font-weight:700}
+.day.today .num:before{content:"[ "!important}.day.today .num:after{content:" ]"!important}
+.cal .day[data-a]:hover{z-index:4}
+@media(max-width:850px){.day.today .num:before{content:"["!important}.day.today .num:after{content:"]"!important}}
 </style>
 
 
@@ -480,20 +509,20 @@ function monthGrid(mode){
       const open = has(db.avail,s,p.k), fpl = freePlayers(s,p.k), fp = fpl.length, pe = evs.filter(e=>e.part===p.k);
       const names = esc(`${p.label}: `+(fpl.map(u=>u.name).join(', ')||'nobody free yet'));
       const me = !gm && has(my,s,p.k);
-      let cls = 'bd', txt = '';
+      let cls = 'bd', txt = '', sl = '';
       if(open) cls += ' open';
       if(me) cls += ' mine';
       if(!open && !me && fp) cls += ' demand';
       if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':'');
-        txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); }
+        txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); sl = Math.max(0,e.max-e.signups.length)+'/'+e.max; }
       else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
       const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
       const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
-      return {cls, key: cls==='bd'||cls.includes(' ev') ? '' : cls, act, fch, names, txt, fp};
+      return {cls, key: cls==='bd' ? '' : cls, act, fch, names, txt, fp, sl};
     });
     const bands = bandInfo.map((b,i)=>{
       const jt = b.key && bandInfo[i-1] && bandInfo[i-1].key===b.key, jb = b.key && bandInfo[i+1] && bandInfo[i+1].key===b.key;
-      return `<div class="${b.cls}${jt?' jt':''}${jb?' jb':''}"${b.act} data-f="${b.fch.repeat(60)}" title="${b.names}"><span class="px">${b.txt}</span>${b.fp?`<i class="pc">${b.fp}</i>`:''}</div>`;
+      return `<div class="${b.cls}${jt?' jt':''}${jb?' jb':''}"${b.act} data-f="${b.fch.repeat(60)}" title="${b.names}"><span class="px">${b.txt}</span>${b.sl?`<span class="sl">${b.sl}</span>`:(b.fp?`<i class="pc">${b.fp}</i>`:'')}</div>`;
     }).join('');
     const cls = ['day', s<todayStr()?'past':'', mode==='cal'&&s===ui.sel?'sel':'', s===todayStr()?'today':''].join(' ');
     const dayAttr = mode==='cal' ? `data-a="day" data-d="${s}"` : '';
