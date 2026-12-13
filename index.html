@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>West Marches Crawl Board</title>
+<style>
+  /* BBS / ANSI-art look */
+  :root{
+    --bg:#000; --text:#aaaaaa; --white:#ffffff; --blue:#0000aa; --muted:#6b6b6b;
+    --green:#55ff55; --cyan:#55ffff; --yellow:#ffff55; --red:#aa0000; --lred:#ff5555;
+  }
+  *{box-sizing:border-box;border-radius:0 !important}
+  html{background:var(--bg)}
+  body{margin:0;padding:clamp(8px,2vw,24px);background:var(--bg);color:var(--text);
+    font:16px/1.45 "Perfect DOS VGA 437","Lucida Console","Courier New",Courier,monospace}
+  #app{max-width:1180px;margin:0 auto}
+  ::selection{background:var(--text);color:#000}
+  h1,h2,h3{font-family:inherit;margin:0 0 .5rem}
+  h3{display:inline-block;background:var(--blue);color:var(--white);padding:0 .6rem;text-transform:uppercase;font-size:1rem;letter-spacing:.04em}
+  a{color:var(--cyan)}
+  svg.pix{display:block;height:auto;max-width:100%;margin:.2rem 0 .8rem}
+  .bar{height:12px;background:#d8d8d8;box-shadow:8px 6px 0 var(--blue);margin:0 8px 14px 0}
+  .spaced{background:var(--blue);color:var(--white);text-align:right;padding:0 .6rem;white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem}
+  .strip{background:var(--blue);color:var(--white);padding:0 .6rem}
+  .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;background:var(--blue);color:var(--white);padding:0 .6rem;margin:0 0 1.1rem}
+  .menu nav{display:flex;gap:.9rem;flex-wrap:wrap}
+  .menu nav button{background:none;border:0;color:var(--white);font:inherit;cursor:pointer;padding:0 .4rem;text-transform:uppercase}
+  .menu nav button.on,.menu nav button:hover{background:#d8d8d8;color:#000}
+  .menu .who{margin-left:auto;font-size:.9rem}
+  .badge{display:inline-block;font-size:.75rem;padding:0 .4rem;background:var(--red);color:#fff;margin-left:.35rem}
+  main{padding:0}
+  .grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.25rem}
+  .grid2>*{min-width:0}
+  @media(max-width:850px){.grid2{grid-template-columns:1fr}}
+  /* ASCII frames: built by frame() in JS */
+  .box{display:block;color:var(--text)}
+  .bt,.bb{display:flex;white-space:nowrap}
+  .bt:before,.bb:before{content:"+"} .bt:after,.bb:after{content:"+"}
+  .bt i,.bb i{flex:1;min-width:0;overflow:hidden;font-style:normal}
+  .bm{display:flex}
+  .bc{flex:1;min-width:0;padding:.5rem 1rem}
+  .bl,.br{position:relative;width:1ch;flex:none}
+  .bl:before,.br:before{position:absolute;top:0;bottom:0;left:0;overflow:hidden;white-space:pre;line-height:1.45}
+  .card{background:none;padding:0}
+  .box.auth{max-width:600px;margin:3vh auto}
+  button.btn,.btn{background:var(--text);color:#000;border:0;padding:0 .7rem;font:inherit;text-transform:uppercase;cursor:pointer}
+  button.btn:before{content:"[";margin-right:.4rem} button.btn:after{content:"]";margin-left:.4rem}
+  button.btn:hover{background:var(--white)}
+  button.btn.ghost{background:#000;color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+  button.btn.ghost:hover{background:var(--text);color:#000}
+  button.btn.danger{background:var(--red);color:#fff}
+  button.btn.danger:hover{background:var(--lred);color:#000}
+  button.btn.sm{padding:0 .4rem;font-size:.85rem}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  input,select,textarea{background:#000;color:var(--white);border:1px dashed var(--text);padding:.3rem .5rem;font:inherit;width:100%;caret-color:var(--green)}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--green);background:#000a00}
+  textarea{min-height:90px;resize:vertical}
+  option{background:#000;color:var(--text)}
+  label{display:block;font-size:.8rem;color:var(--cyan);margin:.7rem 0 .2rem;text-transform:uppercase}
+  .row{display:flex;gap:.75rem;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+  .muted{color:var(--muted)} .small{font-size:.85rem}
+  .cal-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .dow{text-align:center;font-size:.75rem;color:var(--white);background:var(--blue);text-transform:uppercase}
+  .day{background:#000;border:1px dashed #555;cursor:default;position:relative;overflow:hidden}
+  .day.blank{background:transparent;border:0}
+  .day.past{opacity:.4}
+  .day.sel{outline:2px solid var(--white);outline-offset:-2px}
+  .day{height:96px}
+  .day .hd{position:absolute;top:0;left:0;z-index:2;padding:0 .3rem;height:1.25rem;line-height:1.25rem;pointer-events:none}
+  .day .num{font-size:.8rem;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:auto}
+  .day.today .num{color:#000;background:var(--white);padding:0 .3rem;text-shadow:none}
+  .bds{position:absolute;inset:0;display:flex;flex-direction:column}
+  .bd{flex:1;display:flex;align-items:center;gap:.3rem;font-size:.68rem;padding:0 5px 0 1.9em;overflow:hidden;white-space:nowrap;min-height:0}
+  .bd .px{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .bd .pc{order:2;color:var(--cyan);font-style:normal;text-shadow:0 0 3px #000}
+  .bd.open{background:#0a7d0a}
+  .bd.mine{background:#8a8a00;color:#fff}
+  .bd.mine.open{background:#008a8a;color:#fff}
+  .bd.demand{background:#14143c}
+  .bd.ev{background:var(--blue);color:#fff}
+  .bd.ev.full{background:#555}
+  .bd.open .pc,.bd.mine .pc,.bd.ev .pc{color:#fff}
+  .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
+  .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
+  .num[data-a]{cursor:pointer} .num[data-a]:hover{background:var(--white);color:#000;text-shadow:none}
+  .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #333;padding:.3rem 0}
+  .legend{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);margin-top:.75rem;flex-wrap:wrap}
+  .sw{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:4px}
+  .event{border:1px dashed var(--text);padding:.6rem .9rem;margin:.75rem 0}
+  .event h3{margin:0 0 .3rem}
+  .pill{display:inline-block;border:1px dashed #555;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
+  .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
+  .stats div{border:1px dashed #555;font-size:.8rem;color:var(--cyan)}
+  .stats b{display:block;font-size:1rem;color:var(--white)}
+  .info{margin:.4rem 0 0}
+  .info div{display:grid;grid-template-columns:10.5em 1fr;background:var(--blue);color:var(--white);margin-bottom:2px;padding:0 .5rem}
+  .info dt{white-space:nowrap;text-align:right;padding-right:.5rem;margin:0} .info dt:after{content:" :"}
+  .info dd{margin:0;padding-left:.5rem}
+  label.chk{display:flex;gap:.6rem;align-items:flex-start;text-transform:none;color:var(--text);font-size:.9rem;margin:.8rem 0}
+  label.chk input{width:auto;margin-top:.25rem}
+  .banner{border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .8rem;font-size:.85rem;margin-bottom:1rem}
+  .demo{margin-top:2rem;font-size:.85rem;color:var(--muted)}
+  .demo select{width:auto;display:inline-block;padding:0 .3rem}
+  .gearbar{height:10px;border:1px dashed #555;margin-top:.25rem}
+  .gearbar i{display:block;height:100%;background:var(--green)} .gearbar i.over{background:var(--lred)}
+  ul.tight{margin:.25rem 0;padding-left:1.1rem;list-style:"- "}
+  summary{cursor:pointer;color:var(--cyan)}
+  .cursor:after{content:"\2588";animation:blink 1s steps(1) infinite;color:var(--green)}
+  @keyframes blink{50%{opacity:0}}
+</style>
+
+
+
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============ CONFIG (edit these) ============ */
+const CFG = {
+  siteUrl: 'https://your-site.example',
+  siteName: 'West Marches Crawl Board',
+  artTitle: 'West Marches',          // big ASCII-art banner text
+  subtitle: 'Crawl Net v1.0',
+  gmEmail: 'gm@example.com',        // whoever signs in with this email is the GM
+};
+const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
+const CLASSES    = ['Fighter','Priest','Thief','Wizard'];
+const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
+const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
+
+/* ============ STORAGE (mock: browser localStorage) ============ */
+const KEY = 'wm-crawl-board-v2';
+const uid = () => Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function seed() {
+  const t = new Date();
+  const mk = (o) => Object.assign({id:uid(), xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}, o);
+  const ana = mk({owner:'ana@example.com', name:'Brannoch Ironvein', ancestry:'Dwarf', class:'Fighter', level:2, alignment:'Lawful', hp:14, ac:15, xp:6, background:'Former quarry guard',
+    stats:{STR:16,DEX:10,CON:14,INT:8,WIS:11,CHA:9}, gear:[{name:'Longsword',slots:1},{name:'Chainmail',slots:2},{name:'Shield',slots:1},{name:'Rope, 60 ft',slots:1},{name:'Torches (3)',slots:3}]});
+  const ana2 = mk({owner:'ana@example.com', name:'Pell the Quiet', ancestry:'Halfling', class:'Thief', level:1, alignment:'Neutral', hp:5, ac:13,
+    stats:{STR:9,DEX:17,CON:11,INT:12,WIS:10,CHA:12}, gear:[{name:'Dagger',slots:1},{name:"Thieves' tools",slots:1},{name:'Leather armor',slots:1}]});
+  const ben = mk({owner:'ben@example.com', name:'Sister Ottoline', ancestry:'Human', class:'Priest', level:3, alignment:'Lawful', hp:15, ac:14, xp:3,
+    stats:{STR:11,DEX:10,CON:13,INT:10,WIS:16,CHA:13}, spells:['Light','Protection from Evil','Holy Weapon'], gear:[{name:'Mace',slots:1},{name:'Holy symbol',slots:0},{name:'Rations (5)',slots:1}]});
+  const cy = mk({owner:'cy@example.com', name:'Veska Thorn', ancestry:'Elf', class:'Wizard', level:2, alignment:'Neutral', hp:7, ac:11,
+    stats:{STR:8,DEX:13,CON:10,INT:17,WIS:12,CHA:10}, spells:['Magic Missile','Sleep','Detect Magic'], gear:[{name:'Staff',slots:1},{name:'Spellbook',slots:1}]});
+  const P = (...k) => Object.fromEntries(k.map(x=>[x,true]));
+  const avail = {}, pavail = {'ana@example.com':{}, 'ben@example.com':{}, 'cy@example.com':{}};
+  const put = (m, n, o) => { m[ymd(addDays(t,n))] = o; };
+  [[2,P('a','n')],[4,P('n')],[5,P('m','a','e','n')],[9,P('n')],[11,P('a','n')],[12,P('n')],[16,P('n')],[18,P('m','a','e','n')],[19,P('n')]].forEach(([n,o])=>put(avail,n,o));
+  [[2,P('n')],[4,P('n')],[5,P('a','n')],[9,P('n')],[12,P('n')],[16,P('n')],[18,P('e','n')]].forEach(([n,o])=>put(pavail['ana@example.com'],n,o));
+  [[4,P('n')],[5,P('n')],[11,P('a')],[12,P('n')],[18,P('n')],[19,P('n')]].forEach(([n,o])=>put(pavail['ben@example.com'],n,o));
+  [[4,P('n')],[9,P('n')],[12,P('e')],[16,P('n')]].forEach(([n,o])=>put(pavail['cy@example.com'],n,o));
+  return {
+    users:[{email:CFG.gmEmail,name:'The GM'},{email:'ana@example.com',name:'Ana',phone:'(555) 010-0101',sms:{on:true,created:true,filled:true}},{email:'ben@example.com',name:'Ben'},{email:'cy@example.com',name:'Cy'}],
+    chars:[ana,ana2,ben,cy], avail, pavail,
+    events:[{id:uid(), date:ymd(addDays(t,4)), part:'n', title:'Into the Sunken Chapel', location:'North of the old road', max:5,
+      notes:'Bring torches. Retrieve the lost bell if possible.', creator:'ben@example.com',
+      signups:[{charId:ben.id, owner:'ben@example.com'},{charId:ana.id, owner:'ana@example.com'}]}],
+    outbox:[], session:null
+  };
+}
+let db;
+function load(){ try{ db = JSON.parse(localStorage.getItem(KEY)); }catch(e){} if(!db) db = seed(); if(!db.pavail) db.pavail = {}; migrate(); }
+function migrate(){
+  const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(d => { if(m[d]===true) m[d] = {...ALL}; });
+  fix(db.avail); Object.values(db.pavail).forEach(fix);
+  db.events.forEach(e => { if(!e.part) e.part = 'n'; });
+  if(!db.outbox) db.outbox = [];
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+load();
+
+/* ============ HELPERS ============ */
+const me = () => db.users.find(u => u.email === db.session);
+const isGM = () => db.session === CFG.gmEmail;
+const userName = email => (db.users.find(u => u.email === email) || {name:email}).name;
+const charById = id => db.chars.find(c => c.id === id);
+const myChars = () => db.chars.filter(c => c.owner === db.session);
+const eventsOn = d => db.events.filter(e => e.date === d).sort((a,b) => partIdx(a.part) - partIdx(b.part));
+const mod = s => Math.floor((s - 10) / 2);
+const fmtMod = n => (n >= 0 ? '+' : '') + n;
+const gearCap = c => Math.max(10, c.stats.STR) + (c.class === 'Fighter' ? Math.max(0, mod(c.stats.CON)) : 0);
+const gearUsed = c => c.gear.reduce((a,g) => a + (Number(g.slots)||0), 0);
+const longDate = s => parseYmd(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const todayStr = () => ymd(new Date());
+const PARTS = [
+  {k:'m', label:'Morning'},
+  {k:'a', label:'Afternoon'},
+  {k:'e', label:'Evening'},
+  {k:'n', label:'Night'},
+];
+const partIdx = k => PARTS.findIndex(p=>p.k===k);
+const partLabel = k => (PARTS.find(p=>p.k===k)||{label:''}).label;
+const has = (m,d,k) => !!(m[d] && m[d][k]);
+const dayHas = (m,d) => !!m[d] && Object.keys(m[d]).length > 0;
+function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; else delete o[k]; if(!Object.keys(o).length) delete m[d]; }
+const myAvailMap = () => isGM() ? db.avail : (db.pavail[db.session] = db.pavail[db.session] || {});
+const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
+const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+function notify(kind, emails, text){
+  [...new Set(emails)].forEach(em => { const u = db.users.find(x=>x.email===em);
+    if(u && u.phone && u.sms && u.sms.on && u.sms[kind]) db.outbox.unshift({email:em, to:u.phone, kind, text:text+' Reply STOP to opt out.', at:Date.now()}); });
+  db.outbox = db.outbox.slice(0,200);
+}
+function checkFilled(ev){
+  if(ev.signups.length >= ev.max) notify('filled', [...ev.signups.map(x=>x.owner), CFG.gmEmail], `CRAWL FULL: "${ev.title}" (${shortDate(ev.date)}, ${partLabel(ev.part)}) has its full party.`);
+}
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const today = new Date();
+const ui = { view:'calendar', year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all' };
+
+/* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
+const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
+function pix(text, p){
+  const cells=[]; let x=0;
+  for(const ch of text.toUpperCase()){
+    const g=BF[ch]||BF[' '];
+    g.forEach((row,r)=>{ for(let c=0;c<row.length;c++) if(row[c]==='#') cells.push([x+c,r]); });
+    x += g[0].length + 1;
+  }
+  const sh=Math.max(2,Math.round(p*0.6)), W=(x-1)*p+sh, H=7*p+sh;
+  const shade=['#ffffff','#ffffff','#e4e4e4','#cfcfcf','#b8b8b8','#a0a0a0','#a0a0a0'];
+  const shadow=cells.map(([c,r])=>`<rect x="${c*p+sh}" y="${r*p+sh}" width="${p}" height="${p}" fill="#0000aa"/>`).join('');
+  const fill=cells.map(([c,r])=>`<rect x="${c*p}" y="${r*p}" width="${p}" height="${p}" fill="${shade[r]}"/>`).join('');
+  return `<svg class="pix" viewBox="0 0 ${W} ${H}" width="${W}" shape-rendering="crispEdges" role="img" aria-label="${esc(text)}">${shadow}${fill}</svg>`;
+}
+const artTitle = t => pix(t, 4);
+const spaced = t => t.toUpperCase().split('').join(' ').replace(/ {1}  /g,'   ');
+const banner = (p=8) => `<div class="bar"></div>${pix(CFG.artTitle,p)}<div class="spaced">${esc(spaced(CFG.subtitle))}</div>`;
+(function(){ const st=document.createElement('style'); const bars='|\\A'.repeat(300);
+  st.textContent=`.bl:before,.br:before{content:"${bars}"}`; document.head.appendChild(st); })();
+function frame(root){
+  root.querySelectorAll('.card').forEach(card=>{
+    const w=document.createElement('div'); w.className='box'+(card.classList.contains('auth')?' auth':'');
+    w.style.cssText=card.style.cssText; card.removeAttribute('style'); card.classList.remove('auth');
+    const dashes='-'.repeat(400);
+    w.innerHTML=`<div class="bt"><i>${dashes}</i></div><div class="bm"><b class="bl"></b><div class="bc"></div><b class="br"></b></div><div class="bb"><i>${dashes}</i></div>`;
+    card.replaceWith(w); w.querySelector('.bc').appendChild(card);
+  });
+}
+
+/* ============ VIEWS ============ */
+function render(){
+  const app = document.getElementById('app');
+  if(!db.session){ app.innerHTML = authView(); frame(app); return; }
+  app.innerHTML = `
+    ${banner()}
+    <div class="menu">
+      <nav>
+        <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
+        <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
+        <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[3] Availability</button>
+        <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[4] Settings</button>
+        <button data-a="signout">[Q] Sign off</button>
+      </nav>
+      <div class="who">Caller: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
+    </div>
+    <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : editView()
+    }</main>
+    <div class="demo">
+      <span class="strip">Demo tools</span> Switch caller:
+      <select data-a="switch">${db.users.map(u=>`<option value="${esc(u.email)}" ${u.email===db.session?'selected':''}>${esc(u.name)} (${esc(u.email)})</option>`).join('')}</select>
+      <button class="btn ghost sm" data-a="reset">Reset demo data</button>
+      <div style="margin-top:.4rem">Data lives in this browser only. The real version will use a server and real sign-in.</div>
+    </div>
+    <div class="bar" style="margin-top:1.5rem"></div>`;
+  ui.msg = '';
+  frame(app);
+}
+
+function authView(){
+  return `<div class="auth card" id="authcard">
+    ${banner(5)}
+    <p>Log in with your email to manage characters and sign up for crawls.</p>
+    <form data-f="signin">
+      <label>Email</label><input name="email" type="email" required placeholder="you@example.com">
+      <label>Display name <span class="small">(first time only)</span></label><input name="name" placeholder="What should we call you?">
+      <p><button class="btn" type="submit">Enter the Marches</button></p>
+      <p class="small muted">Or, in the real version:</p>
+      <p><button class="btn ghost" type="button" data-a="oauth" data-p="Google">Continue with Google</button>
+      <button class="btn ghost" type="button" data-a="oauth" data-p="Apple">Continue with Apple</button></p>
+    </form>
+    <div class="banner">Mock-up: no email is actually checked or sent. The real site will use Google sign-in or an emailed magic link.
+      <div style="margin-top:.5rem"><button class="btn ghost sm" data-a="demo" data-e="${esc(CFG.gmEmail)}">Demo: sign in as GM</button>
+      <button class="btn ghost sm" data-a="demo" data-e="ana@example.com">Demo: sign in as Ana (player)</button></div></div>
+  </div>`;
+}
+
+function monthGrid(mode){
+  const gm = isGM(), my = myAvailMap();
+  const first = new Date(ui.year, ui.month, 1), days = new Date(ui.year, ui.month+1, 0).getDate();
+  let cells = '';
+  for(let i=0;i<first.getDay();i++) cells += '<div class="day blank"></div>';
+  for(let d=1; d<=days; d++){
+    const s = `${ui.year}-${pad(ui.month+1)}-${pad(d)}`, evs = eventsOn(s);
+    const bands = PARTS.map(p=>{
+      const open = has(db.avail,s,p.k), fpl = freePlayers(s,p.k), fp = fpl.length, pe = evs.filter(e=>e.part===p.k);
+      const names = esc(`${p.label}: `+(fpl.map(u=>u.name).join(', ')||'nobody free yet'));
+      const me = !gm && has(my,s,p.k);
+      let cls = 'bd', txt = '';
+      if(open) cls += ' open';
+      if(me) cls += ' mine';
+      if(!open && !me && fp) cls += ' demand';
+      if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':'');
+        txt = esc(e.title)+(pe.length>1?' +'+(pe.length-1):''); }
+      else if(mode==='avail' && pe.length) txt = esc(pe[0].title);
+      const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
+      return `<div class="${cls}"${act} title="${names}"><span class="px">${txt}</span>${fp?`<i class="pc">${fp}</i>`:''}</div>`;
+    }).join('');
+    const cls = ['day', s<todayStr()?'past':'', mode==='cal'&&s===ui.sel?'sel':'', s===todayStr()?'today':''].join(' ');
+    const dayAttr = mode==='cal' ? `data-a="day" data-d="${s}"` : '';
+    const numAttr = mode==='avail' ? `data-a="togDay" data-d="${s}" title="Toggle the whole day"` : '';
+    cells += `<div class="${cls}" ${dayAttr}><div class="bds">${bands}</div><div class="hd"><span class="num" ${numAttr}>${d}</span></div></div>`;
+  }
+  return `<div class="cal">${DOW.map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>`;
+}
+const partsLegend = `<span>Each day, top to bottom: Morning, Afternoon, Evening, Night</span>`;
+
+function calendarView(){
+  const first = new Date(ui.year, ui.month, 1);
+  const monthName = first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const upcoming = db.events.filter(e=>e.date>=todayStr()).sort((a,b)=>(a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part))).slice(0,6);
+  return `<div class="grid2">
+    <div class="card">
+      ${artTitle(monthName)}
+      <div class="cal-head"><span style="flex:1"></span>
+        <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button>
+        <button class="btn ghost sm" data-a="month" data-n="0">Today</button>
+        <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
+      ${monthGrid('cal')}
+      <div class="legend">${partsLegend}</div>
+      <div class="legend"><span><i class="sw" style="background:#0a7d0a"></i>GM open</span>${isGM()?'':'<span><i class="sw" style="background:#8a8a00"></i>you are free</span><span><i class="sw" style="background:#008a8a"></i>match: GM open and you are free</span>'}<span><i class="sw" style="background:var(--blue)"></i>crawl</span><span><i class="sw" style="background:#555"></i>crawl full</span><span><i class="sw" style="background:#14143c;border:1px solid #444"></i>players free, GM closed</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
+    </div>
+    <div>
+      <div class="card">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
+      <div class="card" style="margin-top:1rem"><h3>Upcoming crawls</h3>
+        ${upcoming.length ? upcoming.map(e=>`<div class="small" style="margin:.4rem 0"><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(partLabel(e.part))}<br><b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('') : '<p class="muted small">Nothing scheduled yet.</p>'}
+      </div>
+      <div class="card" style="margin-top:1rem"><h3>System info</h3>${sysInfo()}</div>
+    </div>
+  </div>`;
+}
+
+function availView(){
+  const gm = isGM();
+  const monthName = new Date(ui.year, ui.month, 1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const upcoming = Object.keys(db.avail).filter(d=>d>=todayStr() && dayHas(db.avail,d)).sort().slice(0,10);
+  return `<div class="grid2"><div class="card">
+    ${artTitle(gm ? 'GM Availability' : 'My Availability')}
+    <p class="small">${gm ? 'Click a band to open that part of the day for games, or a day number to toggle the whole day.' : 'Click a band for each part of the day you are free, or a day number to toggle the whole day.'}</p>
+    <div class="cal-head"><span class="strip">${esc(monthName)}</span><span style="flex:1"></span>
+      <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
+    ${monthGrid('avail')}
+    <div class="legend">${partsLegend}</div>
+    <div class="legend">${gm?'<span><i class="sw" style="background:#0a7d0a"></i>you are open</span>':'<span><i class="sw" style="background:#8a8a00"></i>you are free</span><span><i class="sw" style="background:#0a7d0a"></i>GM open</span><span><i class="sw" style="background:#008a8a"></i>match</span>'}<span><i class="sw" style="background:#14143c;border:1px solid #444"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <h3 style="margin-top:1rem">Quick set</h3>
+    <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
+      <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
+    <div class="row" style="gap:.4rem;margin-top:.4rem">${DOW.map((x,i)=>`<button class="btn ghost sm" style="flex:0" data-a="dowSet" data-w="${i}">Every ${x}</button>`).join('')}<button class="btn danger sm" style="flex:0" data-a="clearMonth">Clear month</button></div>
+    <p class="small muted">"Every Fri" marks the chosen part of every remaining Friday in the month shown. Press again to unmark.</p>
+  </div>
+  <div class="card"><h3>${gm?'Who is free on your open days':'Game days'}</h3>
+    ${upcoming.length ? upcoming.map(d=>`<div class="small" style="margin:.5rem 0"><a href="#" data-a="day" data-d="${d}" data-go="calendar">${esc(longDate(d))}</a><br>${
+      PARTS.filter(p=>has(db.avail,d,p.k)).map(p=>{const n=freePlayers(d,p.k), ev=eventsOn(d).filter(e=>e.part===p.k).length;
+        return `<b>${p.label}:</b> ${n.length?`${n.length} free (${esc(n.map(u=>u.name).join(', '))})`:'<span class="muted">nobody yet</span>'}${ev?` <span class="muted">· ${ev} crawl${ev>1?'s':''}</span>`:''}`;}).join('<br>')}</div>`).join('') : '<p class="muted small">The GM has not opened any upcoming days yet.</p>'}
+  </div></div>`;
+}
+
+function settingsView(){
+  const u = me(), sm = u.sms || {};
+  const texts = db.outbox.filter(o=>o.email===db.session).slice(0,8);
+  return `<div class="grid2"><div class="card">
+    ${artTitle('Settings')}
+    <form data-f="settings">
+      <label>Display name</label><input name="name" value="${esc(u.name)}" required>
+      <label>Mobile number for texts</label><input name="phone" type="tel" placeholder="(555) 123-4567" value="${esc(u.phone||'')}">
+      <label class="chk"><input type="checkbox" name="on" ${sm.on?'checked':''}> I agree to receive text messages about crawls from ${esc(CFG.siteName)}. Message and data rates may apply. Reply STOP to opt out.</label>
+      <label class="chk"><input type="checkbox" name="created" ${sm.created!==false?'checked':''}> Text me when a new crawl is created</label>
+      <label class="chk"><input type="checkbox" name="filled" ${sm.filled!==false?'checked':''}> Text me when a crawl I joined fills up${isGM()?' (as GM: any crawl)':''}</label>
+      <p><button class="btn" type="submit">Save settings</button></p>
+    </form>
+    <p class="small muted">Mock-up: nothing is really sent. Texts that would go out appear in the demo box beside this form.</p>
+  </div>
+  <div class="card"><h3>Demo: texts to your phone</h3>
+    ${texts.length ? texts.map(o=>`<div class="small" style="margin:.5rem 0;border:1px dashed #555;padding:.3rem .5rem"><span class="muted">To ${esc(o.to)} · ${esc(o.kind)}</span><br>${esc(o.text)}</div>`).join('') : '<p class="muted small">No texts yet. Turn texts on, then have someone create a crawl or fill one.</p>'}
+  </div></div>`;
+}
+function sysInfo(){
+  const up = db.events.filter(e=>e.date>=todayStr()).sort((a,b)=>(a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part)));
+  const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Callers',db.users.length)}${row('Characters',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
+}
+function dayPanel(s){
+  const past = s < todayStr(), evs = eventsOn(s), mine = myChars(), gm = isGM(), my = myAvailMap();
+  const openParts = PARTS.filter(p => has(db.avail,s,p.k));
+  let h = `<h3>${esc(longDate(s))}</h3><div style="margin:.5rem 0">` + PARTS.map(p => {
+    const open = has(db.avail,s,p.k), fp = freePlayers(s,p.k), on = has(my,s,p.k);
+    return `<div class="prow"><div><b>${p.label}</b></div>
+      <div class="small">${open?'<span style="color:var(--green)">GM open</span>':'<span class="muted">GM closed</span>'}<br>${fp.length?esc(fp.map(u=>u.name).join(', ')):'<span class="muted">no players free</span>'}</div>
+      ${past?'':`<button class="btn sm ${on?'ghost':''}" data-a="togPart" data-d="${s}" data-p="${p.k}">${gm?(on?'Close':'Open'):(on?'Not free':"I'm free")}</button>`}</div>`;
+  }).join('') + '</div>';
+  h += evs.map(e => {
+    const signed = e.signups.find(x => x.owner === db.session);
+    const full = e.signups.length >= e.max;
+    const free = mine.filter(c => !e.signups.some(x => x.charId === c.id));
+    return `<div class="event">
+      <h3>${esc(e.title)}</h3>
+      <div class="small muted">${esc(partLabel(e.part))} · ${esc(e.location||'Location TBD')} · proposed by ${esc(userName(e.creator))}</div>
+      ${e.notes?`<p class="small">${esc(e.notes)}</p>`:''}
+      <div><b class="small">Party (${e.signups.length}/${e.max}):</b><br>${
+        e.signups.length ? e.signups.map(x=>{const c=charById(x.charId)||{name:'(deleted)',ancestry:'',class:'',level:'?'};
+          return `<span class="pill">${esc(c.name)} · ${esc(c.ancestry)} ${esc(c.class)} ${c.level} <span class="muted">(${esc(userName(x.owner))})</span></span>`}).join('') : '<span class="muted small">No one yet.</span>'}</div>
+      <div style="margin-top:.6rem">${
+        past ? '' :
+        signed ? `<button class="btn ghost sm" data-a="withdraw" data-e="${e.id}">Withdraw ${esc((charById(signed.charId)||{}).name||'')}</button>` :
+        full ? '<span class="muted small">This crawl is full.</span>' :
+        !free.length ? '<span class="muted small">Create a character first to sign up.</span>' :
+        `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.class)} ${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
+      }
+      ${(gm||e.creator===db.session)&&!past?`<button class="btn danger sm" style="margin-top:.5rem" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button>`:''}</div>
+    </div>`;
+  }).join('');
+  if(openParts.length && !past){
+    h += `<details ${evs.length?'':'open'} style="margin-top:.75rem"><summary>Propose a crawl this day</summary>
+      <form data-f="newEvent" data-d="${s}">
+        <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt">
+        <div class="row"><div><label>Time of day</label><select name="part">${openParts.map(p=>`<option value="${p.k}">${p.label}</option>`).join('')}</select></div>
+        <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="5" required></div></div>
+        <label>Target / location</label><input name="location" placeholder="Where are you heading?">
+        <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring..."></textarea>
+        <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.class)} ${c.level})</option>`).join('')}</select>
+        <p><button class="btn" type="submit">Create crawl</button></p></form></details>`;
+  } else if(!openParts.length && !past && !gm) {
+    h += '<p class="muted small">Crawls can only be proposed on parts of the day the GM has opened.</p>';
+  }
+  return h;
+}
+
+function charsView(){
+  const list = myChars();
+  return `${artTitle("My Characters")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
+  ${list.length ? `<div class="chars">${list.map(charCard).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}`;
+}
+function charCard(c){
+  const used = gearUsed(c), cap = gearCap(c);
+  return `<div class="card char">
+    <h3>${esc(c.name)}</h3>
+    <div class="muted">Level ${c.level} ${esc(c.ancestry)} ${esc(c.class)} · ${esc(c.alignment)}</div>
+    <div class="small">HP ${c.hp} · AC ${c.ac} · XP ${c.xp}${c.background?` · ${esc(c.background)}`:''}</div>
+    <div class="stats">${STATS.map(k=>`<div>${k}<b>${c.stats[k]}</b><span class="muted">${fmtMod(mod(c.stats[k]))}</span></div>`).join('')}</div>
+    ${c.spells.length?`<div class="small"><b>Spells:</b> ${c.spells.map(esc).join(', ')}</div>`:''}
+    <div class="small" style="margin-top:.4rem"><b>Gear</b> (${used}/${cap} slots)<div class="gearbar"><i class="${used>cap?'over':''}" style="width:${Math.min(100,used/cap*100)}%"></i></div>
+      <ul class="tight">${c.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
+    ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
+    <div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c.id}">Edit</button>
+    <button class="btn danger sm" data-a="delChar" data-c="${c.id}">Delete</button></div></div>`;
+}
+function editView(){
+  const c = ui.editing;
+  const opt = (arr, v) => arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+  return `<div class="card" style="max-width:720px">${artTitle(db.chars.some(x=>x.id===c.id)?'Edit character':'New character')}
+  <form data-f="char">
+    <label>Name</label><input name="name" required value="${esc(c.name)}">
+    <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
+      <div><label>Class</label><select name="class">${opt(CLASSES,c.class)}</select></div>
+      <div><label>Alignment</label><select name="alignment">${opt(ALIGNMENTS,c.alignment)}</select></div></div>
+    <div class="row"><div><label>Level</label><input name="level" type="number" min="1" max="10" value="${c.level}"></div>
+      <div><label>XP</label><input name="xp" type="number" min="0" value="${c.xp}"></div>
+      <div><label>HP</label><input name="hp" type="number" min="0" value="${c.hp}"></div>
+      <div><label>AC</label><input name="ac" type="number" min="0" value="${c.ac}"></div></div>
+    <label>Ability scores</label>
+    <div class="row">${STATS.map(k=>`<div><span class="small muted">${k}</span><input name="s_${k}" type="number" min="1" max="20" value="${c.stats[k]}"></div>`).join('')}</div>
+    <label>Background</label><input name="background" value="${esc(c.background)}">
+    <label>Spells <span class="small">(one per line — casters only)</span></label><textarea name="spells">${esc(c.spells.join('\n'))}</textarea>
+    <label>Inventory <span class="small">(one per line; add " | 2" to set gear slots, default 1)</span></label>
+    <textarea name="gear" style="min-height:130px">${esc(c.gear.map(g=>g.slots==1?g.name:`${g.name} | ${g.slots}`).join('\n'))}</textarea>
+    <label>Notes</label><textarea name="notes">${esc(c.notes)}</textarea>
+    <p><button class="btn" type="submit">Save character</button> <button type="button" class="btn ghost" data-a="nav" data-v="chars">Cancel</button></p>
+  </form></div>`;
+}
+
+/* ============ EVENTS ============ */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if(!t) return;
+  const a = t.dataset.a;
+  if(t.tagName==='A') e.preventDefault();
+  if(a==='nav'){ ui.view = t.dataset.v; }
+  else if(a==='signout'){ db.session = null; save(); }
+  else if(a==='oauth'){ const f=document.querySelector('form[data-f=signin]'), em=f.elements.email;
+    if(!em.value.trim()){ em.placeholder='MOCK: TYPE AN EMAIL, THEN CLICK '+t.dataset.p.toUpperCase(); em.focus(); return; }
+    f.requestSubmit(); return; }
+  else if(a==='demo'){ db.session = t.dataset.e; save(); }
+  else if(a==='reset'){ if(!confirm('Reset all demo data?')) return; localStorage.removeItem(KEY); db = seed(); ui.sel = null; ui.view='calendar'; }
+  else if(a==='month'){ const n = +t.dataset.n;
+    if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
+  else if(a==='day'){ if(t.dataset.go) ui.view = t.dataset.go; ui.sel = t.dataset.d; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
+  else if(a==='togPart'){ const d = t.dataset.d, k = t.dataset.p; if(d < todayStr()) return; const m = myAvailMap(); setPart(m, d, k, !has(m,d,k)); save(); }
+  else if(a==='togDay'){ const d = t.dataset.d; if(d < todayStr()) return; const m = myAvailMap(); const all = PARTS.every(p=>has(m,d,p.k)); PARTS.forEach(p=>setPart(m,d,p.k,!all)); save(); }
+  else if(a==='dowSet'){ const w = +t.dataset.w, m = myAvailMap(), n = new Date(ui.year, ui.month+1, 0).getDate(), ds = [];
+    const ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
+    for(let d=1; d<=n; d++){ const s = `${ui.year}-${pad(ui.month+1)}-${pad(d)}`; if(s >= todayStr() && new Date(ui.year,ui.month,d).getDay()===w) ds.push(s); }
+    const allOn = ds.length && ds.every(s => ks.every(k => has(m,s,k))); ds.forEach(s => ks.forEach(k => setPart(m,s,k,!allOn))); save(); }
+  else if(a==='clearMonth'){ const m = myAvailMap(), pre = `${ui.year}-${pad(ui.month+1)}-`, ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
+    Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
+  else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
+  else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); save(); }
+  else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'Fighter', alignment:'Neutral', level:1, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
+  else if(a==='editChar'){ ui.editing = JSON.parse(JSON.stringify(charById(t.dataset.c))); ui.view='edit'; }
+  else if(a==='delChar'){ if(!confirm('Delete this character and remove them from any crawls?')) return;
+    const id = t.dataset.c; db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
+  render();
+});
+document.addEventListener('change', e => {
+  if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
+  if(e.target.dataset.a==='switch'){ db.session = e.target.value; save(); ui.view='calendar'; render(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
+  if(kind==='signin'){
+    const email = v.email.trim().toLowerCase();
+    let u = db.users.find(x=>x.email===email);
+    if(!u){ u = {email, name:(v.name||'').trim() || email.split('@')[0]}; db.users.push(u); }
+    db.session = email; ui.view='calendar';
+  }
+  else if(kind==='newEvent'){
+    const ev = {id:uid(), date:f.dataset.d, part:v.part, title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
+    if(v.char) ev.signups.push({charId:v.char, owner:db.session});
+    db.events.push(ev); ui.msg = 'Crawl created.';
+    notify('created', db.users.map(u=>u.email).filter(x=>x!==db.session), `NEW CRAWL: "${ev.title}" - ${shortDate(ev.date)}, ${partLabel(ev.part)}. Sign up: ${CFG.siteUrl}.`);
+    checkFilled(ev);
+  }
+  else if(kind==='signup'){
+    const ev = db.events.find(x=>x.id===f.dataset.e);
+    if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session)){ ev.signups.push({charId:v.char, owner:db.session}); checkFilled(ev); }
+  }
+  else if(kind==='settings'){
+    const u = me(), digits = (v.phone||'').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+    const ok = digits.length === 10;
+    u.name = v.name.trim() || u.name;
+    u.phone = ok ? `(${digits.slice(0,3)}) ${digits.slice(3,6)}-${digits.slice(6)}` : '';
+    u.sms = {on: !!v.on && ok, created: !!v.created, filled: !!v.filled};
+    ui.msg = v.on && !ok ? 'Enter a valid 10-digit mobile number to turn on texts. Other settings saved.' : 'Settings saved.';
+  }
+  else if(kind==='char'){
+    const c = ui.editing, num = (x,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+x)&&x!==''?+x:d));
+    Object.assign(c, {name:v.name.trim(), ancestry:v.ancestry, class:v.class, alignment:v.alignment,
+      level:num(v.level,1,1,10), xp:num(v.xp,0,0,99999), hp:num(v.hp,1,0,999), ac:num(v.ac,10,0,40), background:v.background.trim(), notes:v.notes.trim(),
+      spells:v.spells.split('\n').map(s=>s.trim()).filter(Boolean),
+      gear:v.gear.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const [n,s]=l.split('|'); return {name:n.trim(), slots:s!==undefined&&s.trim()!==''&&!isNaN(+s)?+s:1};})});
+    STATS.forEach(k => c.stats[k] = num(v['s_'+k],10,1,20));
+    const i = db.chars.findIndex(x=>x.id===c.id); if(i>=0) db.chars[i]=c; else db.chars.push(c);
+    ui.view='chars'; ui.msg='Character saved.';
+  }
+  save(); render();
+});
+render();
+</script>
+</body>
+</html>
