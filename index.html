@@ -106,6 +106,7 @@
   .login input{text-align:center;font-size:1.05rem;padding:.5rem .6rem}
   .login input[readonly]{color:var(--text)}
   .login .err{color:var(--lred);text-align:center;font-size:.9rem}
+  .demo-login{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;margin-top:2.5rem}
   .hidden-submit{position:absolute;left:-9999px}
   .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
   .banner{border:1px dashed var(--yellow);color:var(--yellow);padding:.4rem .8rem;font-size:.85rem;margin-bottom:1rem}
@@ -133,6 +134,7 @@ const CFG = {
   artTitle: 'West Marches',          // big ASCII-art banner text
   subtitle: 'Crawl Net v1.0',
   gmEmail: 'gm@example.com',
+  demo: true,                      // show demo sign-in buttons and demo tools (turn off for launch)
   password: 'SHADOWDARK',          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
 const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
@@ -214,7 +216,7 @@ function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; e
 const myAvailMap = () => isGM() ? db.avail : (db.pavail[db.session] = db.pavail[db.session] || {});
 const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
 const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-const DEMO = /[?&]demo\b/.test(location.search);   // add ?demo to the address to show demo tools
+const DEMO = CFG.demo;   // demo buttons and tools; set CFG.demo to false before real launch
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
@@ -289,7 +291,9 @@ function authView(){
       <input name="password" type="password" placeholder="password" required>
       ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
       <button type="submit" class="btn" style="align-self:center">Login</button>
-    </form></div>`;
+    </form>
+    ${CFG.demo ? `<div class="demo-login"><button class="btn ghost sm" data-a="demo" data-e="${esc(CFG.gmEmail)}">Demo: sign in as GM</button>
+      <button class="btn ghost sm" data-a="demo" data-e="ana@example.com">Demo: sign in as Ana (player)</button></div>` : ''}</div>`;
 }
 
 function monthGrid(mode){
@@ -493,6 +497,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
   if(a==='nav'){ ui.view = t.dataset.v; }
+  else if(a==='demo'){ db.session = t.dataset.e; ui.view = 'calendar'; ui.loginErr = ''; save(); }
   else if(a==='signout'){ db.session = null; ui.loginErr=''; ui.view='calendar'; save(); }
   else if(a==='reset'){ if(!confirm('Reset all demo data?')) return; localStorage.removeItem(KEY); db = seed(); ui.sel = null; ui.view='calendar'; }
   else if(a==='month'){ const n = +t.dataset.n;
