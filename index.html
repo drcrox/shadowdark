@@ -198,6 +198,8 @@ load();
 /* ============ HELPERS ============ */
 const me = () => db.users.find(u => u.email === db.session);
 const isGM = () => db.session === CFG.gmEmail;
+const phoneOf = email => { const u = db.users.find(x=>x.email===email); return u && u.phone && u.showPhone ? u.phone : ''; };
+const phoneTag = email => { const p = phoneOf(email); return p ? ` · <a href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>` : ''; };
 const userName = email => (db.users.find(u => u.email === email) || {name:email}).name;
 const charById = id => db.chars.find(c => c.id === id);
 const myChars = () => db.chars.filter(c => c.owner === db.session);
@@ -417,12 +419,14 @@ function settingsView(){
     ${artTitle('Profile')}
     <form data-f="settings">
       <label>Display name</label><input name="name" value="${esc(u.name)}" required>
+      <label>Phone number (optional)</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-123-4567" value="${esc(u.phone||'')}">
+      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other crawlers (on crawl sign-ups and the member list)</label>
       <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
     </form></div>`;
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
-    return `<div class="prow" style="grid-template-columns:1fr auto auto"><div>${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name):'not joined yet'}</div>
+    return `<div class="prow" style="grid-template-columns:1fr auto auto"><div>${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div>
       ${em===CFG.gmEmail?'<span class="muted small">GM</span>':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
     ${artTitle('Members')}
@@ -455,7 +459,7 @@ function dayPanel(s){
       ${e.notes?`<p class="small">${esc(e.notes)}</p>`:''}
       <div><b class="small">Party (${e.signups.length}/${e.max}):</b><br>${
         e.signups.length ? e.signups.map(x=>{const c=charById(x.charId)||{name:'(deleted)',ancestry:'',class:'',level:'?'};
-          return `<span class="pill">${esc(c.name)} · ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} ${c.level} <span class="muted">(${esc(userName(x.owner))})</span></span>`}).join('') : '<span class="muted small">No one yet.</span>'}</div>
+          return `<span class="pill">${esc(c.name)} · ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} ${c.level} <span class="muted">(${esc(userName(x.owner))}${phoneTag(x.owner)})</span></span>`}).join('') : '<span class="muted small">No one yet.</span>'}</div>
       <div style="margin-top:.6rem">${
         past ? '' :
         signed ? `<button class="btn ghost sm" data-a="withdraw" data-e="${e.id}">Withdraw ${esc((charById(signed.charId)||{}).name||'')}</button>` :
@@ -575,7 +579,7 @@ document.addEventListener('submit', e => {
     const ev = db.events.find(x=>x.id===f.dataset.e);
     if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session))ev.signups.push({charId:v.char, owner:db.session});
   }
-  else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; ui.msg = 'Saved.'; }
+  else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
   else if(kind==='addMember'){ const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
   else if(kind==='char'){
