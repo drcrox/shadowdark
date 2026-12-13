@@ -1,0 +1,1113 @@
+/* ============ CONFIG (edit these) ============ */
+const CFG = {
+  siteUrl: 'https://your-site.example',
+  siteName: 'Shadowdark',
+  artTitle: 'Shadowdark',          // big ASCII-art banner text
+  subtitle: 'Crawl Net v1.0',
+  gmEmail: 'dr.crox.gm@gmail.com',
+  supabaseUrl: 'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
+  supabaseKey: 'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',   // public key, safe in the page; the data is locked behind the server login          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
+};
+const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
+const CLASSES    = ['None','Fighter','Priest','Thief','Wizard'];   // 'None' = level 0 (no class yet)
+const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
+const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
+
+/* ============ STORAGE (shared database on Supabase) ============ */
+const uid = () => Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+
+const TOKEN_KEY = 'wm-token-v1';
+const net = { token: localStorage.getItem(TOKEN_KEY) || '', version: 0, last: '', busy: false, again: false, status: '' };
+let db = null;
+const RESERVED = ['session'];
+async function rpc(fn, body){
+  const r = await fetch(CFG.supabaseUrl + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey: CFG.supabaseKey, 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const uniq = a => [...new Set(a)];
+function norm(d){
+  d = d || {};
+  d.users = d.users || []; d.chars = d.chars || []; d.events = d.events || []; d.allowed = d.allowed || [];
+  d.avail = d.avail || {}; d.pavail = d.pavail || {}; d.tomb = d.tomb || {}; d.tomb.chars = d.tomb.chars || []; d.tomb.events = d.tomb.events || []; d.tomb.users = d.tomb.users || [];
+  const ALL = {m:true,a:true,e:true,n:true}, fix = m => Object.keys(m||{}).forEach(k => { if(m[k]===true) m[k] = {...ALL}; });
+  fix(d.avail); Object.values(d.pavail).forEach(fix);
+  d.events.forEach(e => { if(!e.part) e.part = 'n'; e.signups = e.signups || []; });
+  d.map = d.map || {}; d.map.hexes = d.map.hexes || {}; if(!d.map.party) d.map.party = {k:'0,0',at:0}; if(!d.map.hexes['0,0']) d.map.hexes['0,0'] = {t:'plains',m:'town',n:'Home',by:'',at:0};
+  if(!d.allowed.includes(CFG.gmEmail)) d.allowed.unshift(CFG.gmEmail);
+  if(!d.users.some(u=>u.email===CFG.gmEmail)) d.users.unshift({email:CFG.gmEmail,name:'The GM'});
+  return d;
+}
+const shared = () => { const o = {}; Object.keys(db).forEach(k => { if(!RESERVED.includes(k)) o[k] = db[k]; }); return o; };
+function adopt(data, version, email){ db = norm(JSON.parse(JSON.stringify(data))); net.real = email; db.session = (email===CFG.gmEmail && ui.actAs && db.users.some(u=>u.email===ui.actAs&&u.test)) ? ui.actAs : (ssSet('sd-actas',null), ui.actAs=null, email); net.version = version; net.last = JSON.stringify(shared()); }
+// When two people save at once: keep the server's copy, then re-apply what this person owns.
+function merge(R, L, me){
+  const gm = (net.real||me) === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
+  out.tomb = { chars: uniq([...(R.tomb.chars||[]), ...(L.tomb.chars||[])]), events: uniq([...(R.tomb.events||[]), ...(L.tomb.events||[])]), users: uniq([...(R.tomb.users||[]), ...(L.tomb.users||[])]) };
+  const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()].filter(u => !out.tomb.users.includes(u.email));
+  const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { const r = cm.get(c.id); if(!r || (c.at||0) > (r.at||0)) cm.set(c.id,c); });
+  out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id) && !out.tomb.users.includes(c.owner));
+  const hm = {...((R.map&&R.map.hexes)||{})}; Object.entries((L.map&&L.map.hexes)||{}).forEach(([k,h]) => { const x = hm[k]; if(!x || (h.at||0) > (x.at||0)) hm[k] = h; }); const pr=(R.map&&R.map.party)||null, pl=(L.map&&L.map.party)||null; out.map = {hexes:hm, party:(pl&&(!pr||(pl.at||0)>(pr.at||0)))?pl:pr};
+  const testSet = new Set([...R.users, ...L.users].filter(u=>u.test).map(u=>u.email));
+  if(gm){ out.avail = L.avail; out.allowed = L.allowed; testSet.forEach(em => { if(L.pavail[em]) out.pavail[em] = L.pavail[em]; else delete out.pavail[em]; }); }
+  if(L.pavail[me]) out.pavail[me] = L.pavail[me]; else delete out.pavail[me];
+  const em = new Map(R.events.map(e=>[e.id,e]));
+  L.events.forEach(e => {
+    const r = em.get(e.id);
+    if(!r){ if(e.creator===me || gm) em.set(e.id, e); return; }
+    const base = (e.creator===me || gm) ? {...e} : {...r};
+    const mine = x => x.owner===me || (gm && testSet.has(x.owner)), sg = [...r.signups.filter(x=>!mine(x)), ...e.signups.filter(mine)], seen = new Set();
+    base.signups = sg.filter(x => !seen.has(x.charId) && seen.add(x.charId));
+    em.set(e.id, base);
+  });
+  out.events = [...em.values()].filter(e => !out.tomb.events.includes(e.id));
+  out.events.forEach(e => { e.signups = (e.signups||[]).filter(x => !out.tomb.users.includes(x.owner)); });
+  out.tomb.users.forEach(em => { delete out.pavail[em]; });
+  return norm(out);
+}
+let saveTimer = null;
+function setStatus(t){ net.status = t; const el = document.getElementById('netstat'); if(el) el.textContent = t; }
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(push, 250); }
+async function go(url){ clearTimeout(saveTimer); const idle = async () => { for(let i=0;i<50&&net.busy;i++) await new Promise(r=>setTimeout(r,100)); }; await idle(); try{ await push(); await idle(); }catch(e){} location.href = url; }
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.menu nav a[href]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); go(a.getAttribute('href')); });
+async function push(){
+  if(!db || !db.session) return;
+  if(net.busy){ net.again = true; return; }
+  const cur = JSON.stringify(shared()); if(cur === net.last) return;
+  net.busy = true; setStatus('saving...');
+  try{
+    for(let i=0; i<4; i++){
+      const r = await rpc('wm_save', { p_token: net.token, p_data: shared(), p_base: net.version });
+      if(!r.ok){ setStatus('signed out'); db.session = null; net.token = ''; localStorage.removeItem(TOKEN_KEY); render(); return; }
+      if(!r.conflict){ net.version = r.version; net.last = JSON.stringify(shared()); setStatus('saved'); break; }
+      const email = db.session, m = merge(norm(r.data), norm(shared()), email);
+      Object.keys(db).forEach(k => delete db[k]); Object.assign(db, m); db.session = email; net.version = r.version; render();
+      if(i===3) setStatus('could not save, try again');
+    }
+  }catch(e){ setStatus('offline - changes not saved yet'); setTimeout(()=>save(), 5000); }
+  net.busy = false;
+  if(net.again){ net.again = false; save(); }
+}
+async function pull(){
+  if(!db || !db.session || net.busy || document.hidden) return;
+  if(JSON.stringify(shared()) !== net.last){ save(); return; }
+  try{
+    const r = await rpc('wm_load', { p_token: net.token });
+    if(!r.ok){ db.session = null; net.token = ''; localStorage.removeItem(TOKEN_KEY); render(); return; }
+    if(r.version !== net.version){
+      const ae = document.activeElement;
+      if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // don't disturb someone mid-typing; next poll will catch up
+      adopt(r.data, r.version, r.email); render();
+    }
+    setStatus('saved');
+  }catch(e){ setStatus('offline'); }
+}
+async function boot(){
+  if(net.token){
+    try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
+    catch(e){ ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
+    net.token = ''; localStorage.removeItem(TOKEN_KEY);
+  }
+  db = norm(null); db.session = null; ui.loading = false; render();
+}
+async function doLogin(email, password){
+  ui.loginErr = ''; ui.busy = true; render();
+  try{
+    const r = await rpc('wm_login', { p_email: email, p_password: password });
+    if(r.ok){
+      net.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); adopt(r.data, r.version, r.email); ssSet('sd-actas',null); ui.actAs = null;
+      if(!db.users.some(u=>u.email===r.email)) db.users.push({email:r.email, name:r.email.split('@')[0]});
+      ui.busy = false; await push(); location.href = nextPage(); return;
+    }
+    ui.loginErr = 'Email or password not accepted.';
+  }catch(e){ ui.loginErr = 'Cannot reach the server. Check your connection and try again.'; }
+  ui.busy = false; render();
+}
+setInterval(pull, 20000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) pull(); });
+window.addEventListener('online', () => { save(); pull(); });
+
+/* ============ HELPERS ============ */
+const me = () => db.users.find(u => u.email === db.session);
+const isGM = () => db.session === CFG.gmEmail;
+const phoneOf = email => { const u = db.users.find(x=>x.email===email); return u && u.phone && u.showPhone ? u.phone : ''; };
+const phoneTag = email => { const p = phoneOf(email); return p ? ` · <a href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>` : ''; };
+const userName = email => (db.users.find(u => u.email === email) || {name:email}).name;
+const charById = id => db.chars.find(c => c.id === id);
+const myChars = () => db.chars.filter(c => c.owner === db.session);
+const eventsOn = d => db.events.filter(e => e.date === d).sort(cmpEv);
+const mod = s => smod(s);
+const fmtMod = n => (n >= 0 ? '+' : '') + n;
+const gearCap = c => Math.max(10, c.stats.STR) + (c.class === 'Fighter' ? Math.max(0, mod(c.stats.CON)) : 0);
+const gearUsed = c => c.gear.reduce((a,g) => a + (Number(g.slots)||0), 0);
+const longDate = s => parseYmd(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const todayStr = () => ymd(new Date());
+const PARTS = [
+  {k:'m', label:'Morning'},
+  {k:'a', label:'Afternoon'},
+  {k:'e', label:'Evening'},
+  {k:'n', label:'Night'},
+];
+const partIdx = k => PARTS.findIndex(p=>p.k===k);
+const partLabel = k => (PARTS.find(p=>p.k===k)||{label:''}).label;
+/* ---- crawl times: stored as a UTC instant (ts), shown in each viewer's own time zone ---- */
+const PART_HOURS = {m:[6,7,8,9,10,11], a:[12,13,14,15,16], e:[17,18,19,20,21], n:[22,23,0,1,2,3,4,5]};
+const partOfHour = h => Object.keys(PART_HOURS).find(k=>PART_HOURS[k].includes(h));
+const myTz = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } };
+const hm24 = (d, tz) => { const o = {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}; if(tz) o.timeZone = tz; try{ return new Intl.DateTimeFormat('en-GB',o).format(d); }catch(e){ return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d); } };
+const tzAbbr = (d, tz) => { try{ const o = {timeZoneName:'short'}; if(tz) o.timeZone = tz; const x = new Intl.DateTimeFormat('en-US',o).formatToParts(d).find(p=>p.type==='timeZoneName'); return x?x.value:''; }catch(e){ return ''; } };
+const dateIn = (d, tz) => { try{ const o = tz?{timeZone:tz}:{}; return new Intl.DateTimeFormat('en-CA',o).format(d); }catch(e){ return ymd(d); } };
+const evTs = e => e.ts ? new Date(e.ts) : null;
+function evTime(e, long){
+  const d = evTs(e); if(!d) return partLabel(e.part);
+  let s = hm24(d);
+  const shift = Math.round((parseYmd(dateIn(d)) - parseYmd(dateIn(d, e.tz||undefined)))/864e5);
+  if(shift) s += shift>0 ? ' +'+shift+'d' : ' '+shift+'d';
+  return long ? s+' '+tzAbbr(d) : s;
+}
+const evByCreator = e => { const d = evTs(e); if(!d || !e.tz || e.tz===myTz()) return ''; if(hm24(d,e.tz)===hm24(d)) return ''; return `${hm24(d,e.tz)} ${tzAbbr(d,e.tz)} for ${userName(e.creator)}`; };
+const cmpEv = (a,b) => (a.ts||0)-(b.ts||0) || (a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part));
+function timeOptions(parts){
+  return parts.map(p=>`<optgroup label="${p.label}">${PART_HOURS[p.k].flatMap(h=>[0,30].map(m=>`${pad(h)}:${pad(m)}`)).map(x=>`<option value="${x}">${x}${p.k==='n'&&+x.slice(0,2)<6?' (after midnight)':''}</option>`).join('')}</optgroup>`).join('');
+}
+const has = (m,d,k) => !!(m[d] && m[d][k]);
+const dayHas = (m,d) => !!m[d] && Object.keys(m[d]).length > 0;
+function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; else delete o[k]; if(!Object.keys(o).length) delete m[d]; }
+const myAvailMap = () => isGM() ? db.avail : (db.pavail[db.session] = db.pavail[db.session] || {});
+const freePlayers = (d,k) => db.users.filter(u => u.email !== CFG.gmEmail && (db.allowed.includes(u.email) || u.test) && (k ? has(db.pavail[u.email]||{}, d, k) : dayHas(db.pavail[u.email]||{}, d)));
+const shortDate = d => parseYmd(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+const today = new Date();
+const PAGE = document.body.dataset.view || 'calendar';
+const PAGE_FILES = {'calendar': 'calendar.html', 'crawls': 'crawls.html', 'map': 'map.html', 'chars': 'crawlers.html', 'members': 'users.html', 'avail': 'availability.html', 'settings': 'profile.html'};
+const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
+const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'calendar.html'; };
+const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
+const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
+const ui = { actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
+
+/* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
+const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
+const COL=['#ffffff','#b8f0b8','#a8e0a8','#8fd08f','#6fb06f','#78b878','#4f8f55','#4f8f55'];
+const BC='#3f7a45';
+const AG={"A": ["       d8888 ", "      d88888 ", "     d88P888 ", "    d88P 888 ", "   d88P  888 ", "  d88P   888 ", " d8888888888 ", "d88P     888 "], "B": ["888888b.   ", "888  \"88b  ", "888  .88P  ", "8888888K.  ", "888  \"Y88b ", "888    888 ", "888   d88P ", "8888888P\"  "], "C": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "888        ", "888        ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "D": ["8888888b.  ", "888  \"Y88b ", "888    888 ", "888    888 ", "888    888 ", "888    888 ", "888  .d88P ", "8888888P\"  "], "E": ["8888888888 ", "888        ", "888        ", "8888888    ", "888        ", "888        ", "888        ", "8888888888 "], "F": ["8888888888 ", "888        ", "888        ", "8888888    ", "888        ", "888        ", "888        ", "888        "], "G": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "888        ", "888  88888 ", "888    888 ", "Y88b  d88P ", " \"Y8888P88 "], "H": ["888    888 ", "888    888 ", "888    888 ", "8888888888 ", "888    888 ", "888    888 ", "888    888 ", "888    888 "], "I": ["8888888 ", "  888   ", "  888   ", "  888   ", "  888   ", "  888   ", "  888   ", "8888888 "], "J": ["  888888 ", "    \"88b ", "     888 ", "     888 ", "     888 ", "     888 ", "     88P ", "     888 "], "K": ["888    d8P  ", "888   d8P   ", "888  d8P    ", "888d88K     ", "8888888b    ", "888  Y88b   ", "888   Y88b  ", "888    Y88b "], "L": ["888      ", "888      ", "888      ", "888      ", "888      ", "888      ", "888      ", "88888888 "], "M": ["888b     d888 ", "8888b   d8888 ", "88888b.d88888 ", "888Y88888P888 ", "888 Y888P 888 ", "888  Y8P  888 ", "888   \"   888 ", "888       888 "], "N": ["888b    888 ", "8888b   888 ", "88888b  888 ", "888Y88b 888 ", "888 Y88b888 ", "888  Y88888 ", "888   Y8888 ", "888    Y888 "], "O": [" .d88888b.  ", "d88P\" \"Y88b ", "888     888 ", "888     888 ", "888     888 ", "888     888 ", "Y88b. .d88P ", " \"Y88888P\"  "], "P": ["8888888b.  ", "888   Y88b ", "888    888 ", "888   d88P ", "8888888P\"  ", "888        ", "888        ", "888        "], "Q": [" .d88888b.  ", "d88P\" \"Y88b ", "888     888 ", "888     888 ", "888     888 ", "888 Y8b 888 ", "Y88b.Y8b88P ", " \"Y888888\"  "], "R": ["8888888b.  ", "888   Y88b ", "888    888 ", "888   d88P ", "8888888P\"  ", "888 T88b   ", "888  T88b  ", "888   T88b "], "S": [" .d8888b.  ", "d88P  Y88b ", "Y88b.      ", " \"Y888b.   ", "    \"Y88b. ", "      \"888 ", "Y88b  d88P ", " \"Y8888P\"  "], "T": ["88888888888 ", "    888     ", "    888     ", "    888     ", "    888     ", "    888     ", "    888     ", "    888     "], "U": ["888     888 ", "888     888 ", "888     888 ", "888     888 ", "888     888 ", "888     888 ", "Y88b. .d88P ", " \"Y88888P\"  "], "V": ["888     888 ", "888     888 ", "888     888 ", "Y88b   d88P ", " Y88b d88P  ", "  Y88o88P   ", "   Y888P    ", "    Y8P     "], "W": ["888       888 ", "888   o   888 ", "888  d8b  888 ", "888 d888b 888 ", "888d88888b888 ", "88888P Y88888 ", "8888P   Y8888 ", "888P     Y888 "], "X": ["Y88b   d88P ", " Y88b d88P  ", "  Y88o88P   ", "   Y888P    ", "   d888b    ", "  d88888b   ", " d88P Y88b  ", "d88P   Y88b "], "Y": ["Y88b   d88P ", " Y88b d88P  ", "  Y88o88P   ", "   Y888P    ", "    888     ", "    888     ", "    888     ", "    888     "], "Z": ["8888888888P ", "      d88P  ", "     d88P   ", "    d88P    ", "   d88P     ", "  d88P      ", " d88P       ", "d8888888888 "], "0": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "888    888 ", "888    888 ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "1": [" d888   ", "d8888   ", "  888   ", "  888   ", "  888   ", "  888   ", "  888   ", "8888888 "], "2": [" .d8888b.  ", "d88P  Y88b ", "       888 ", "     .d88P ", " .od888P\"  ", "d88P\"      ", "888\"       ", "888888888  "], "3": [" .d8888b.  ", "d88P  Y88b ", "     .d88P ", "    8888\"  ", "     \"Y8b. ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "4": ["    d8888  ", "   d8P888  ", "  d8P 888  ", " d8P  888  ", "d88   888  ", "8888888888 ", "      888  ", "      888  "], "5": ["888888888  ", "888        ", "888        ", "8888888b.  ", "     \"Y88b ", "       888 ", "Y88b  d88P ", " \"Y8888P\"  "], "6": [" .d8888b.  ", "d88P  Y88b ", "888        ", "888d888b.  ", "888P \"Y88b ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "7": ["8888888888 ", "      d88P ", "     d88P  ", "    d88P   ", " 88888888  ", "  d88P     ", " d88P      ", "d88P       "], "8": [" .d8888b.  ", "d88P  Y88b ", "Y88b. d88P ", " \"Y88888\"  ", ".d8P\"\"Y8b. ", "888    888 ", "Y88b  d88P ", " \"Y8888P\"  "], "9": [" .d8888b.  ", "d88P  Y88b ", "888    888 ", "Y88b. d888 ", " \"Y888P888 ", "       888 ", "Y88b  d88P ", " \"Y8888P\"  "], ".": ["    ", "    ", "    ", "    ", "    ", "    ", "d8b ", "Y8P "], "-": ["       ", "       ", "       ", "       ", "       ", "888888 ", "       ", "       "], ":": ["    ", "    ", "    ", "d8b ", "Y8P ", "    ", "d8b ", "Y8P "], "'": ["d8b ", "88P ", "8P  ", "\"   ", "    ", "    ", "    ", "    "], " ": ["     ", "     ", "     ", "     ", "     ", "     ", "     ", "     "]};
+const gl=w=>{ const rows=Array(8).fill(''); for(const ch of w){ (AG[ch]||AG['-']).forEach((r,i)=>{ rows[i]+=r+' '; }); } return rows.map(r=>r.replace(/\s+$/,'')); };
+const mw=rows=>Math.max(...rows.map(r=>r.length));
+const bspan=t=>`<span style="color:${BC}">${t}</span>`;
+function segment(rows,C,topB,botB){
+  const inner=C-2, out=[];
+  const side=(txt,col)=>bspan('8')+`<span style="color:${col}">${esc(txt)}</span>`+bspan('8');
+  const blank=side(' '.repeat(inner),'#fff');
+  if(topB) out.push(bspan('8'.repeat(C)));
+  out.push(blank);
+  if(rows){ const w=mw(rows), l=Math.floor((inner-w)/2); rows.forEach((r,i)=>out.push(side(' '.repeat(l)+r.padEnd(inner-l),COL[i]))); out.push(blank); }
+  if(botB) out.push(bspan('8'.repeat(C)));
+  return out.join('\n');
+}
+function pix(text, p){
+  const T=text.trim().toUpperCase(), big=p>=8;
+  const pre=(html,fs,mt,mb)=>`<pre class="asc" style="font-size:${fs};margin:${mt} 0 ${mb}" aria-hidden="true">${html}</pre>`;
+  if(big){
+    const i=T.lastIndexOf(' ');
+    const low=gl(T.slice(i+1)), top=i>0?gl(T.slice(0,i)):null;
+    const Cl=mw(low)+10, Ct=top?mw(top)+10:0;
+    const fsL=`min(16px,calc((100vw - 56px)/${(Cl*0.6).toFixed(1)}),${(1060/(Cl*0.6)).toFixed(1)}px)`;
+    let html='';
+    if(top) html+=pre(segment(top,Ct,true,false),`calc(${fsL} * ${(Cl/Ct).toFixed(4)})`,'.2rem','0');
+    html+=pre(segment(low,Cl,!top,true),fsL,top?'0':'.2rem','.8rem');
+    return `<div role="img" aria-label="${esc(text)}">${html}</div>`;
+  }
+  let lines=[gl(T)];
+  const width=600;
+  if(T.includes(' ') && mw(lines[0])*0.6*10>width) lines=T.split(' ').map(gl);
+  const cols=Math.max(...lines.map(mw));
+  const fs=`min(15px,calc((100vw - 130px)/${(cols*0.6).toFixed(1)}),${(width/(cols*0.6)).toFixed(1)}px)`;
+  const body=lines.map(rows=>rows.map((r,i)=>`<span style="color:${COL[i]}">${esc(r)}</span>`).join('\n')).join('\n\n');
+  return `<pre class="asc" style="font-size:${fs}" role="img" aria-label="${esc(text)}">${body}</pre>`;
+}
+const SKULL="                          :.\n                        :-+-\n                       :*#**=:\n                     :+*#*+%%#+.\n               .    :*%%#-=%@%#-\n              .-. :=*#*%#-+%*++=.\n              -+:=#%%%%%++*+=***-                               ..--=-.\n              :==#@%%@@#=#%%%%%%*:                            :.=###+*+:\n              -#%%@%%%%=.=##*#%%@%+:       :=-               .=+#%#**%#*:\n             .-+%%@%%*-. .=##%%%@@@*-.    -*#+.            .-++=##==##**:\n             :-:=*%%%#:  ::=%@%%@#+++-.   =##=          .-=*%@%=**..:-=*+.\n             :.  .:-**::=+:-#%#+-:    .--.=#*-.      :=+*%%*%@@%%*:++=+*#-\n             :..   -*=:*##+-...  .    .-+-+*+-=+-:.  .=#@%%*%@@@%++@@%%%%#:\n            .:.:.  :=-===-.     :-:     :+-=+=----.   -*%%%##%%%*+#%#**%@%+.\n            .. :.  .:.:        ...:      :.:-.      .  :*#%%#+++==*%#**%%%%-.       .\n            .  .   .--=:.     .--.      .. .-.    ..:.  .-+*%*+:-=+%@@%@%%#+-     .::\n             ::-..-=*#*++: ...:+=-:::..---:-:    .-- ..  :*+##:.=**%%%%#+=..     :+*-\n           ..-+*++***+=##***#*+#%#*##*#%*+++-.    --.     ::--.:*#=---:.        :+*=:           .\n          .++==+--*#+-=+=#%@%+-#*=**#####=+##+:-----:.    ..-.. ..          :=:.=#=:.         ...\n          .=++**--++:+%+=##+=++*+=+-=++*#++*#%%#+=**+=:...-==...      :...  :=*+++:.         .:.\n         .=*###*-==+=*#--#*::####%#+#**%++###%%*::+*#*+++=++*=-=.     -:--.  .=#+:          ::..\n        .+##++*##*::..-=+*++-+++*#++*=+**+##%%%#-=##*=:---*+-+*++-..  ::..    :-.        .. ::\n        .-=-:--***-:==#***++==+***==+=+=--+**====*#*=+=::-+*==*#*++*==-:       .. ..    .-.\n     ...:-:=+*+*++-+**%**%%#*****==+#%%#*+***=:. -===**++==*#*##=*##++*=.  .. .. ...:  .::...\n   .:=*#*++=-+-=-=+=**%**%**#%#+=++#%#*+--::-***=**+=-:.-=-+**##++=::=+*=-::. .  :.   .:::...\n  .=++*+*##+-:.-+=+==+#+=*++*%#%#+-=***=-=+++++#*%#**#*++=====**##=:+*=-=**=-..  :.   ::.:..\n  :=+*=-++=+-...::: ..::.=**+#**+*+===**##%@%+==-#@%*#@%#===--==--:=#%*+##+-:-+-::.  :=-...\n .:-+=...  .  ..:==:.-====+==+====::==-.-+#%%*++=*@@#%@%%##+++##*+*#+++++-.. -++**=:.:=-\n ::-=:   .====+-:=*+*%@%%@%@@@%%@@#**+++-.:--. ..-#*==+**##==+##+====+=:  .-=-:=+=+*=::.\n .:-.  -*#%%#+=:+%@%%@@#*####*#####%%%@@%*+..:::.::. -++=--=**##+: ..-+*:.:-:.::: -++=:\n..    =%%@@@@%*--#@%%@%-...........-=++#%%%*-+#%##*--:...  .-=:=*+::..-#**#+:-=.  .:..\n    .=#@%%@@%%@%+*%%%@%*=.             .-+%%=:#@%**%%#*++=::.   :+**+++%%*%%##*+-     ..\n   .=###*=++::+%%**#%##%%+.               =#=:*@%+:=#%%#%%##*--:.:::-=*%@%##%%#*=::.  ..\n  .=+=-.       =#*+**++*#*:..              =+:-+*#- -*#*%%##@@@#+=:..:==++==+#**##+-:..\n  :+-.         :###*#%+.::...              -#*: .-- -%@%%%@%@@@%##*#*:.   -*+*#+**::--.\n  :=.         :*%#**#%+.    ....           =%%+:    :%@%@%@%@@@@@@@@@%#+-: .:=**+*..:=:.\n  .:.   .     .+**###%%=.  ....            =%#=---  .=*#%%@%@@@@@@%@@@@@@%+-  .-=+. .:-.\n   .-..:.      .:+####%%+:.               .*%#: --  .:+#%%@%@@@@@@%@@@%@@@@%*-. .:.:-=-.\n   .==..  ...    -*#*-#%%%*-:.          .:+%%%:    .++%%%%@%@@@@@@%@@@%@@@@@@%#=.   .:=:.\n   .=+: :=+*-    .-#*-#%%@%%%*=-=:...:=+#%%@@%+.    ..*%@%@%@@@@@@%@@@%@@@@@@%@%=.   .:....\n  .=*=..=*#%+     :##*%%%%%#=*%%#==*++%@@@@@@@%#*#*-::-*@@@%@@@@@@%@@@%@@@@@@%@@#+-    ..::\n  :##-:=+:+%#:::  -%%%%%%#%+-+%@@%%%*:*@@@@@@@@@@@@###*=+#@%@@@@@@%@@@%@@@@@@%@@%+=:     .:\n  -%#=*%*=*%%-+%+=#%%@@%%@#*%@@@@@@@%*%@@@@@@@@%++**+==:.-==*%@%%@%@@@%@@@%@@%@@@*-..  . ..\n  :#%*#@@@@@%=*@@%@@@@@@%@%@@@@@@@@@@@@%%@@@@%*-.=++=:  .:.-#*+**%%@@@%@@@@@@%@@*=-.  .:..\n  -#**#@#%@@@%@@@@@@@@@@%@%@@@%@@@@@@@@##%%@#-.   ....   ..:*%#++*#@%#+*##%%%#*+:.:...\n  -+..+%=*@@@%@@@%@@@##%%@%@@@%%@#+==+%%%#=-.      .:: .    =+-.  :*%%+++****=-.  ....\n  ..  :*=#@@@%@@@%@@@#+%@@%@@@%%###+: :-::...  ..-+*+::-:-. .  ... -%%#**#*+*=-.:. ..\n      .=***#%%#%%*%@@@%@%@%@@@%##@%#*. :--##*=-*#%%*::--:::.. :+*+-#%%**#+-:-:   ..\n      -*#*=+%#+%#+#%#*@@%@%@@@%#%@%*- .##=*@#*#@%%+:... . .-=-:-%##%@%+=*--.\n     :=+=+=+*==*=-##+*%%%@%#%#**#*=:  .#@**@@##@%*.       .-++**#*+*#+:.-:-:..    .\n     .-::.--:::=. :..==+##=-#+-**:.    +%#*#%%%@%+     . ..--=+=:. .:. ....\n    --=+*+*****%==+=-+==-:..--.:-..    =#*#*%%%@%=   .:... ....     ..:.\n   .++*#%#%%%##@**#+*@%*=**=.::.  ==:.+%#=#%%%%#*-     ....         ..::\n   .+**%#=#%*%@%%%@%%@@@%@@%*%#+==+**+%@*=%@@%#+*=.    .::::..:      ...\n    :*#%%*#%#%@#%%@#%@@@@@@@@@@@@@%#%%@*=*%@@%%%#:     .. ...\n    .*%@%%@@@@@%%%@%@@@@@@@@@@@@@@@%@@#.-%@@@%%%=.\n    :#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=.=%@@@%*-.\n    :#%@@@@@@@@@@@@@@@@%%%%%%%%%%%@#==*#%%%%#=.\n   .+%##**##*#%%%%@%##=-.....::::-+- :+***+-.\n   -*=:.     ..::-=-:.\n   ..\n               ..";
+function skullArt(px=8,vh=52){
+  const fs=`min(${px}px,calc(${vh}vh / 63.2),calc((100vw - 40px) / 58.2))`;
+  return `<pre class="asc skull" style="font-size:${fs}" role="img" aria-label="A skull wearing a crown">${esc(SKULL)}</pre>`;
+}
+function bannerArt(full){
+  const fs=full?'min(11px,calc((100vw - 24px) / 64));letter-spacing:0;line-height:1.05':'min(12px,calc((100vw - 40px) / 46))';
+  return `<pre class="bn" style="font-size:${fs}" role="img" aria-label="Shadowdark - The Western Reaches">${full?BN_FULL:BN_MINI}</pre>`;
+}
+const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
+const spaced = t => t.toUpperCase().split('').join(' ').replace(/ {1}  /g,'   ');
+const banner = () => bannerArt(true);
+(function(){ const st=document.createElement('style'); const bars='|\\A'.repeat(300);
+  st.textContent=`.bl:before,.br:before{content:"${bars}"}`; document.head.appendChild(st); })();
+function frame(root){
+  root.querySelectorAll('.card').forEach(card=>{
+    const w=document.createElement('div'); w.className='box'+(card.classList.contains('auth')?' auth':'');
+    w.style.cssText=card.style.cssText; card.removeAttribute('style'); card.classList.remove('auth');
+    const dashes='-'.repeat(400);
+    w.innerHTML=`<div class="bt"><i>${dashes}</i></div><div class="bm"><b class="bl"></b><div class="bc"></div><b class="br"></b></div><div class="bb"><i>${dashes}</i></div>`;
+    card.replaceWith(w); w.querySelector('.bc').appendChild(card);
+  });
+}
+
+/* ============ VIEWS ============ */
+function render(){
+  const app = document.getElementById('app');
+  if(ui.loading || !db){ app.innerHTML = '<div class="login"><p class="muted" style="text-align:center">Loading...</p></div>'; return; }
+  if(!db.session){
+    if(PAGE!=='login'){ location.replace('index.html?next=' + encodeURIComponent(PAGE_FILE)); return; }
+    app.innerHTML = authView(); frame(app); return;
+  }
+  if(PAGE==='login'){ location.replace(nextPage()); return; }
+  { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
+  app.innerHTML = `
+    ${actBar()}
+    ${banner()}
+    <div class="card menu">
+      <nav>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[1] Calendar</a>
+        <a href="crawls.html" class="${ui.view==='crawls'?'on':''}">[2] Crawls</a>
+        <a href="map.html" class="${ui.view==='map'?'on':''}">[3] Map</a>
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[4] Crawlers</a>
+        <a href="users.html" class="${ui.view==='members'?'on':''}">[5] Users</a>
+        <a href="availability.html" class="${ui.view==='avail'?'on':''}">[6] Availability</a>
+        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[7] Profile</a>
+        <button data-a="signout">[Q] Sign off</button>
+      </nav>
+      <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
+    </div>
+    <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : ui.view==='crawls' ? crawlsView() : ui.view==='map' ? mapView() : editView()
+    }</main>
+    <div class="bar" style="margin-top:1.5rem"></div>
+    <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
+  ui.msg = '';
+  frame(app);
+  const hmEl = document.getElementById('hexmap');
+  if(hmEl){ const S = +hmEl.dataset.s, sc = Math.max(.55, Math.min(1, (hmEl.clientWidth-2)/S)), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
+    inn.style.transform = `scale(${sc})`; inn.style.transformOrigin = '0 0'; w.style.width = w.style.height = (S*sc)+'px'; w.style.position = 'relative';
+    if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; } }
+  if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
+}
+
+function authView(){
+  return `<div class="login">
+    ${bannerArt(true)}
+    <form data-f="login" autocomplete="off">
+      <input name="email" type="email" placeholder="email" required autofocus>
+      <input name="password" type="password" placeholder="password" required>
+      ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
+      <button type="submit" class="btn" style="align-self:center" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button>
+    </form>
+    </div>`;
+}
+
+function monthGrid(mode){
+  const gm = isGM(), my = myAvailMap();
+  const first = new Date(ui.year, ui.month, 1), days = new Date(ui.year, ui.month+1, 0).getDate();
+  let cells = '';
+  for(let i=0;i<first.getDay();i++) cells += '<div class="day blank"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>';
+  for(let d=1; d<=days; d++){
+    const s = `${ui.year}-${pad(ui.month+1)}-${pad(d)}`, evs = eventsOn(s);
+    const bandInfo = PARTS.map(p=>{
+      const open = has(db.avail,s,p.k), fpl = freePlayers(s,p.k), fp = fpl.length, pe = evs.filter(e=>e.part===p.k);
+      const names = esc(`${p.label}: `+(fpl.map(u=>u.name).join(', ')||'nobody free yet'));
+      const me = !gm && has(my,s,p.k);
+      let cls = 'bd', txt = '', sl = '';
+      if(open) cls += ' open';
+      if(open && fp>=2) cls += ' match';
+      if(me) cls += ' mine';
+      if(!open && !me && fp) cls += ' demand';
+      if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':(e.max-e.signups.length===1?' l1':(e.max-e.signups.length===2?' l2':'')));
+        txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); sl = e.signups.length+'/'+e.max; }
+      else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
+      const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
+      const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
+      return {cls, key: cls==='bd' ? '' : cls.replace(' match',''), act, fch, names, txt, fp, sl};
+    });
+    const bandColor = c => c.includes(' ev') ? (c.includes('full')?'#d7c2ff':c.includes(' l1')?'#ffa040':c.includes(' l2')?'#c6f03c':'#7a4fd0') : c.includes('mine')&&c.includes('open') ? '#d8ffd8' : c.includes('open') ? '#4fae5c' : c.includes('mine') ? '#9be09b' : c.includes('demand') ? '#2b6a36' : 'transparent';
+    const bands = bandInfo.map((b,i)=>{
+      const pv = bandInfo[i-1], nx = bandInfo[i+1];
+      const ju = b.key && pv && pv.key && pv.key!==b.key, nb = b.key && nx && nx.key && nx.key!==b.key;
+      const jt = b.key && bandInfo[i-1] && bandInfo[i-1].key===b.key, jb = b.key && bandInfo[i+1] && bandInfo[i+1].key===b.key;
+      return `<div class="${b.cls}${jt?' jt':''}${jb?' jb':''}${nb?' nb':''}${ju?' ju':''}" style="--uc:${ju?bandColor(pv.cls):'transparent'}"${b.act} data-f="${b.fch.repeat(60)}" title="${b.names}"><span class="px">${b.txt}</span>${b.sl?`<span class="sl">${b.sl}</span>`:(b.fp?`<i class="pc">${b.fp}</i>`:'')}</div>`;
+    }).join('');
+    const cls = ['day', s<todayStr()?'past':'', mode==='cal'&&s===ui.sel?'sel':'', s===todayStr()?'today':''].join(' ');
+    const dayAttr = mode==='cal' ? `data-a="day" data-d="${s}"` : '';
+    const numAttr = mode==='avail' ? `data-a="togDay" data-d="${s}" title="Toggle the whole day"` : '';
+    cells += `<div class="${cls}" ${dayAttr}><div class="bds">${bands}</div><div class="hd"><span class="num" ${numAttr}>${d}</span></div><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>`;
+  }
+  for(let i=(first.getDay()+days)%7; i && i<7; i++) cells += '<div class="day blank"><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i></div>';
+  return `<div class="cal">${DOW.map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>`;
+}
+const partsLegend = `<span>Each day, top to bottom: Morning, Afternoon, Evening, Night</span>`;
+
+function calendarView(){
+  const first = new Date(ui.year, ui.month, 1);
+  const monthName = first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const upcoming = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv).slice(0,6);
+  return `<div class="grid2">
+    <div class="card">
+      <div class="cal-head"><span style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white)">${esc(monthName)}</span>
+        <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button>
+        <button class="btn ghost sm" data-a="month" data-n="0">Today</button>
+        <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
+      ${monthGrid('cal')}
+      <div class="legend">${partsLegend}</div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c6f03c"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #ffa040"></i>1 seat left</span><span><i class="sw bx" style="background:#3b2475;border:1px dashed #d7c2ff"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
+    </div>
+    <div>
+      <div class="card" id="daypanel">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
+      <div class="card" style="margin-top:1rem"><h3>Upcoming crawls</h3>
+        ${upcoming.length ? upcoming.map(e=>`<div class="small" style="margin:.4rem 0"><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(evTime(e,true))}<br><b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('') : '<p class="muted small">Nothing scheduled yet.</p>'}
+      </div>
+      <div class="card" style="margin-top:1rem"><h3>System info</h3>${sysInfo()}</div>
+    </div>
+  </div>`;
+}
+
+function availView(){
+  const gm = isGM();
+  const monthName = new Date(ui.year, ui.month, 1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const upcoming = Object.keys(db.avail).filter(d=>d>=todayStr() && dayHas(db.avail,d)).sort().slice(0,10);
+  return `<div class="grid2"><div class="card">
+    ${artTitle(gm ? 'GM Availability' : 'My Availability')}
+    <p class="small">${gm ? 'Click a band to open that part of the day for games, or a day number to toggle the whole day.' : 'Click a band for each part of the day you are free, or a day number to toggle the whole day.'}</p>
+    <div class="cal-head"><span class="strip">${esc(monthName)}</span><span style="flex:1"></span>
+      <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button><button class="btn ghost sm" data-a="month" data-n="0">Today</button><button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
+    ${monthGrid('avail')}
+    <div class="legend">${partsLegend}</div>
+    <div class="legend">${gm?'<span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>you are open</span>':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>other players free</span><span style="color:var(--cyan)">number = players free</span></div>
+    <h3 style="margin-top:1rem">Quick set</h3>
+    <div class="row" style="gap:.4rem;margin-top:.3rem;align-items:center"><span class="small" style="flex:0;white-space:nowrap">Part of day:</span>
+      <select data-a="qpart" style="flex:0;width:auto"><option value="all" ${ui.qpart==='all'?'selected':''}>All day</option>${PARTS.map(p=>`<option value="${p.k}" ${ui.qpart===p.k?'selected':''}>${p.label}</option>`).join('')}</select></div>
+    <div class="row" style="gap:.4rem;margin-top:.4rem">${DOW.map((x,i)=>`<button class="btn ghost sm" style="flex:0" data-a="dowSet" data-w="${i}">Every ${x}</button>`).join('')}<button class="btn danger sm" style="flex:0" data-a="clearMonth">Clear month</button></div>
+    <p class="small muted">"Every Fri" marks the chosen part of every remaining Friday in the month shown. Press again to unmark.</p>
+  </div>
+  <div class="card"><h3>${gm?'Who is free on your open days':'Game days'}</h3>
+    ${upcoming.length ? upcoming.map(d=>`<div class="small" style="margin:.5rem 0"><a href="#" data-a="day" data-d="${d}" data-go="calendar">${esc(longDate(d))}</a><br>${
+      PARTS.filter(p=>has(db.avail,d,p.k)).map(p=>{const n=freePlayers(d,p.k), ev=eventsOn(d).filter(e=>e.part===p.k).length;
+        return `<b>${p.label}:</b> ${n.length?`${n.length} free (${esc(n.map(u=>u.name).join(', '))})`:'<span class="muted">nobody yet</span>'}${ev?` <span class="muted">· ${ev} crawl${ev>1?'s':''}</span>`:''}`;}).join('<br>')}</div>`).join('') : '<p class="muted small">The GM has not opened any upcoming days yet.</p>'}
+  </div></div>`;
+}
+
+function settingsView(){
+  const u = me();
+  return `<div class="card" style="max-width:560px">
+    ${artTitle('Profile')}
+    <form data-f="settings">
+      <label>Display name</label><input name="name" value="${esc(u.name)}" required>
+      <label>Phone number (optional)</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-123-4567" value="${esc(u.phone||'')}">
+      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other users (on crawl sign-ups and the member list)</label>
+      <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
+    </form>
+    ${isGM()?`<form data-f="setpw" style="margin-top:1.5rem"><label>Change the shared login password (GM only)</label>
+      <input name="pw" type="text" autocomplete="off" placeholder="new password (6+ characters)" required minlength="6">
+      <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
+}
+function crawlsView(){
+  const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv), months = [...new Set(evs.map(e=>e.date.slice(0,7)))];
+  const body = months.length ? months.map(m=>{ const [y,mo] = m.split('-').map(Number);
+    return `<div style="margin:1.1rem 0 .3rem;color:var(--white);letter-spacing:.06em"><b>${esc(new Date(y,mo-1,1).toLocaleDateString(undefined,{month:'long'}).toUpperCase())} ${y}:</b></div>
+    ${evs.filter(e=>e.date.slice(0,7)===m).map(e=>{ const mine = e.signups.some(x=>x.owner===db.session), full = e.signups.length>=e.max, d = parseYmd(e.date);
+      return `<div style="margin:.45rem 0"><a href="#" data-a="day" data-go="calendar" data-d="${e.date}">${esc(d.toLocaleDateString(undefined,{month:'short'}))} ${d.getDate()}</a> @ <b style="color:#b79cf0">${esc(evTime(e,true))}</b> · <b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span>${mine?' <span class="badge">you</span>':''}
+        <div class="small muted">${esc(e.location||'Location TBD')} · ${mine?'you are in':full?'full':'open'}${e.signups.length?' · '+e.signups.map(x=>{const c=charById(x.charId);return esc(c?c.name:'(deleted)')}).join(', '):''}</div></div>`}).join('')}`}).join('') : '<p class="muted">No crawls scheduled yet. Pick a day on the calendar to propose one.</p>';
+  const openDates = Object.keys(db.avail).filter(d=>d>=todayStr() && PARTS.some(p=>has(db.avail,d,p.k))).sort(), dr = ui.schedDraft || {};
+  const sd = openDates.includes(ui.schedDate) ? ui.schedDate : openDates[0], sparts = sd ? PARTS.filter(p=>has(db.avail,sd,p.k)) : [], mine = myChars();
+  const form = !ui.sched ? '' : !openDates.length ? '<p class="small muted">The GM hasn\'t opened any days yet. Crawls can only be scheduled on days the GM has marked open.</p>' :
+    `<form data-f="newEvent" style="margin:.6rem 0;border:1px dashed #1f4a27;padding:.6rem">
+      <label>Date</label><select name="date" data-a="schedDate">${openDates.map(d=>`<option value="${d}"${d===sd?' selected':''}>${esc(longDate(d))}</option>`).join('')}</select>
+      <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt" value="${esc(dr.title||'')}">
+      <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(sparts)}</select></div>
+      <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="${esc(dr.max||5)}" required></div></div>
+      <p class="small muted">Only days and times the GM has opened are listed. Others see this in their own time zone.</p>
+      <label>Target / location</label><input name="location" placeholder="Where are you heading?" value="${esc(dr.location||'')}">
+      <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring...">${esc(dr.notes||'')}</textarea>
+      <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}"${dr.char===c.id?' selected':''}>${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
+      <p><button class="btn" type="submit">Create crawl</button> <button class="btn ghost" type="button" data-a="schedToggle">Cancel</button></p></form>`;
+  return `<div class="card">${artTitle('Crawls')}<div style="margin:.4rem 0"><button class="btn sm${ui.sched?' ghost':''}" data-a="schedToggle">${ui.sched?'Close form':'[ + Schedule a crawl ]'}</button></div>${form}<p class="small muted">${evs.length} upcoming, by date. Times are in your time zone. Tap a date to open it on the calendar.</p>${body}</div>`;
+}
+/* ============ TEST USERS (GM only) ============ */
+const isRealGM = () => net.real === CFG.gmEmail;
+const TEST_FIRST = ['Brannoc','Mirelle','Dunstan','Ysolde','Gorm','Tam','Oska','Vex','Pip','Halric','Sable','Wren','Thorne','Isolde','Cobb','Nim','Rook','Maelis','Orin','Fenn'];
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function randTestChar(owner){
+  const c = ensureChar({id:uid(), owner, name:pick(TEST_FIRST), ancestry:pick(ANCESTRIES), class:pick(['Fighter','Priest','Thief','Wizard']), level:1, alignment:pick(ALIGNMENTS)}, true);
+  STATS.forEach(k => { c.base[k] = d6like(6)+d6like(6)+d6like(6); });
+  c.hpRolls = [rollHd(c)];
+  normTalents(c);
+  if(c.class==='Priest'||c.class==='Wizard'){ const al = derive(c).allow; c.spells = []; al.forEach((cnt,i)=>{ const L = [...SPELLS[c.class][i+1]]; for(let k=0;k<cnt && L.length;k++) c.spells.push(L.splice(Math.floor(Math.random()*L.length),1)[0]); }); }
+  c.talents = c.talents.slice(0, talentSlots(c));
+  const d = derive(c); c.stats = d.stats; c.hp = d.hp; c.ac = d.ac; c.at = Date.now(); return c;
+}
+const TEST_TITLES = ['Delve into the Drowned Crypt','Clear the Goblin Warren','Escort the Salt Caravan','Scout the Ashen Ridge','Loot the Sunken Chapel','Hunt the Marsh Wyrm','Map the Hollow Road','Raid the Bandit Tower','Find the Lost Prospectors','Burn out the Rat Kings'];
+const TEST_PLACES = ['Drowned Crypt','Goblin Warren','Salt Road','Ashen Ridge','Sunken Chapel','Marsh','Hollow Road','Bandit Tower'];
+function randomTestAvail(density){
+  const t0 = new Date();
+  db.users.filter(u=>u.test).forEach(u => {
+    const m = {};
+    for(let i=0;i<28;i++){ const row = {}; PARTS.forEach(p => { if(Math.random()<density) row[p.k] = 1; }); if(Object.keys(row).length) m[ymd(addDays(t0,i))] = row; }
+    db.pavail[u.email] = m;
+  });
+}
+function randomTestEvents(n){
+  const tus = db.users.filter(u=>u.test);
+  if(!tus.length) return 'Create test users first.';
+  const slots = [], t0 = new Date();
+  for(let i=0;i<42;i++){ const s = ymd(addDays(t0,i)); PARTS.forEach(p => { if(has(db.avail,s,p.k) && !db.events.some(e=>e.date===s && e.part===p.k)) slots.push({s,p}); }); }
+  if(!slots.length) return 'No free GM-open slots. Open some days on your own availability first: crawls can only go on GM-open slots.';
+  const chars = db.chars.filter(c => tus.some(u=>u.email===c.owner));
+  let made = 0;
+  while(made<n && slots.length){
+    const {s,p} = slots.splice(Math.floor(Math.random()*slots.length),1)[0], hh = pick(PART_HOURS[p.k]), mm = pick([0,30]), dd = parseYmd(s);
+    const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (p.k==='n' && hh<6 ? 1 : 0), hh, mm);
+    const max = 3 + Math.floor(Math.random()*4), creator = pick(tus).email;
+    const ev = {id:uid(), date:s, part:p.k, ts:when.getTime(), tz:myTz(), title:'[TESTEE] '+pick(TEST_TITLES), location:pick(TEST_PLACES), max, notes:'Generated test crawl.', creator, signups:[], test:1};
+    const pool = [...chars].sort(()=>Math.random()-.5), want = Math.floor(Math.random()*(max+1));
+    for(const c of pool){ if(ev.signups.length>=want) break; if(!ev.signups.some(x=>x.owner===c.owner)) ev.signups.push({charId:c.id, owner:c.owner}); }
+    db.events.push(ev); made++;
+  }
+  return made ? made+' test crawl'+(made>1?'s':'')+' created.' : 'No crawls created.';
+}
+function clearTestData(){
+  db.events.filter(e=>e.test).forEach(e => db.tomb.events.push(e.id));
+  db.events = db.events.filter(e=>!e.test);
+  db.users.filter(u=>u.test).forEach(u => { delete db.pavail[u.email]; });
+  db.events.forEach(e => { e.signups = e.signups.filter(x => !db.users.some(u=>u.test&&u.email===x.owner)); });
+}
+function makeTestUsers(n, k){
+  const used = new Set(db.users.map(u=>u.name));
+  for(let i=0;i<n;i++){
+    let nm; for(let t=0;t<30;t++){ nm = '[TESTEE] ' + pick(TEST_FIRST); if(!used.has(nm)) break; }
+    if(used.has(nm)) nm += ' ' + (1+Math.floor(Math.random()*99));
+    used.add(nm);
+    const email = 'testee-' + uid() + '@test.invalid';
+    db.users.push({email, name:nm, test:1});
+    for(let j=0;j<k;j++) db.chars.push(randTestChar(email));
+  }
+}
+function deleteTestUser(em){
+  const u = db.users.find(x=>x.email===em); if(!u || !u.test) return;
+  db.chars.filter(c=>c.owner===em).forEach(c => db.tomb.chars.push(c.id));
+  db.chars = db.chars.filter(c=>c.owner!==em);
+  db.events.forEach(e => { e.signups = e.signups.filter(x=>x.owner!==em); });
+  db.events.filter(e=>e.test && e.creator===em).forEach(e => db.tomb.events.push(e.id)); db.events = db.events.filter(e=>!(e.test && e.creator===em));
+  delete db.pavail[em]; db.users = db.users.filter(x=>x.email!==em);
+  if(!db.tomb.users.includes(em)) db.tomb.users.push(em);
+  if(ui.actAs===em){ ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; }
+}
+function testUsersBlock(){
+  const tus = db.users.filter(u=>u.test); if(!tus.length && !isGM()) return '';
+  const rows = tus.map(u => { const cs = db.chars.filter(c=>c.owner===u.email);
+    return `<div class="mrow"><div class="mi"><div class="me">${esc(u.name)}</div><div class="small muted">${cs.length?cs.map(c=>esc(c.name+' the '+c.ancestry+(c.class&&c.class!=='None'?' '+c.class:'')+' '+c.level)).join(' · '):'no crawlers'}</div></div>
+      ${isGM()?`<span style="display:flex;gap:.4rem"><button class="btn sm" data-a="actAs" data-e="${esc(u.email)}">Act as</button><button class="btn danger sm" data-a="delTest" data-e="${esc(u.email)}">Delete</button></span>`:'<span class="muted small">test</span>'}</div>`; }).join('');
+  const opts = (a,b,sel) => Array.from({length:b-a+1},(_,i)=>`<option${a+i===sel?' selected':''}>${a+i}</option>`).join('');
+  return `<div style="margin-top:1.4rem"><div style="color:var(--green);letter-spacing:.08em">-- TEST USERS --</div>
+    <p class="small muted">${isGM()?'Fake users with fake crawlers for trying things out. Everyone can see them, marked [TESTEE]. They cannot log in.':'Fake users the GM uses for testing. They are marked [TESTEE].'}</p>
+    ${isGM()?`<form data-f="mkTest" class="row" style="align-items:flex-end"><div><label>Users</label><select name="n">${opts(1,5,2)}</select></div><div><label>Crawlers each</label><select name="k">${opts(0,3,2)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>`:''}
+    ${rows}
+    ${isGM()&&tus.length?`<div style="margin-top:1rem;color:var(--green);letter-spacing:.08em">-- RANDOM TEST DATA --</div>
+      <form data-f="rndAvail" class="row" style="align-items:flex-end"><div><label>Test users' availability (next 4 weeks)</label><select name="d"><option value="0.25">Sparse</option><option value="0.45" selected>Normal</option><option value="0.7">Busy</option></select></div><button class="btn sm" style="flex:0" type="submit">Randomize</button></form>
+      <form data-f="rndEvents" class="row" style="align-items:flex-end"><div><label>Random crawls on GM-open slots</label><select name="n">${opts(1,10,3)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>
+      <p style="margin-top:.6rem"><button class="btn ghost sm" data-a="clearTestData">Clear test crawls and availability</button></p>`:''}
+    ${isGM()&&tus.length?`<p style="margin-top:.8rem"><button class="btn danger sm" data-a="delAllTest">Delete all test users</button></p>`:''}</div>`;
+}
+function actBar(){
+  if(!(isRealGM() && ui.actAs)) return '';
+  return `<div class="actbar"><span>ACTING AS ${esc(userName(db.session))}</span><button class="btn sm" data-a="unAct">Return to GM</button></div>`;
+}
+function membersView(){
+  const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
+    return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
+      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
+  return `<div class="card" style="max-width:720px">
+    ${artTitle('Users')}
+    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove users.'}</p>
+    ${rows}
+    ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new user email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
+    ${testUsersBlock()}
+  </div>`;
+}
+function sysInfo(){
+  const up = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
+  const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Crawlers',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
+}
+function dayPanel(s){
+  const past = s < todayStr(), evs = eventsOn(s), mine = myChars(), gm = isGM(), my = myAvailMap();
+  const openParts = PARTS.filter(p => has(db.avail,s,p.k));
+  let h = `<h3>${esc(longDate(s))}</h3><div style="margin:.5rem 0">` + PARTS.map(p => {
+    const open = has(db.avail,s,p.k), fp = freePlayers(s,p.k), on = has(my,s,p.k);
+    return `<div class="prow"><div><b>${p.label}</b></div>
+      <div class="small">${open?'<span style="color:var(--green)">GM open</span>':'<span class="muted">unavailable</span>'}<br>${fp.length?esc(fp.map(u=>u.name).join(', ')):'<span class="muted">no players free</span>'}</div>
+      ${past?'':`<button class="btn sm ${on?'ghost':''}" data-a="togPart" data-d="${s}" data-p="${p.k}">${gm?(on?'Close':'Open'):(on?'Not free':"I'm free")}</button>`}</div>`;
+  }).join('') + '</div>';
+  h += evs.map(e => {
+    const signed = e.signups.find(x => x.owner === db.session);
+    const full = e.signups.length >= e.max;
+    const free = mine.filter(c => !e.signups.some(x => x.charId === c.id));
+    return `<div class="event">
+      <h3>${esc(e.title)}</h3>
+      <div class="small muted"><b class="tm">${esc(evTime(e,true))}</b> (${esc(partLabel(e.part))})${evByCreator(e)?` · <span title="Time zone of the person who proposed it">${esc(evByCreator(e))}</span>`:''} · ${esc(e.location||'Location TBD')} · proposed by ${esc(userName(e.creator))}</div>
+      ${e.notes?`<p class="small">${esc(e.notes)}</p>`:''}
+      <div><b class="small">Party (${e.signups.length}/${e.max}):</b><br>${
+        e.signups.length ? e.signups.map(x=>{const c=charById(x.charId)||{name:'(deleted)',ancestry:'',class:'',level:'?'};
+          return `<span class="pill">${esc(c.name)} · ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} ${c.level} <span class="muted">(${esc(userName(x.owner))}${phoneTag(x.owner)})</span></span>`}).join('') : '<span class="muted small">No one yet.</span>'}</div>
+      <div style="margin-top:.6rem">${
+        past ? '' :
+        signed ? `<button class="btn ghost sm" data-a="withdraw" data-e="${e.id}">Withdraw ${esc((charById(signed.charId)||{}).name||'')}</button>` :
+        full ? '<span class="muted small">This crawl is full.</span>' :
+        !free.length ? '<span class="muted small">Create a character first to sign up.</span>' :
+        `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
+      }
+      ${(gm||e.creator===db.session)&&!past?`<button class="btn danger sm" style="margin-top:.5rem" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button>`:''}</div>
+    </div>`;
+  }).join('');
+  if(openParts.length && !past){
+    h += `<details ${evs.length?'':'open'} style="margin-top:.75rem"><summary>Propose a crawl this day</summary>
+      <form data-f="newEvent" data-d="${s}">
+        <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt">
+        <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(openParts)}</select></div>
+        <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="5" required></div></div>
+        <p class="small muted">Other users see this converted to their own time zone.</p>
+        <label>Target / location</label><input name="location" placeholder="Where are you heading?">
+        <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring..."></textarea>
+        <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
+        <p><button class="btn" type="submit">Create crawl</button></p></form></details>`;
+  } else if(!openParts.length && !past && !gm) {
+    h += '<p class="muted small">Crawls can only be proposed on parts of the day the GM has opened.</p>';
+  }
+  return h;
+}
+
+function charsView(){
+  const list = myChars();
+  const others = db.chars.filter(c=>c.owner!==db.session).sort((x,y)=>(ownerName(x.owner)+x.name).localeCompare(ownerName(y.owner)+y.name));
+  return `${artTitle("My Crawlers")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
+  ${list.length ? `<div class="chars">${list.map(c=>charCard(c)).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
+}
+const ownerName = em => { const u = db.users.find(x=>x.email===em); return u ? u.name : em; };
+/* ============ RULES DATA (Shadowdark RPG v4.9.2) ============ */
+const WEAPONS = {
+  'Bastard sword':{t:'M',d:'1d8/1d10',s:2},'Club':{t:'M',d:'1d4',s:1},'Crossbow':{t:'R',d:'1d6',s:1},'Dagger':{t:'M/R',d:'1d4',s:1},
+  'Greataxe':{t:'M',d:'1d8/1d10',s:2},'Greatsword':{t:'M',d:'1d12',s:2},'Javelin':{t:'M/R',d:'1d4',s:1},'Longbow':{t:'R',d:'1d8',s:1},
+  'Longsword':{t:'M',d:'1d8',s:1},'Mace':{t:'M',d:'1d6',s:1},'Shortbow':{t:'R',d:'1d4',s:1},'Shortsword':{t:'M',d:'1d6',s:1},
+  'Spear':{t:'M/R',d:'1d6',s:1},'Staff':{t:'M',d:'1d4',s:1},'Warhammer':{t:'M',d:'1d10',s:1}
+};
+const BASIC_GEAR = {'Arrows (20)':1,'Backpack':0,'Caltrops (one bag)':1,'Crossbow bolts (20)':1,'Crowbar':1,'Flask or bottle':1,'Flint and steel':1,
+  'Grappling hook':1,'Iron spikes (10)':1,'Lantern':1,'Mirror':1,'Oil, flask':1,'Pole':1,'Rations (3)':1,'Rope, 60\'':1,'Torch':1};
+const CRAWLING_KIT = [['Backpack',0],['Flint and steel',1],['Torch',1],['Torch',1],['Rations (3)',1],['Iron spikes (10)',1],['Grappling hook',1],['Rope, 60\'',1]];
+const ARMORS = {'None':{ac:10,dex:1,slots:0,metal:0},'Leather armor':{ac:11,dex:1,slots:1,metal:0},'Chainmail':{ac:13,dex:1,slots:2,metal:1},'Plate mail':{ac:15,dex:0,slots:3,metal:1}};
+const BACKGROUNDS = ['Urchin','Wanted','Cult Initiate',"Thieves' Guild",'Banished','Orphaned',"Wizard's Apprentice",'Jeweler','Herbalist','Barbarian','Mercenary','Sailor','Acolyte','Soldier','Ranger','Scout','Minstrel','Scholar','Noble','Chirurgeon'];
+const DEITIES = {Lawful:['Saint Terragnis','Madeera the Covenant'],Neutral:['Gede','Ord'],Chaotic:['Memnon','Shune the Vile','Ramlaat']};
+const TALENT_LEVELS = [1,3,5,7,9];
+const HD = {Fighter:8,Priest:6,Thief:4,Wizard:4};
+const SPELLS = {
+  Priest:{1:['Cure Wounds','Holy Weapon','Light','Protection From Evil','Shield of Faith','Turn Undead'],2:['Augury','Bless','Blind/Deafen','Cleansing Weapon','Smite','Zone of Truth'],
+    3:['Command','Lay To Rest','Mass Cure','Rebuke Unholy','Restoration','Speak With Dead'],4:['Commune','Control Water','Flame Strike','Pillar of Salt','Regenerate','Wrath'],
+    5:['Divine Vengeance','Dominion','Heal','Judgment','Plane Shift','Prophecy']},
+  Wizard:{1:['Alarm','Burning Hands','Charm Person','Detect Magic','Feather Fall','Floating Disk','Hold Portal','Light','Mage Armor','Magic Missile','Protection From Evil','Sleep'],
+    2:['Acid Arrow','Alter Self','Detect Thoughts','Fixed Object','Hold Person','Invisibility','Knock','Levitate','Mirror Image','Misty Step','Silence','Web'],
+    3:['Animate Dead','Dispel Magic','Fabricate','Fireball','Fly','Gaseous Form','Illusion','Lightning Bolt','Magic Circle','Protection From Energy','Sending','Speak With Dead'],
+    4:['Arcane Eye','Cloudkill','Confusion','Control Water','Dimension Door','Divination','Passwall','Polymorph','Resilient Sphere','Stoneskin','Telekinesis','Wall of Force'],
+    5:['Antimagic Shell','Create Undead','Disintegrate','Hold Monster','Plane Shift','Power Word Kill','Prismatic Orb','Scrying','Shapechange','Summon Extraplanar','Teleport']}
+};
+const SPELLS_KNOWN = {
+  Priest:[[2],[3],[3,1],[3,2],[3,2,1],[3,2,2],[3,3,2,1],[3,3,2,2],[3,3,2,2,1],[3,3,3,2,2]],
+  Wizard:[[3],[4],[4,1],[4,2],[4,2,1],[4,3,2],[4,3,2,1],[4,4,2,2],[4,4,3,2,1],[4,4,4,2,2]]
+};
+const TITLES = {
+  Fighter:{Lawful:['Squire','Cavalier','Knight','Thane','Lord/Lady'],Chaotic:['Knave','Bandit','Slayer','Reaver','Warlord'],Neutral:['Warrior','Barbarian','Battlerager','Warchief','Chieftain']},
+  Priest:{Lawful:['Acolyte','Crusader','Templar','Champion','Paladin'],Chaotic:['Initiate','Zealot','Cultist','Scourge','Chaos Knight'],Neutral:['Seeker','Invoker','Haruspex','Mystic','Oracle']},
+  Thief:{Lawful:['Footpad','Burglar','Rook','Underboss','Boss'],Chaotic:['Thug','Cutthroat','Shadow','Assassin','Wraith'],Neutral:['Robber','Outlaw','Rogue','Renegade','Bandit King/Queen']},
+  Wizard:{Lawful:['Apprentice','Conjurer','Arcanist','Mage','Archmage'],Chaotic:['Adept','Channeler','Witch/Warlock','Diabolist','Sorcerer'],Neutral:['Shaman','Seer','Warden','Sage','Druid']}
+};
+const CLASS_INFO = {
+  Fighter:{weapons:'All weapons',armor:'All armor and shields'},
+  Priest:{weapons:'Club, crossbow, dagger, mace, longsword, staff, warhammer',armor:'All armor and shields'},
+  Thief:{weapons:'Club, crossbow, dagger, shortbow, shortsword',armor:'Leather armor, mithral chainmail'},
+  Wizard:{weapons:'Dagger, staff',armor:'None'}
+};
+const ANC_INFO = {
+  Dwarf:{lang:'Common, Dwarvish',feat:'Stout: +2 HP, and you roll hit points per level with advantage.'},
+  Elf:{lang:'Common, Elvish, Sylvan',feat:'Farsight: +1 to ranged attack rolls or +1 to spellcasting checks.'},
+  Goblin:{lang:'Common, Goblin',feat:"Keen Senses: you can't be surprised."},
+  Halfling:{lang:'Common',feat:'Stealthy: once per day, become invisible for 3 rounds.'},
+  'Half-Orc':{lang:'Common, Orcish',feat:'Mighty: +1 to attack and damage rolls with melee weapons.'},
+  Human:{lang:'Common plus one additional common language',feat:'Ambitious: one additional talent roll at 1st level.'}
+};
+const STAT_NAMES = {STR:'Strength',DEX:'Dexterity',CON:'Constitution',INT:'Intelligence',WIS:'Wisdom',CHA:'Charisma'};
+const FREE_ROW = {id:'free',roll:'12',text:'Choose a talent or +2 points to distribute to stats',ch:{k:'free'}};
+const statOpt = (list,amt) => ({k:'opt',o:list});
+const TALENTS = {
+  Fighter:[
+    {id:'wm',roll:'2',text:'Gain Weapon Mastery with one additional weapon type',ch:{k:'weapon'},eff:v=>({wm:[v]})},
+    {id:'atk',roll:'3-6',text:'+1 to melee and ranged attacks',eff:()=>({melee:1,ranged:1})},
+    {id:'stat',roll:'7-9',text:'+2 to Strength, Dexterity, or Constitution',ch:statOpt(['STR','DEX','CON']),eff:v=>({stat:{[v]:2}})},
+    {id:'arm',roll:'10-11',text:'+1 AC from one kind of armor',ch:{k:'opt',o:['Leather armor','Chainmail','Plate mail','Shield']},eff:v=>({armor:{[v]:1}})},
+    FREE_ROW],
+  Priest:[
+    {id:'adv',roll:'2',text:'Gain advantage on casting one spell you know',ch:{k:'spell'},eff:v=>({adv:[v]})},
+    {id:'atk',roll:'3-6',text:'+1 to melee or ranged attacks',ch:{k:'opt',o:['Melee','Ranged']},eff:v=>v==='Ranged'?{ranged:1}:{melee:1}},
+    {id:'cast',roll:'7-9',text:'+1 to priest spellcasting checks',eff:()=>({cast:1})},
+    {id:'stat',roll:'10-11',text:'+2 to Strength or Wisdom',ch:statOpt(['STR','WIS']),eff:v=>({stat:{[v]:2}})},
+    FREE_ROW],
+  Thief:[
+    {id:'init',roll:'2',text:'Gain advantage on initiative rolls (cannot take twice)',unique:1,eff:()=>({init:1})},
+    {id:'bs',roll:'3-5',text:'Your Backstab deals +1 dice of damage',eff:()=>({bs:1})},
+    {id:'stat',roll:'6-9',text:'+2 to Strength, Dexterity, or Charisma',ch:statOpt(['STR','DEX','CHA']),eff:v=>({stat:{[v]:2}})},
+    {id:'atk',roll:'10-11',text:'+1 to melee and ranged attacks',eff:()=>({melee:1,ranged:1})},
+    FREE_ROW],
+  Wizard:[
+    {id:'item',roll:'2',text:'Make 1 random magic item of a type you choose',ch:{k:'text',ph:'item type'},eff:v=>({note:'Magic item (GM rolls): '+(v||'type TBD')})},
+    {id:'ic',roll:'3-7',text:'+2 to Intelligence or +1 to wizard spellcasting checks',ch:{k:'opt',o:['+2 Intelligence','+1 spellcasting']},eff:v=>v==='+2 Intelligence'?{stat:{INT:2}}:{cast:1}},
+    {id:'adv',roll:'8-9',text:'Gain advantage on casting one spell you know',ch:{k:'spell'},eff:v=>({adv:[v]})},
+    {id:'xs',roll:'10-11',text:'Learn one additional wizard spell of any tier you know',ch:{k:'newspell'},eff:v=>({extra:v?[v]:[]})},
+    FREE_ROW]
+};
+const smod = s => s<=3?-4 : s<=5?-3 : s<=7?-2 : s<=9?-1 : s<=11?0 : s<=13?1 : s<=15?2 : s<=17?3 : 4;
+const sgn = n => (n>=0?'+':'')+n;
+const tierOf = (cls,name) => { for(const t of Object.keys(SPELLS[cls]||{})) if(SPELLS[cls][t].includes(name)) return +t; return 0; };
+const talentSlots = c => (c.class==='None'||!TALENTS[c.class]||c.level<1) ? 0 : TALENT_LEVELS.filter(l=>l<=c.level).length + (c.ancestry==='Human'?1:0);
+const spellAllow = c => (SPELLS_KNOWN[c.class] && c.level>=1) ? SPELLS_KNOWN[c.class][Math.min(10,c.level)-1] : [];
+const d6like = n => 1 + Math.floor(Math.random()*n);
+function rollHd(c){ const hd = HD[c.class]||4; const a = d6like(hd); return c.ancestry==='Dwarf' ? Math.max(a, d6like(hd)) : a; }
+const armorOptions = c => {
+  if(c.level===0 || c.class==='None' || c.class==='Fighter' || c.class==='Priest') return Object.keys(ARMORS);
+  if(c.class==='Thief') return ['None','Leather armor','Chainmail'];
+  return ['None'];
+};
+const shieldAllowed = c => c.level===0 || c.class==='None' || c.class==='Fighter' || c.class==='Priest';
+
+function ensureChar(c, inPlace){
+  const o = inPlace ? c : JSON.parse(JSON.stringify(c));
+  o.base = Object.assign({STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}, o.base || o.stats || {});
+  o.talents = o.talents || []; o.hpRolls = o.hpRolls || []; o.choices = o.choices || {};
+  o.armor = ARMORS[o.armor] ? o.armor : 'None'; o.shield = !!o.shield; o.mithral = !!o.mithral;
+  o.spells = o.spells || []; o.gear = o.gear || [];
+  o.level = Math.max(0, Math.min(10, o.level|0)); o.class = o.class || 'None'; o.ancestry = o.ancestry || 'Human'; o.alignment = o.alignment || 'Neutral';
+  o.xp = o.xp|0; o.background = o.background || ''; o.notes = o.notes || ''; o.name = o.name || '';
+  return o;
+}
+
+/* Normalise talent entries (defaults for dependent choices) */
+function normTalents(c){
+  const rows = TALENTS[c.class] || [], n = talentSlots(c), known = new Set((c.spells||[]));
+  for(let i=0;i<n;i++){
+    const e = c.talents[i] = c.talents[i] || {row:''};
+    e.s1 = e.s1 || 'STR'; e.s2 = e.s2 || 'STR'; e.mode = e.mode || 'talent';
+    const fix = (rowId, key) => {
+      const r = rows.find(x=>x.id===rowId); if(!r || !r.ch) return;
+      if(r.ch.k==='opt' && !r.ch.o.includes(e[key])) e[key] = r.ch.o[0];
+      if(r.ch.k==='weapon' && !WEAPONS[e[key]]) e[key] = Object.keys(WEAPONS)[0];
+      if(r.ch.k==='spell' && !e[key]) e[key] = [...(c.class==='Priest'?['Turn Undead']:[]), ...(c.spells||[])][0] || '';
+    };
+    if(e.row==='free'){ if(e.mode==='talent'){ const sub = rows.find(x=>x.id===e.sub && x.id!=='free'); if(!sub){ e.sub = ''; } else fix(e.sub,'c1'); } }
+    else fix(e.row,'c1');
+  }
+}
+
+function derive(c0){
+  const c = ensureChar(c0), lvl = c.level, cls = lvl>0 ? c.class : 'None';
+  const acc = {stat:{},melee:0,ranged:0,cast:0,bs:0,armor:{},wm:[],adv:[],extra:[],notes:[],init:0,mdmg:0,hp:0};
+  const merge1 = f => { if(!f) return; ['melee','ranged','cast','bs','init'].forEach(k=>acc[k]+=f[k]||0);
+    Object.entries(f.stat||{}).forEach(([k,v])=>acc.stat[k]=(acc.stat[k]||0)+v); Object.entries(f.armor||{}).forEach(([k,v])=>acc.armor[k]=(acc.armor[k]||0)+v);
+    (f.wm||[]).forEach(x=>acc.wm.push(x)); (f.adv||[]).forEach(x=>x&&acc.adv.push(x)); (f.extra||[]).forEach(x=>acc.extra.push(x)); if(f.note) acc.notes.push(f.note); };
+  // ancestry
+  if(c.ancestry==='Dwarf') acc.hp += 2;
+  if(c.ancestry==='Half-Orc'){ acc.melee++; acc.mdmg++; }
+  if(c.ancestry==='Elf'){ if(c.choices.farsight==='Spellcasting') acc.cast++; else acc.ranged++; }
+  // talents
+  const rows = TALENTS[cls] || [], n = talentSlots({...c, class:cls}), lines = [];
+  for(let i=0;i<n;i++){
+    const e = c.talents[i]; if(!e || !e.row) { lines.push(null); continue; }
+    const r = rows.find(x=>x.id===e.row); if(!r){ lines.push(null); continue; }
+    if(r.id==='free'){
+      if(e.mode==='stats'){ const s1=e.s1||'STR', s2=e.s2||'STR'; merge1({stat:{[s1]:1}}); merge1({stat:{[s2]:1}}); lines.push(s1===s2?`+2 ${s1}`:`+1 ${s1}, +1 ${s2}`); }
+      else { const sub = rows.find(x=>x.id===e.sub && x.id!=='free'); if(sub){ merge1(sub.eff(e.c1)); lines.push(`${sub.text}${sub.ch&&e.c1?` (${e.c1})`:''}`); } else lines.push(null); }
+    } else { merge1(r.eff(e.c1)); lines.push(`${r.text}${r.ch&&e.c1?` (${e.c1})`:''}`); }
+  }
+  // stats
+  const stats = {}, bonus = {}; STATS.forEach(k=>{ bonus[k]=acc.stat[k]||0; stats[k] = c.base[k] + bonus[k]; });
+  const mods = {}; STATS.forEach(k=>mods[k]=smod(stats[k]));
+  // hit points
+  let hp = Math.max(1, mods.CON);
+  if(lvl>0 && HD[cls]){ hp = 0; for(let i=0;i<lvl;i++) hp += Math.max(1, (c.hpRolls[i]||1) + mods.CON); }
+  hp += acc.hp;
+  // armor class
+  const A = ARMORS[c.armor], useShield = c.shield && (c.level===0||cls==='None'||cls==='Fighter'||cls==='Priest');
+  const mith = (c.mithral || (cls==='Thief' && c.armor==='Chainmail')) && A.metal;
+  const acBonus = (acc.armor[c.armor]||0) + (useShield ? (acc.armor['Shield']||0) : 0);
+  const ac = A.ac + (A.dex?mods.DEX:0) + (useShield?2:0) + acBonus;
+  // gear
+  const gear = [];
+  if(c.armor!=='None') gear.push({name:c.armor+(mith?' (mithral)':''),slots:Math.max(0,A.slots-(mith?1:0)),auto:1});
+  if(useShield) gear.push({name:'Shield',slots:1,auto:1});
+  c.gear.forEach(g=>gear.push({name:g.name,slots:Number(g.slots)||0}));
+  const used = gear.reduce((a,g)=>a+g.slots,0);
+  const cap = Math.max(10, stats.STR) + (cls==='Fighter' ? Math.max(0,mods.CON) : 0);
+  // spells
+  const castStat = cls==='Priest'?'WIS':cls==='Wizard'?'INT':'';
+  const spells = []; const add = s => { if(s && !spells.includes(s)) spells.push(s); };
+  if(cls==='Priest') add('Turn Undead'); c.spells.forEach(add); acc.extra.forEach(add);
+  // weapon mastery
+  const wm = [];
+  if(cls==='Fighter'){ const w = c.choices.wm; if(w) wm.push(w); }
+  acc.wm.forEach(w=>wm.push(w));
+  const wmBonus = 1 + Math.floor(lvl/2);
+  const title = lvl>0 && TITLES[cls] ? TITLES[cls][c.alignment][Math.min(4,Math.floor((lvl-1)/2))] : '';
+  // features
+  const feats = [];
+  const ai = ANC_INFO[c.ancestry]; if(ai) feats.push(ai.feat.replace('Farsight: +1 to ranged attack rolls or +1 to spellcasting checks.', 'Farsight: +1 to '+(c.choices.farsight==='Spellcasting'?'spellcasting checks':'ranged attack rolls')+'.'));
+  if(cls==='Fighter'){ feats.push('Hauler: add your positive CON modifier to your gear slots.'); feats.push(`Grit: advantage on ${c.choices.grit||'STR'} checks to overcome an opposing force.`); }
+  if(cls==='Priest'){ feats.push('Turn Undead: you know the turn undead spell (doesn’t count toward spells known).'); feats.push('Languages: Celestial, Diabolic, or Primordial.'); }
+  if(cls==='Thief'){ feats.push(`Backstab: on a hit against an unaware creature, +${1+Math.floor(lvl/2)+acc.bs} extra weapon dice of damage.`); feats.push('Thievery: advantage on climbing, sneaking and hiding, disguises, finding/disabling traps, and delicate tasks.'); }
+  if(cls==='Wizard'){ feats.push('Languages: two extra common and two rare.'); feats.push('Learn spells from scrolls: DC 15 INT check, one day of study.'); }
+  return {c, cls, lvl, stats, bonus, mods, hp, ac, mith, melee:mods.STR+acc.melee, ranged:mods.DEX+acc.ranged, mdmg:acc.mdmg, cast:castStat?mods[castStat]+acc.cast:null, castStat,
+    bs:acc.bs, wm, wmBonus, adv:acc.adv, init:acc.init, notes:acc.notes, gear, used, cap, spells, title, feats, talentLines:lines, allow:spellAllow({...c,class:cls}), ancLang:ai?ai.lang:''};
+}
+
+function charCard(c0, preview){
+  const d = derive(c0), c = d.c, canEdit = c0.owner===db.session || isGM();
+  const bullets = a => a.length ? `<ul class="tight">${a.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
+  const talents = d.talentLines.filter(Boolean).map(esc);
+  const wmL = d.wm.map(w=>`Weapon Mastery — ${esc(w)}: ${sgn(d.wmBonus)} attack and damage`);
+  const spellList = d.spells.map(s=>esc(s)+(d.adv.includes(s)?' <span class="muted">(adv.)</span>':''));
+  return `<div class="card char">
+    <h3>${esc(c.name||'Unnamed')}</h3>
+    ${c0.owner!==db.session?`<div class="small">User: ${esc(ownerName(c0.owner))}</div>`:''}
+    <div class="muted">Level ${d.lvl} ${esc(c.ancestry)}${d.cls!=='None'?' '+esc(d.cls):''} · ${esc(c.alignment)}${d.title?` · ${esc(d.title)}`:''}</div>
+    <div class="small">HP ${d.hp} · AC ${d.ac} · XP ${c.xp}/${d.lvl*10||10}${c.background?` · ${esc(c.background)}`:''}</div>
+    <div class="small">Melee ${sgn(d.melee)}${d.mdmg?` (dmg ${sgn(d.mdmg)})`:''} · Ranged ${sgn(d.ranged)}${d.cast!==null?` · Spell check ${sgn(d.cast)} ${d.castStat}`:''}${d.init?' · Adv. on initiative':''}</div>
+    <div class="stats">${STATS.map(k=>`<div>${k}<b>${d.stats[k]}</b><span class="muted">${fmtMod(d.mods[k])}${d.bonus[k]?` ▲${d.bonus[k]}`:''}</span></div>`).join('')}</div>
+    ${talents.length?`<div class="small"><b>Talents</b>${bullets(talents)}</div>`:''}
+    <div class="small"><b>Features</b>${bullets([...d.feats.map(esc),...wmL,...d.notes.map(esc)])}</div>
+    ${spellList.length?`<div class="small"><b>Spells:</b> ${spellList.join(', ')}</div>`:''}
+    <div class="small" style="margin-top:.4rem"><b>Gear</b> (${d.used}/${d.cap} slots)${d.used>d.cap?' <span style="color:var(--red,#d66)">over!</span>':''}<div class="gearbar"><i class="${d.used>d.cap?'over':''}" style="width:${Math.min(100,d.used/d.cap*100)}%"></i></div>
+      <ul class="tight">${d.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
+    ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
+    ${canEdit && !preview?`<div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c0.id}">Edit</button>
+    <button class="btn danger sm" data-a="delChar" data-c="${c0.id}">Delete</button></div>`:''}</div>`;
+}
+
+function choiceUI(c, d, row, e, p){
+  if(!row || !row.ch) return '';
+  const k = row.ch.k, opt = (arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  const sel = (name, arr, v) => `<select name="${name}">${opt(arr,v)}</select>`;
+  if(k==='opt') return sel(p+'_c1', row.ch.o, e.c1);
+  if(k==='weapon') return sel(p+'_c1', Object.keys(WEAPONS), e.c1);
+  if(k==='spell'){ const sp = d.spells; return sp.length ? sel(p+'_c1', sp, e.c1||sp[0]) : '<span class="small muted">Learn a spell first.</span>'; }
+  if(k==='newspell'){ const maxT = d.allow.length, list = []; for(let t=1;t<=maxT;t++) (SPELLS.Wizard[t]||[]).forEach(s=>{ if(!d.spells.includes(s) || s===e.c1) list.push(s); });
+    return `<select name="${p}_c1"><option value="">— choose a spell —</option>${list.map(s=>`<option ${s===e.c1?'selected':''}>${esc(s)}</option>`).join('')}</select>`; }
+  if(k==='text') return `<input name="${p}_c1" placeholder="${esc(row.ch.ph||'')}" value="${esc(e.c1||'')}">`;
+  return '';
+}
+
+function talentUI(c, d){
+  const n = talentSlots(d.cls==='None'?{...c,class:'None'}:c);
+  if(c.level<1) return '<p class="small muted">Talents unlock at level 1 (once you have a class).</p>';
+  if(!n) return '';
+  const rows = TALENTS[c.class] || [];
+  let out = '';
+  for(let i=0;i<n;i++){
+    const e = c.talents[i], p = 't'+i;
+    const lvlLabel = i < TALENT_LEVELS.filter(l=>l<=c.level).length ? `Level ${TALENT_LEVELS[i]} talent` : 'Human bonus talent';
+    const usedUnique = id => c.talents.slice(0,n).some((x,j)=>j!==i && x && (x.row===id || (x.row==='free' && x.mode==='talent' && x.sub===id)));
+    const mk = (r, cur) => `<option value="${r.id}" ${cur===r.id?'selected':''} ${r.unique&&usedUnique(r.id)?'disabled':''}>${r.roll}: ${esc(r.text)}</option>`;
+    const row = rows.find(r=>r.id===e.row);
+    let extra = '';
+    if(row && row.id==='free'){
+      extra = `<select name="${p}_mode"><option value="talent" ${e.mode==='talent'?'selected':''}>Choose any talent</option><option value="stats" ${e.mode==='stats'?'selected':''}>+2 stat points</option></select>`;
+      if(e.mode==='stats'){ const so = x=>STATS.map(s=>`<option ${s===x?'selected':''}>${s}</option>`).join('');
+        extra += `<div class="row"><div><span class="small muted">+1 to</span><select name="${p}_s1">${so(e.s1)}</select></div><div><span class="small muted">+1 to</span><select name="${p}_s2">${so(e.s2)}</select></div></div>`; }
+      else { const subs = rows.filter(r=>r.id!=='free'); extra += `<select name="${p}_sub"><option value="">— choose a talent —</option>${subs.map(r=>mk(r,e.sub)).join('')}</select>`;
+        const sr = subs.find(r=>r.id===e.sub); if(sr) extra += choiceUI(c,d,sr,e,p); }
+    } else if(row) extra = choiceUI(c,d,row,e,p);
+    out += `<div class="tal"><label>${lvlLabel}</label><select name="${p}_row"><option value="">— choose a talent —</option>${rows.map(r=>mk(r,e.row)).join('')}</select>${extra}</div>`;
+  }
+  return out;
+}
+
+function spellUI(c, d){
+  if(!SPELLS_KNOWN[c.class] || c.level<1) return '';
+  const allow = d.allow, cls = c.class;
+  let out = `<div class="sect"><h3>Spells known</h3></div>`;
+  if(cls==='Priest') out += '<p class="small muted">Turn Undead is always known and doesn’t count toward your spells.</p>';
+  allow.forEach((cnt,i)=>{
+    const t = i+1, list = SPELLS[cls][t].filter(s=>s!=='Turn Undead'), picked = c.spells.filter(s=>list.includes(s)).length;
+    out += `<div class="small"><b>Tier ${t}</b> — ${picked}/${cnt} chosen${picked>cnt?' <span style="color:#d66">(too many)</span>':''}</div><div class="spgrid">${list.map(s=>{
+      const on = c.spells.includes(s);
+      return `<label class="chk"><input type="checkbox" name="sp" value="${esc(s)}" ${on?'checked':''} ${!on&&picked>=cnt?'disabled':''}> ${esc(s)}</label>`; }).join('')}</div>`;
+  });
+  return out;
+}
+
+function editView(){
+  const c = ensureChar(ui.editing, true); normTalents(c);
+  const d = derive(c);
+  const opt = (arr, v) => arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  const isNew = !db.chars.some(x=>x.id===c.id);
+  const hd = HD[c.class];
+  const hpBlock = c.level<1 ? `<p class="small">Level 0 hit points: ${Math.max(1,d.mods.CON)}${c.ancestry==='Dwarf'?' + 2 (Stout)':''} = <b>${d.hp}</b></p>`
+    : `<div class="small muted">Roll 1d${hd} per level${c.ancestry==='Dwarf'?' (dwarves roll with advantage)':''}; your CON modifier (${fmtMod(d.mods.CON)}) is added to each, minimum 1.</div>
+       <div class="row">${Array.from({length:c.level},(_,i)=>`<div><span class="small muted">L${i+1} roll</span><div style="display:flex;gap:.2rem"><input name="hp_${i}" type="number" min="1" max="${hd}" value="${c.hpRolls[i]||1}"><button type="button" class="btn ghost sm" data-a="rollHp" data-i="${i}" style="flex:0;padding:0 .4rem">d${hd}</button></div></div>`).join('')}</div>
+       <p class="small">Max HP: <b>${d.hp}</b></p>`;
+  const classExtras = (c.class==='Fighter' && c.level>=1 ? `<div class="row"><div><label>Weapon Mastery (starting weapon type)</label><select name="ch_wm">${opt(Object.keys(WEAPONS), c.choices.wm || Object.keys(WEAPONS)[0])}</select></div>
+      <div><label>Grit</label><select name="ch_grit">${opt(['STR','DEX'], c.choices.grit||'STR')}</select></div></div>` : '')
+    + (c.class==='Priest' && c.level>=1 ? `<div><label>Deity (matches your alignment)</label><select name="ch_deity">${opt(DEITIES[c.alignment], DEITIES[c.alignment].includes(c.choices.deity)?c.choices.deity:DEITIES[c.alignment][0])}</select></div>` : '')
+    + (c.ancestry==='Elf' ? `<div><label>Elf Farsight bonus</label><select name="ch_far">${opt(['Ranged attacks','Spellcasting'], c.choices.farsight==='Spellcasting'?'Spellcasting':'Ranged attacks')}</select></div>` : '');
+  const armorOpts = armorOptions(c), canMith = ARMORS[c.armor].metal && c.class!=='Thief';
+  return `<div class="card" style="max-width:760px">${artTitle(isNew?'New character':'Edit character')}
+  <form data-f="char">
+    <label>Name</label><input name="name" required value="${esc(c.name)}">
+    <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
+      <div><label>Class</label><select name="class">${opt(CLASSES,c.class)}</select></div>
+      <div><label>Alignment</label><select name="alignment">${opt(ALIGNMENTS,c.alignment)}</select></div></div>
+    <div class="row"><div><label>Level</label><select name="level">${Array.from({length:11},(_,i)=>`<option value="${i}" ${i===c.level?'selected':''}>${i}</option>`).join('')}</select></div>
+      <div><label>XP <span class="small">(level up at ${Math.max(10,c.level*10)})</span></label><input name="xp" type="number" min="0" value="${c.xp}"></div>
+      <div style="flex:0 0 auto;align-self:end"><button type="button" class="btn ghost sm" data-a="levelUp" ${c.level>=10?'disabled':''}>Level up ▲</button></div></div>
+    ${d.title?`<p class="small">Title: <b>${esc(d.title)}</b></p>`:''}
+    <label>Background</label><input name="background" list="bglist" value="${esc(c.background)}"><datalist id="bglist">${BACKGROUNDS.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+    ${c.class!=='None'&&c.level>=1?`<p class="small muted">Weapons: ${esc(CLASS_INFO[c.class].weapons)}<br>Armor: ${esc(CLASS_INFO[c.class].armor)}</p>`:'<p class="small muted">0-level characters can use all gear until they reach 1st level.</p>'}
+    ${classExtras}
+    <div class="sect"><h3>Ability scores</h3> <button type="button" class="btn ghost sm" data-a="rollStats">Roll 3d6 ×6</button></div>
+    <div class="small muted">Enter your rolled scores. Talent bonuses are added automatically.</div>
+    <div class="row">${STATS.map(k=>`<div><span class="small muted">${k}${d.bonus[k]?` ▲${d.bonus[k]} → ${d.stats[k]}`:''}</span><input name="s_${k}" type="number" min="1" max="20" value="${c.base[k]}"></div>`).join('')}</div>
+    <div class="sect"><h3>Hit points</h3></div>${hpBlock}
+    <div class="sect"><h3>Talents</h3></div>${talentUI(c,d)}
+    ${spellUI(c,d)}
+    <div class="sect"><h3>Equipment</h3></div>
+    <div class="row"><div><label>Armor worn</label><select name="armor">${opt(armorOpts, c.armor)}</select></div>
+      ${shieldAllowed(c)?`<div style="flex:0 0 auto;align-self:end"><label class="chk"><input type="checkbox" name="shield" ${c.shield?'checked':''}> Shield (+2 AC)</label></div>`:''}
+      ${canMith?`<div style="flex:0 0 auto;align-self:end"><label class="chk"><input type="checkbox" name="mithral" ${c.mithral?'checked':''}> Mithral (-1 slot)</label></div>`:''}</div>
+    <label>Inventory <span class="small">(one per line; add " | 2" for gear slots, default 1)</span></label>
+    <textarea name="gear" style="min-height:110px">${esc(c.gear.map(g=>g.slots==1?g.name:`${g.name} | ${g.slots}`).join('\n'))}</textarea>
+    <div class="row" style="align-items:end"><div><label>Add an item</label><select name="gearpick"><optgroup label="Weapons">${Object.entries(WEAPONS).map(([n,w])=>`<option value="${esc(n)}|${w.s}">${esc(n)} (${w.d}${w.s>1?', '+w.s+' slots':''})</option>`).join('')}</optgroup><optgroup label="Gear">${Object.entries(BASIC_GEAR).map(([n,s])=>`<option value="${esc(n)}|${s}">${esc(n)}</option>`).join('')}</optgroup></select></div>
+      <div style="flex:0 0 auto"><button type="button" class="btn ghost sm" data-a="addGear">Add</button> <button type="button" class="btn ghost sm" data-a="addKit">Crawling kit</button></div></div>
+    <label>Notes</label><textarea name="notes">${esc(c.notes)}</textarea>
+    <div class="sect"><h3>Character sheet</h3></div>
+    <div id="cpreview">${charCard(c,true)}</div>
+    <p><button class="btn" type="submit">Save character</button> <button type="button" class="btn ghost" data-a="nav" data-v="chars">Cancel</button></p>
+  </form></div>`;
+}
+
+/* ---- builder form <-> ui.editing ---- */
+function syncEdit(f){
+  const c = ensureChar(ui.editing, true), el = n => f.elements[n], val = (n, prev) => el(n) ? el(n).value : prev;
+  const prevClass = c.class, prevLevel = c.level;
+  c.name = val('name', c.name); c.ancestry = val('ancestry', c.ancestry); c.class = val('class', c.class); c.alignment = val('alignment', c.alignment);
+  c.background = val('background', c.background); c.notes = val('notes', c.notes);
+  c.level = Math.max(0, Math.min(10, +val('level', c.level)||0)); c.xp = Math.max(0, +val('xp', c.xp)||0);
+  STATS.forEach(k => { if(el('s_'+k)) c.base[k] = Math.max(1, Math.min(20, +el('s_'+k).value || 10)); });
+  // class / level changes
+  if(c.class!==prevClass){ c.talents = []; c.spells = []; c.choices.wm = ''; c.hpRolls = []; if(c.class==='None') c.level = 0; }
+  if(c.class==='None') c.level = 0;
+  if(c.level>=1 && HD[c.class]) while(c.hpRolls.length<c.level) c.hpRolls.push(rollHd(c));
+  for(let i=0;i<c.level;i++) if(el('hp_'+i)) c.hpRolls[i] = Math.max(1, Math.min(HD[c.class]||20, +el('hp_'+i).value || 1));
+  if(el('ch_wm')) c.choices.wm = el('ch_wm').value;
+  if(el('ch_grit')) c.choices.grit = el('ch_grit').value;
+  if(el('ch_deity')) c.choices.deity = el('ch_deity').value;
+  if(el('ch_far')) c.choices.farsight = el('ch_far').value==='Spellcasting' ? 'Spellcasting' : 'Ranged';
+  // talents
+  const n = talentSlots(c);
+  for(let i=0;i<n;i++){
+    const p = 't'+i, e = c.talents[i] = c.talents[i] || {row:''}, oldRow = e.row, oldSub = e.sub;
+    if(el(p+'_row')) e.row = el(p+'_row').value;
+    if(el(p+'_mode')) e.mode = el(p+'_mode').value;
+    if(el(p+'_sub')) e.sub = el(p+'_sub').value;
+    if(el(p+'_s1')) e.s1 = el(p+'_s1').value; if(el(p+'_s2')) e.s2 = el(p+'_s2').value;
+    if(e.row!==oldRow || e.sub!==oldSub) e.c1 = ''; else if(el(p+'_c1')) e.c1 = el(p+'_c1').value;
+  }
+  // spells (only when the spell grid is on the form)
+  if(f.querySelector('input[name=sp]')) c.spells = [...f.querySelectorAll('input[name=sp]:checked')].map(x=>x.value);
+  if(el('armor')){ c.armor = el('armor').value; c.shield = !!(el('shield') && el('shield').checked); c.mithral = !!(el('mithral') && el('mithral').checked); }
+  if(!armorOptions(c).includes(c.armor)) c.armor = 'None';
+  if(!shieldAllowed(c)) c.shield = false;
+  if(el('gear')) c.gear = el('gear').value.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const [nm,s]=l.split('|'); return {name:nm.trim(), slots:s!==undefined&&s.trim()!==''&&!isNaN(+s)?+s:1};});
+  normTalents(c);
+}
+function updatePreview(){ const p = document.getElementById('cpreview'); if(!p || !ui.editing) return; normTalents(ui.editing); p.innerHTML = charCard(ui.editing,true); frame(p); }
+
+
+/* ============ MAP ============ */
+const TERRAIN = {plains:['.','Plains'],forest:['♣︎','Forest'],hills:['n','Hills'],mountains:['▲','Mountains'],water:['~','Lake'],ocean:['~','Ocean'],river:['≈','River'],coast:[')','Coast'],swamp:['%','Swamp'],desert:[':','Desert'],jungle:['&','Jungle'],path:['=','Path/road'],salt:['_','Salt flat'],lava:['^','Lava'],ice:['≡','Arctic/ice'],tunnels:['#','Deep tunnels']};
+const TCOST = {plains:'1',hills:'1',coast:'1',desert:'1',path:'1',salt:'1',tunnels:'1',forest:'2',mountains:'2',swamp:'2',jungle:'2',river:'2 (1 by boat)',water:'boat only',ocean:'boat only',ice:'boat only',lava:'impassable'};
+const MARKERS = {town:['⌂','Town'],dungeon:['Ω','Dungeon'],danger:['!','Danger'],camp:['*','Camp'],treasure:['$','Treasure'],mystery:['?','Mystery'],ruins:['R','Ruins'],cave:['C','Cave'],tower:['T','Tower/keep'],shrine:['+','Shrine/temple'],port:['P','Port/dock'],lair:['M','Lair/monster'],faction:['F','Faction/NPC'],resource:['W','Water/resource']};
+const MOVE_NOTE = 'Hexes cost 1 to enter (normal) or 2 (difficult). Walking 4 hexes/day, mounted 6, sailing 8; pushing x1.5.';
+const HEXDIR = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+const hexKey = (q,r) => q+','+r, hexQR = k => k.split(',').map(Number);
+function mapView(){
+  const H = db.map.hexes, live = Object.keys(H).filter(k=>!H[k].gone), liveSet = new Set(live), ghosts = new Set();
+  live.forEach(k=>{ const [q,r] = hexQR(k); HEXDIR.forEach(([dq,dr])=>{ const nk = hexKey(q+dq,r+dr); if(!liveSet.has(nk)) ghosts.add(nk); }); });
+  const W=34, HH=38, RS=29, PAD=10, pos = k => { const [q,r] = hexQR(k); return {x:W*(q+r/2), y:RS*r}; };
+  const all = [...live, ...ghosts].map(k=>({k, ...pos(k)}));
+  const R0 = Math.max(W*3.2, ...all.map(a=>Math.max(Math.abs(a.x)+W/2, Math.abs(a.y)+HH/2))), S = Math.ceil(2*R0 + 2*PAD);
+  const party = liveSet.has((db.map.party||{}).k) ? db.map.party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
+  const cells = all.map(a=>{
+    const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
+    if(!liveSet.has(a.k)) return `<button class="hx ghost" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
+    const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
+    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
+  }).join('');
+  const h = sel ? H[sel] : null;
+  const panel = h ? `<div class="hexpanel"><div class="small"><b>${esc(h.n||'Unnamed hex')}</b> <span class="muted">(${sel.replace(',',', ')})</span>${h.by?` · added by ${esc(userName(h.by))}`:''}</div>
+      <div class="small">Move cost: <b>${esc(TCOST[h.t]||'?')}</b>${h.s?' · <span class="muted">seen, not entered</span>':''}${h.u?' · <span style="color:#e0d070">unsure</span>':''}${sel===party?' · <span style="color:#ff5cf0">party is here</span>':''}</div>
+      <div class="hxrow"><button class="btn ghost sm${sel===party?' on':''}" data-a="hexParty">@ Party is here</button><button class="btn ghost sm${h.s?' on':''}" data-a="hexSeen">${h.s?'Mark entered':'Mark seen only'}</button><button class="btn ghost sm${h.u?' on':''}" data-a="hexUns">? Unsure</button></div>
+      <div class="small muted">Terrain</div><div class="hxrow">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<button class="btn ghost sm${h.t===k?' on':''}" data-a="hexT" data-v="${k}">${g} ${l}</button>`).join('')}</div>
+      <div class="small muted">Marker</div><div class="hxrow">${Object.entries(MARKERS).map(([k,[g,l]])=>`<button class="btn ghost sm${h.m===k?' on':''}" data-a="hexM" data-v="${k}">${g} ${l}</button>`).join('')}</div>
+      <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
+      ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
+    : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered.</p>';
+  return `<div class="card">${artTitle('Map')}
+    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
+    <div id="hexmap" data-s="${S}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div>
+    ${panel}
+    <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
+    <details style="margin-top:.6rem"><summary class="small">Legend and move costs</summary><p class="small muted">${MOVE_NOTE}</p>
+      <div class="legend">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<div class="small"><span class="hx t-${k}" style="position:static;display:inline-block;vertical-align:middle;width:22px;height:25px;line-height:25px;font-size:.8rem">${g}</span> ${l}: ${esc(TCOST[k])}</div>`).join('')}</div>
+      <div class="legend">${Object.entries(MARKERS).map(([k,[g,l]])=>`<div class="small">${g} ${l}</div>`).join('')}</div></details>
+  </div>`;
+}
+function hexTouch(k, f){ const h = db.map.hexes[k]; f(h); h.by = db.session; h.at = Date.now(); }
+
+/* ============ EVENTS ============ */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if(!t) return;
+  const a = t.dataset.a;
+  if(t.tagName==='A') e.preventDefault();
+  if(['levelUp','rollHp','rollStats','addGear','addKit'].includes(a)){ const f = document.querySelector('form[data-f=char]'); if(f && ui.editing){ syncEdit(f); const c = ui.editing;
+      if(a==='levelUp'){ if(c.class==='None'){ ui.msg = 'Pick a class first: level 1 needs a class.'; } else { c.level = Math.min(10, c.level+1); c.xp = 0; while(c.hpRolls.length<c.level) c.hpRolls.push(rollHd(c)); normTalents(c); ui.msg = 'Level '+c.level+'! Choose your new talent and spells below.'; } }
+      else if(a==='rollHp'){ c.hpRolls[+t.dataset.i] = rollHd(c); }
+      else if(a==='rollStats'){ STATS.forEach(k=>c.base[k] = d6like(6)+d6like(6)+d6like(6)); }
+      else if(a==='addGear'){ const v = String(f.elements.gearpick.value).split('|'); c.gear.push({name:v[0], slots:+v[1]||0}); }
+      else if(a==='addKit'){ CRAWLING_KIT.forEach(([n,s])=>c.gear.push({name:n,slots:s})); } }
+    const y = scrollY; render(); scrollTo(0,y); return; }
+  if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; ui.mapScroll = null; }
+  else if(a==='hexAdd'){ const k = t.dataset.k; db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; ui.mapSel = k; }
+  else if(a==='hex'){ ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
+  else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
+  else if(a==='schedToggle'){ ui.sched = !ui.sched; ui.schedDraft = null; }
+  else if(a==='hexParty'){ if(ui.mapSel) db.map.party = {k:ui.mapSel, at:Date.now()}; }
+  else if(a==='hexUns'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.u = h.u ? 0 : 1; }); }
+  else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
+  else if(a==='hexM'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.m = h.m===t.dataset.v ? '' : t.dataset.v; }); }
+  else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
+  else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.actAs = null; ssSet('sd-actas',null); rpc('wm_logout',{p_token:tk}).catch(()=>{}).finally(()=>{ location.href = 'index.html'; }); return; }
+  else if(a==='month'){ const n = +t.dataset.n;
+    if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
+  else if(a==='day'){ if(t.dataset.go){ ssSet('sd-day', t.dataset.d); go('calendar.html'); return; } ui.sel = t.dataset.d; ui.scrollDay = !t.dataset.go; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
+  else if(a==='togPart'){ const d = t.dataset.d, k = t.dataset.p; if(d < todayStr()) return; const m = myAvailMap(); setPart(m, d, k, !has(m,d,k)); save(); }
+  else if(a==='togDay'){ const d = t.dataset.d; if(d < todayStr()) return; const m = myAvailMap(); const all = PARTS.every(p=>has(m,d,p.k)); PARTS.forEach(p=>setPart(m,d,p.k,!all)); save(); }
+  else if(a==='dowSet'){ const w = +t.dataset.w, m = myAvailMap(), n = new Date(ui.year, ui.month+1, 0).getDate(), ds = [];
+    const ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
+    for(let d=1; d<=n; d++){ const s = `${ui.year}-${pad(ui.month+1)}-${pad(d)}`; if(s >= todayStr() && new Date(ui.year,ui.month,d).getDay()===w) ds.push(s); }
+    const allOn = ds.length && ds.every(s => ks.every(k => has(m,s,k))); ds.forEach(s => ks.forEach(k => setPart(m,s,k,!allOn))); save(); }
+  else if(a==='clearMonth'){ const m = myAvailMap(), pre = `${ui.year}-${pad(ui.month+1)}-`, ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
+    Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
+  else if(a==='actAs'){ if(!isGM()) return; const em = t.dataset.e; if(!db.users.some(u=>u.email===em&&u.test)) return; ui.actAs = em; ssSet('sd-actas',em); db.session = em; ui.editing = null; ui.sel = null; go('calendar.html'); return; }
+  else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; ui.editing = null; ui.sel = null; go('users.html'); return; }
+  else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
+  else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
+  else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
+  else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
+  else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
+  else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
+  else if(a==='newChar'){ ui.editing = ensureChar({id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, background:'', notes:''}, true); ui.view='edit'; }
+  else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.editing = ensureChar(ch); ui.view='edit'; }
+  else if(a==='delChar'){ const dc = charById(t.dataset.c); if(!dc || (dc.owner!==db.session && !isGM())) return; if(!confirm('Delete this character and remove them from any crawls?')) return;
+    const id = t.dataset.c; db.tomb.chars.push(id); db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
+  save(); render();
+});
+document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('form[data-f=char]'); if(f && ui.editing) syncEdit(f); });
+document.addEventListener('change', e => {
+  const cf = e.target.closest && e.target.closest('form[data-f=char]');
+  if(cf && ui.editing){ if(e.target.name==='gearpick') return; syncEdit(cf); const tg = e.target, soft = (tg.tagName==='INPUT'&&tg.type!=='checkbox') || tg.tagName==='TEXTAREA';
+    if(soft) updatePreview(); else { const y = scrollY; render(); scrollTo(0,y); } return; }
+  if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
+  if(e.target.dataset.a==='schedDate'){ const f = e.target.form, g = n => f.elements[n] ? f.elements[n].value : ''; ui.schedDate = e.target.value; ui.schedDraft = {title:g('title'), max:g('max'), location:g('location'), notes:g('notes'), char:g('char')}; render(); return; }
+});
+function closeCtx(){ const m = document.getElementById('ctxmenu'); if(m) m.remove(); }
+function ctxSet(k, kind, v){
+  let h = db.map.hexes[k];
+  if(!h || h.gone){ h = db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; }
+  if(kind==='t'){ h.t = v; ui.lastTerrain = v; } else if(kind==='m'){ h.m = (h.m===v || !v) ? '' : v; }
+  h.by = db.session; h.at = Date.now(); save(); render();
+}
+document.addEventListener('contextmenu', e => {
+  const t = e.target.closest && e.target.closest('.hx[data-k]'); closeCtx(); if(!t) return;
+  e.preventDefault(); const k = t.dataset.k, h = db.map.hexes[k], live = h && !h.gone;
+  const sub = (kind, list, cur) => `<div class="ctxsub">${Object.entries(list).map(([key,[g,l]])=>`<button type="button" data-ctx="${kind}" data-v="${key}" data-k="${k}"${cur===key?' class="cur"':''}><span class="g">${g}</span> ${esc(l)}${cur===key?' <span class="ck">✓</span>':''}</button>`).join('')}${kind==='m'?`<button type="button" data-ctx="m" data-v="" data-k="${k}"><span class="g">·</span> None</button>`:''}</div>`;
+  const m = document.createElement('div'); m.id = 'ctxmenu'; m.setAttribute('role','menu');
+  m.innerHTML = `<div class="ctxh">${live?esc(h.n||'Unnamed hex'):'Unexplored hex'} (${k.replace(',',', ')})</div>`
+    + (live ? (k==='0,0' ? '<div class="ctxn">Home can\'t be removed</div>' : `<button type="button" data-ctx="del" data-k="${k}">Remove hex</button>`) : `<button type="button" data-ctx="add" data-k="${k}">Add hex</button>`)
+    + `<div class="ctxrow"><button type="button" class="ctxp" data-ctx="sub">Terrain <span>&#9656;</span></button>${sub('t',TERRAIN,live?h.t:'')}</div>`
+    + `<div class="ctxrow"><button type="button" class="ctxp" data-ctx="sub">Marker <span>&#9656;</span></button>${sub('m',MARKERS,live?h.m:'')}</div>`;
+  document.body.appendChild(m);
+  const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4)) + 'px'; m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4)) + 'px';
+});
+function ctxOpenSub(row){
+  const m = document.getElementById('ctxmenu'); if(!m) return;
+  m.querySelectorAll('.ctxrow.open').forEach(x=>{ if(x!==row) x.classList.remove('open'); });
+  if(!row || row.classList.contains('open')) return; row.classList.add('open');
+  const sb = row.querySelector('.ctxsub'); sb.style.left = '100%'; sb.style.right = 'auto'; sb.style.top = '-4px';
+  let r = sb.getBoundingClientRect(); if(r.right > innerWidth - 4){ sb.style.left = 'auto'; sb.style.right = '100%'; }
+  r = sb.getBoundingClientRect(); if(r.bottom > innerHeight - 4){ sb.style.top = (-4 - (r.bottom - innerHeight + 4)) + 'px'; r = sb.getBoundingClientRect(); if(r.top < 4) sb.style.top = (parseFloat(sb.style.top) + (4 - r.top)) + 'px'; }
+}
+document.addEventListener('mouseover', e => { const m = e.target.closest && e.target.closest('#ctxmenu'); if(!m) return; const row = e.target.closest('.ctxrow'); if(row) ctxOpenSub(row); else m.querySelectorAll('.ctxrow.open').forEach(x=>x.classList.remove('open')); });
+document.addEventListener('mousedown', e => { if(!(e.target.closest && e.target.closest('#ctxmenu'))) closeCtx(); }, true);
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeCtx(); });
+window.addEventListener('scroll', closeCtx, true); window.addEventListener('resize', closeCtx);
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#ctxmenu button'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const a = b.dataset.ctx, k = b.dataset.k;
+  if(a==='sub'){ const row = b.closest('.ctxrow'), was = row.classList.contains('open'); if(was) row.classList.remove('open'); else ctxOpenSub(row); return; }
+  closeCtx();
+  if(a==='del' && k!=='0,0'){ db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; if(ui.mapSel===k) ui.mapSel = null; save(); render(); }
+  else if(a==='add'){ ctxSet(k,'',''); }
+  else if(a==='t' || a==='m'){ ctxSet(k, a, b.dataset.v); }
+}, true);
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
+  if(kind==='login'){ doLogin(String(v.email||'').trim().toLowerCase(), String(v.password||'')); return; }
+  else if(kind==='newEvent'){
+    const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh), dateStr = v.date || f.dataset.d, dd = parseYmd(dateStr);
+    const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
+    const ev = {id:uid(), date:dateStr, part:pk, ts:when.getTime(), tz:myTz(), title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
+    if(v.char) ev.signups.push({charId:v.char, owner:db.session});
+    db.events.push(ev); ui.msg = 'Crawl created.'; ui.sched = false; ui.schedDraft = null;
+  }
+  else if(kind==='signup'){
+    const ev = db.events.find(x=>x.id===f.dataset.e);
+    if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session))ev.signups.push({charId:v.char, owner:db.session});
+  }
+  else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
+  else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
+  else if(kind==='hexnote'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
+  else if(kind==='rndAvail'){ if(!isGM()) return; randomTestAvail(+v.d||.45); ui.msg = 'Random availability set for test users.'; }
+  else if(kind==='rndEvents'){ if(!isGM()) return; ui.msg = randomTestEvents(Math.max(1,Math.min(10,+v.n||3))); }
+  else if(kind==='mkTest'){ if(!isGM()) return; makeTestUsers(Math.max(1,Math.min(5,+v.n||1)), Math.max(0,Math.min(3,+v.k||0))); ui.msg = 'Test users created.'; }
+  else if(kind==='addMember'){ if(!isGM()) return; const em = v.email.trim().toLowerCase();
+    if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
+  else if(kind==='char'){
+    syncEdit(f); const c = ensureChar(ui.editing, true);
+    if(c.level>=1 && c.class==='None'){ ui.msg = 'Pick a class for a level 1+ character.'; render(); return; }
+    const al = derive(c).allow; // trim spell picks to what the level allows
+    if(c.class==='Priest'||c.class==='Wizard'){ const keep = []; al.forEach((cnt,i)=>{ const L = SPELLS[c.class][i+1]; keep.push(...c.spells.filter(s=>L.includes(s)).slice(0,cnt)); }); c.spells = keep; }
+    c.name = c.name.trim() || 'Unnamed'; c.talents = c.talents.slice(0, talentSlots(c));
+    const d = derive(c); c.stats = d.stats; c.hp = d.hp; c.ac = d.ac; c.at = Date.now();
+    const i = db.chars.findIndex(x=>x.id===c.id); if(i>=0) db.chars[i]=c; else db.chars.push(c);
+    ui.editing = null; ui.view='chars'; ui.msg='Character saved.';
+  }
+  save(); render();
+});
+boot();
