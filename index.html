@@ -398,7 +398,7 @@ function render(){
         <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
         <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[3] Availability</button>
         <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[4] Profile</button>
-        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Members</button>
+        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Crawlers</button>
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">Crawler: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
@@ -525,10 +525,10 @@ function membersView(){
     return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
       ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
-    ${artTitle('Members')}
-    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove members.'}</p>
+    ${artTitle('Crawlers')}
+    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove crawlers.'}</p>
     ${rows}
-    ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new member email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
+    ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new crawler email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
   </div>`;
 }
 function sysInfo(){
