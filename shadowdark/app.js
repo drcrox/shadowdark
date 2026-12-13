@@ -1119,7 +1119,7 @@ document.addEventListener('click', e => {
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
   else if(a==='hexM'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.m = h.m===t.dataset.v ? '' : t.dataset.v; }); }
   else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
-  else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.actAs = null; ssSet('sd-actas',null); rpc('wm_logout',{p_token:tk}).catch(()=>{}).finally(()=>{ location.href = 'index.html'; }); return; }
+  else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.actAs = null; ssSet('sd-actas',null); rpc('wm_logout',{p_token:tk}).catch(()=>{}).finally(()=>{ location.href = '../'; }); return; }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
   else if(a==='day'){ if(t.dataset.go){ ssSet('sd-day', t.dataset.d); go('calendar.html'); return; } ui.sel = t.dataset.d; ui.scrollDay = !t.dataset.go; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
