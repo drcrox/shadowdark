@@ -97,6 +97,10 @@
   .event{border:1px dashed var(--text);padding:.6rem .9rem;margin:.75rem 0}
   .event h3{margin:0 0 .3rem}
   .pill{display:inline-block;border:1px dashed #1f4a27;padding:0 .5rem;font-size:.8rem;margin:.15rem .25rem .15rem 0}
+  .sect{margin:1.2rem 0 .4rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+  .tal{border:1px dashed #1f4a27;padding:.5rem .6rem;margin:.5rem 0}.tal select,.tal input{margin-top:.35rem}
+  .spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.1rem .6rem;margin:.2rem 0 .6rem}
+  label.chk{display:flex;gap:.4rem;align-items:center;cursor:pointer}label.chk input{width:auto;min-height:0}
   .chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center;margin:.6rem 0}
   .stats div{border:1px dashed #1f4a27;font-size:.8rem;color:var(--cyan)}
@@ -210,7 +214,7 @@ function merge(R, L, me){
   const gm = me === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
   out.tomb = { chars: uniq([...(R.tomb.chars||[]), ...(L.tomb.chars||[])]), events: uniq([...(R.tomb.events||[]), ...(L.tomb.events||[])]) };
   const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()];
-  const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { if(c.owner===me || !cm.has(c.id)) cm.set(c.id,c); });
+  const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { const r = cm.get(c.id); if(!r || (c.at||0) > (r.at||0)) cm.set(c.id,c); });
   out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id));
   if(gm){ out.avail = L.avail; out.allowed = L.allowed; }
   if(L.pavail[me]) out.pavail[me] = L.pavail[me]; else delete out.pavail[me];
@@ -295,7 +299,7 @@ const userName = email => (db.users.find(u => u.email === email) || {name:email}
 const charById = id => db.chars.find(c => c.id === id);
 const myChars = () => db.chars.filter(c => c.owner === db.session);
 const eventsOn = d => db.events.filter(e => e.date === d).sort((a,b) => partIdx(a.part) - partIdx(b.part));
-const mod = s => Math.floor((s - 10) / 2);
+const mod = s => smod(s);
 const fmtMod = n => (n >= 0 ? '+' : '') + n;
 const gearCap = c => Math.max(10, c.stats.STR) + (c.class === 'Fighter' ? Math.max(0, mod(c.stats.CON)) : 0);
 const gearUsed = c => c.gear.reduce((a,g) => a + (Number(g.slots)||0), 0);
@@ -586,55 +590,364 @@ function charsView(){
   const list = myChars();
   const others = db.chars.filter(c=>c.owner!==db.session).sort((x,y)=>(ownerName(x.owner)+x.name).localeCompare(ownerName(y.owner)+y.name));
   return `${artTitle("My Characters")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button></div>
-  ${list.length ? `<div class="chars">${list.map(charCard).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
-  ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(charCard).join('')}</div></div>` : ''}`;
+  ${list.length ? `<div class="chars">${list.map(c=>charCard(c)).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
 }
 const ownerName = em => { const u = db.users.find(x=>x.email===em); return u ? u.name : em; };
-function charCard(c){
-  const used = gearUsed(c), cap = gearCap(c);
-  return `<div class="card char">
-    <h3>${esc(c.name)}</h3>
-    ${c.owner!==db.session?`<div class="small">Crawler: ${esc(ownerName(c.owner))}</div>`:''}
-    <div class="muted">Level ${c.level} ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} · ${esc(c.alignment)}</div>
-    <div class="small">HP ${c.hp} · AC ${c.ac} · XP ${c.xp}${c.background?` · ${esc(c.background)}`:''}</div>
-    <div class="stats">${STATS.map(k=>`<div>${k}<b>${c.stats[k]}</b><span class="muted">${fmtMod(mod(c.stats[k]))}</span></div>`).join('')}</div>
-    ${c.spells.length?`<div class="small"><b>Spells:</b> ${c.spells.map(esc).join(', ')}</div>`:''}
-    <div class="small" style="margin-top:.4rem"><b>Gear</b> (${used}/${cap} slots)<div class="gearbar"><i class="${used>cap?'over':''}" style="width:${Math.min(100,used/cap*100)}%"></i></div>
-      <ul class="tight">${c.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
-    ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
-    ${c.owner===db.session?`<div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c.id}">Edit</button>
-    <button class="btn danger sm" data-a="delChar" data-c="${c.id}">Delete</button></div>`:''}</div>`;
+/* ============ RULES DATA (Shadowdark RPG v4.9.2) ============ */
+const WEAPONS = {
+  'Bastard sword':{t:'M',d:'1d8/1d10',s:2},'Club':{t:'M',d:'1d4',s:1},'Crossbow':{t:'R',d:'1d6',s:1},'Dagger':{t:'M/R',d:'1d4',s:1},
+  'Greataxe':{t:'M',d:'1d8/1d10',s:2},'Greatsword':{t:'M',d:'1d12',s:2},'Javelin':{t:'M/R',d:'1d4',s:1},'Longbow':{t:'R',d:'1d8',s:1},
+  'Longsword':{t:'M',d:'1d8',s:1},'Mace':{t:'M',d:'1d6',s:1},'Shortbow':{t:'R',d:'1d4',s:1},'Shortsword':{t:'M',d:'1d6',s:1},
+  'Spear':{t:'M/R',d:'1d6',s:1},'Staff':{t:'M',d:'1d4',s:1},'Warhammer':{t:'M',d:'1d10',s:1}
+};
+const BASIC_GEAR = {'Arrows (20)':1,'Backpack':0,'Caltrops (one bag)':1,'Crossbow bolts (20)':1,'Crowbar':1,'Flask or bottle':1,'Flint and steel':1,
+  'Grappling hook':1,'Iron spikes (10)':1,'Lantern':1,'Mirror':1,'Oil, flask':1,'Pole':1,'Rations (3)':1,'Rope, 60\'':1,'Torch':1};
+const CRAWLING_KIT = [['Backpack',0],['Flint and steel',1],['Torch',1],['Torch',1],['Rations (3)',1],['Iron spikes (10)',1],['Grappling hook',1],['Rope, 60\'',1]];
+const ARMORS = {'None':{ac:10,dex:1,slots:0,metal:0},'Leather armor':{ac:11,dex:1,slots:1,metal:0},'Chainmail':{ac:13,dex:1,slots:2,metal:1},'Plate mail':{ac:15,dex:0,slots:3,metal:1}};
+const BACKGROUNDS = ['Urchin','Wanted','Cult Initiate',"Thieves' Guild",'Banished','Orphaned',"Wizard's Apprentice",'Jeweler','Herbalist','Barbarian','Mercenary','Sailor','Acolyte','Soldier','Ranger','Scout','Minstrel','Scholar','Noble','Chirurgeon'];
+const DEITIES = {Lawful:['Saint Terragnis','Madeera the Covenant'],Neutral:['Gede','Ord'],Chaotic:['Memnon','Shune the Vile','Ramlaat']};
+const TALENT_LEVELS = [1,3,5,7,9];
+const HD = {Fighter:8,Priest:6,Thief:4,Wizard:4};
+const SPELLS = {
+  Priest:{1:['Cure Wounds','Holy Weapon','Light','Protection From Evil','Shield of Faith','Turn Undead'],2:['Augury','Bless','Blind/Deafen','Cleansing Weapon','Smite','Zone of Truth'],
+    3:['Command','Lay To Rest','Mass Cure','Rebuke Unholy','Restoration','Speak With Dead'],4:['Commune','Control Water','Flame Strike','Pillar of Salt','Regenerate','Wrath'],
+    5:['Divine Vengeance','Dominion','Heal','Judgment','Plane Shift','Prophecy']},
+  Wizard:{1:['Alarm','Burning Hands','Charm Person','Detect Magic','Feather Fall','Floating Disk','Hold Portal','Light','Mage Armor','Magic Missile','Protection From Evil','Sleep'],
+    2:['Acid Arrow','Alter Self','Detect Thoughts','Fixed Object','Hold Person','Invisibility','Knock','Levitate','Mirror Image','Misty Step','Silence','Web'],
+    3:['Animate Dead','Dispel Magic','Fabricate','Fireball','Fly','Gaseous Form','Illusion','Lightning Bolt','Magic Circle','Protection From Energy','Sending','Speak With Dead'],
+    4:['Arcane Eye','Cloudkill','Confusion','Control Water','Dimension Door','Divination','Passwall','Polymorph','Resilient Sphere','Stoneskin','Telekinesis','Wall of Force'],
+    5:['Antimagic Shell','Create Undead','Disintegrate','Hold Monster','Plane Shift','Power Word Kill','Prismatic Orb','Scrying','Shapechange','Summon Extraplanar','Teleport']}
+};
+const SPELLS_KNOWN = {
+  Priest:[[2],[3],[3,1],[3,2],[3,2,1],[3,2,2],[3,3,2,1],[3,3,2,2],[3,3,2,2,1],[3,3,3,2,2]],
+  Wizard:[[3],[4],[4,1],[4,2],[4,2,1],[4,3,2],[4,3,2,1],[4,4,2,2],[4,4,3,2,1],[4,4,4,2,2]]
+};
+const TITLES = {
+  Fighter:{Lawful:['Squire','Cavalier','Knight','Thane','Lord/Lady'],Chaotic:['Knave','Bandit','Slayer','Reaver','Warlord'],Neutral:['Warrior','Barbarian','Battlerager','Warchief','Chieftain']},
+  Priest:{Lawful:['Acolyte','Crusader','Templar','Champion','Paladin'],Chaotic:['Initiate','Zealot','Cultist','Scourge','Chaos Knight'],Neutral:['Seeker','Invoker','Haruspex','Mystic','Oracle']},
+  Thief:{Lawful:['Footpad','Burglar','Rook','Underboss','Boss'],Chaotic:['Thug','Cutthroat','Shadow','Assassin','Wraith'],Neutral:['Robber','Outlaw','Rogue','Renegade','Bandit King/Queen']},
+  Wizard:{Lawful:['Apprentice','Conjurer','Arcanist','Mage','Archmage'],Chaotic:['Adept','Channeler','Witch/Warlock','Diabolist','Sorcerer'],Neutral:['Shaman','Seer','Warden','Sage','Druid']}
+};
+const CLASS_INFO = {
+  Fighter:{weapons:'All weapons',armor:'All armor and shields'},
+  Priest:{weapons:'Club, crossbow, dagger, mace, longsword, staff, warhammer',armor:'All armor and shields'},
+  Thief:{weapons:'Club, crossbow, dagger, shortbow, shortsword',armor:'Leather armor, mithral chainmail'},
+  Wizard:{weapons:'Dagger, staff',armor:'None'}
+};
+const ANC_INFO = {
+  Dwarf:{lang:'Common, Dwarvish',feat:'Stout: +2 HP, and you roll hit points per level with advantage.'},
+  Elf:{lang:'Common, Elvish, Sylvan',feat:'Farsight: +1 to ranged attack rolls or +1 to spellcasting checks.'},
+  Goblin:{lang:'Common, Goblin',feat:"Keen Senses: you can't be surprised."},
+  Halfling:{lang:'Common',feat:'Stealthy: once per day, become invisible for 3 rounds.'},
+  'Half-Orc':{lang:'Common, Orcish',feat:'Mighty: +1 to attack and damage rolls with melee weapons.'},
+  Human:{lang:'Common plus one additional common language',feat:'Ambitious: one additional talent roll at 1st level.'}
+};
+const STAT_NAMES = {STR:'Strength',DEX:'Dexterity',CON:'Constitution',INT:'Intelligence',WIS:'Wisdom',CHA:'Charisma'};
+const FREE_ROW = {id:'free',roll:'12',text:'Choose a talent or +2 points to distribute to stats',ch:{k:'free'}};
+const statOpt = (list,amt) => ({k:'opt',o:list});
+const TALENTS = {
+  Fighter:[
+    {id:'wm',roll:'2',text:'Gain Weapon Mastery with one additional weapon type',ch:{k:'weapon'},eff:v=>({wm:[v]})},
+    {id:'atk',roll:'3-6',text:'+1 to melee and ranged attacks',eff:()=>({melee:1,ranged:1})},
+    {id:'stat',roll:'7-9',text:'+2 to Strength, Dexterity, or Constitution',ch:statOpt(['STR','DEX','CON']),eff:v=>({stat:{[v]:2}})},
+    {id:'arm',roll:'10-11',text:'+1 AC from one kind of armor',ch:{k:'opt',o:['Leather armor','Chainmail','Plate mail','Shield']},eff:v=>({armor:{[v]:1}})},
+    FREE_ROW],
+  Priest:[
+    {id:'adv',roll:'2',text:'Gain advantage on casting one spell you know',ch:{k:'spell'},eff:v=>({adv:[v]})},
+    {id:'atk',roll:'3-6',text:'+1 to melee or ranged attacks',ch:{k:'opt',o:['Melee','Ranged']},eff:v=>v==='Ranged'?{ranged:1}:{melee:1}},
+    {id:'cast',roll:'7-9',text:'+1 to priest spellcasting checks',eff:()=>({cast:1})},
+    {id:'stat',roll:'10-11',text:'+2 to Strength or Wisdom',ch:statOpt(['STR','WIS']),eff:v=>({stat:{[v]:2}})},
+    FREE_ROW],
+  Thief:[
+    {id:'init',roll:'2',text:'Gain advantage on initiative rolls (cannot take twice)',unique:1,eff:()=>({init:1})},
+    {id:'bs',roll:'3-5',text:'Your Backstab deals +1 dice of damage',eff:()=>({bs:1})},
+    {id:'stat',roll:'6-9',text:'+2 to Strength, Dexterity, or Charisma',ch:statOpt(['STR','DEX','CHA']),eff:v=>({stat:{[v]:2}})},
+    {id:'atk',roll:'10-11',text:'+1 to melee and ranged attacks',eff:()=>({melee:1,ranged:1})},
+    FREE_ROW],
+  Wizard:[
+    {id:'item',roll:'2',text:'Make 1 random magic item of a type you choose',ch:{k:'text',ph:'item type'},eff:v=>({note:'Magic item (GM rolls): '+(v||'type TBD')})},
+    {id:'ic',roll:'3-7',text:'+2 to Intelligence or +1 to wizard spellcasting checks',ch:{k:'opt',o:['+2 Intelligence','+1 spellcasting']},eff:v=>v==='+2 Intelligence'?{stat:{INT:2}}:{cast:1}},
+    {id:'adv',roll:'8-9',text:'Gain advantage on casting one spell you know',ch:{k:'spell'},eff:v=>({adv:[v]})},
+    {id:'xs',roll:'10-11',text:'Learn one additional wizard spell of any tier you know',ch:{k:'newspell'},eff:v=>({extra:v?[v]:[]})},
+    FREE_ROW]
+};
+const smod = s => s<=3?-4 : s<=5?-3 : s<=7?-2 : s<=9?-1 : s<=11?0 : s<=13?1 : s<=15?2 : s<=17?3 : 4;
+const sgn = n => (n>=0?'+':'')+n;
+const tierOf = (cls,name) => { for(const t of Object.keys(SPELLS[cls]||{})) if(SPELLS[cls][t].includes(name)) return +t; return 0; };
+const talentSlots = c => (c.class==='None'||!TALENTS[c.class]||c.level<1) ? 0 : TALENT_LEVELS.filter(l=>l<=c.level).length + (c.ancestry==='Human'?1:0);
+const spellAllow = c => (SPELLS_KNOWN[c.class] && c.level>=1) ? SPELLS_KNOWN[c.class][Math.min(10,c.level)-1] : [];
+const d6like = n => 1 + Math.floor(Math.random()*n);
+function rollHd(c){ const hd = HD[c.class]||4; const a = d6like(hd); return c.ancestry==='Dwarf' ? Math.max(a, d6like(hd)) : a; }
+const armorOptions = c => {
+  if(c.level===0 || c.class==='None' || c.class==='Fighter' || c.class==='Priest') return Object.keys(ARMORS);
+  if(c.class==='Thief') return ['None','Leather armor','Chainmail'];
+  return ['None'];
+};
+const shieldAllowed = c => c.level===0 || c.class==='None' || c.class==='Fighter' || c.class==='Priest';
+
+function ensureChar(c, inPlace){
+  const o = inPlace ? c : JSON.parse(JSON.stringify(c));
+  o.base = Object.assign({STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}, o.base || o.stats || {});
+  o.talents = o.talents || []; o.hpRolls = o.hpRolls || []; o.choices = o.choices || {};
+  o.armor = ARMORS[o.armor] ? o.armor : 'None'; o.shield = !!o.shield; o.mithral = !!o.mithral;
+  o.spells = o.spells || []; o.gear = o.gear || [];
+  o.level = Math.max(0, Math.min(10, o.level|0)); o.class = o.class || 'None'; o.ancestry = o.ancestry || 'Human'; o.alignment = o.alignment || 'Neutral';
+  o.xp = o.xp|0; o.background = o.background || ''; o.notes = o.notes || ''; o.name = o.name || '';
+  return o;
 }
+
+/* Normalise talent entries (defaults for dependent choices) */
+function normTalents(c){
+  const rows = TALENTS[c.class] || [], n = talentSlots(c), known = new Set((c.spells||[]));
+  for(let i=0;i<n;i++){
+    const e = c.talents[i] = c.talents[i] || {row:''};
+    e.s1 = e.s1 || 'STR'; e.s2 = e.s2 || 'STR'; e.mode = e.mode || 'talent';
+    const fix = (rowId, key) => {
+      const r = rows.find(x=>x.id===rowId); if(!r || !r.ch) return;
+      if(r.ch.k==='opt' && !r.ch.o.includes(e[key])) e[key] = r.ch.o[0];
+      if(r.ch.k==='weapon' && !WEAPONS[e[key]]) e[key] = Object.keys(WEAPONS)[0];
+      if(r.ch.k==='spell' && !e[key]) e[key] = [...(c.class==='Priest'?['Turn Undead']:[]), ...(c.spells||[])][0] || '';
+    };
+    if(e.row==='free'){ if(e.mode==='talent'){ const sub = rows.find(x=>x.id===e.sub && x.id!=='free'); if(!sub){ e.sub = ''; } else fix(e.sub,'c1'); } }
+    else fix(e.row,'c1');
+  }
+}
+
+function derive(c0){
+  const c = ensureChar(c0), lvl = c.level, cls = lvl>0 ? c.class : 'None';
+  const acc = {stat:{},melee:0,ranged:0,cast:0,bs:0,armor:{},wm:[],adv:[],extra:[],notes:[],init:0,mdmg:0,hp:0};
+  const merge1 = f => { if(!f) return; ['melee','ranged','cast','bs','init'].forEach(k=>acc[k]+=f[k]||0);
+    Object.entries(f.stat||{}).forEach(([k,v])=>acc.stat[k]=(acc.stat[k]||0)+v); Object.entries(f.armor||{}).forEach(([k,v])=>acc.armor[k]=(acc.armor[k]||0)+v);
+    (f.wm||[]).forEach(x=>acc.wm.push(x)); (f.adv||[]).forEach(x=>x&&acc.adv.push(x)); (f.extra||[]).forEach(x=>acc.extra.push(x)); if(f.note) acc.notes.push(f.note); };
+  // ancestry
+  if(c.ancestry==='Dwarf') acc.hp += 2;
+  if(c.ancestry==='Half-Orc'){ acc.melee++; acc.mdmg++; }
+  if(c.ancestry==='Elf'){ if(c.choices.farsight==='Spellcasting') acc.cast++; else acc.ranged++; }
+  // talents
+  const rows = TALENTS[cls] || [], n = talentSlots({...c, class:cls}), lines = [];
+  for(let i=0;i<n;i++){
+    const e = c.talents[i]; if(!e || !e.row) { lines.push(null); continue; }
+    const r = rows.find(x=>x.id===e.row); if(!r){ lines.push(null); continue; }
+    if(r.id==='free'){
+      if(e.mode==='stats'){ const s1=e.s1||'STR', s2=e.s2||'STR'; merge1({stat:{[s1]:1}}); merge1({stat:{[s2]:1}}); lines.push(s1===s2?`+2 ${s1}`:`+1 ${s1}, +1 ${s2}`); }
+      else { const sub = rows.find(x=>x.id===e.sub && x.id!=='free'); if(sub){ merge1(sub.eff(e.c1)); lines.push(`${sub.text}${sub.ch&&e.c1?` (${e.c1})`:''}`); } else lines.push(null); }
+    } else { merge1(r.eff(e.c1)); lines.push(`${r.text}${r.ch&&e.c1?` (${e.c1})`:''}`); }
+  }
+  // stats
+  const stats = {}, bonus = {}; STATS.forEach(k=>{ bonus[k]=acc.stat[k]||0; stats[k] = c.base[k] + bonus[k]; });
+  const mods = {}; STATS.forEach(k=>mods[k]=smod(stats[k]));
+  // hit points
+  let hp = Math.max(1, mods.CON);
+  if(lvl>0 && HD[cls]){ hp = 0; for(let i=0;i<lvl;i++) hp += Math.max(1, (c.hpRolls[i]||1) + mods.CON); }
+  hp += acc.hp;
+  // armor class
+  const A = ARMORS[c.armor], useShield = c.shield && (c.level===0||cls==='None'||cls==='Fighter'||cls==='Priest');
+  const mith = (c.mithral || (cls==='Thief' && c.armor==='Chainmail')) && A.metal;
+  const acBonus = (acc.armor[c.armor]||0) + (useShield ? (acc.armor['Shield']||0) : 0);
+  const ac = A.ac + (A.dex?mods.DEX:0) + (useShield?2:0) + acBonus;
+  // gear
+  const gear = [];
+  if(c.armor!=='None') gear.push({name:c.armor+(mith?' (mithral)':''),slots:Math.max(0,A.slots-(mith?1:0)),auto:1});
+  if(useShield) gear.push({name:'Shield',slots:1,auto:1});
+  c.gear.forEach(g=>gear.push({name:g.name,slots:Number(g.slots)||0}));
+  const used = gear.reduce((a,g)=>a+g.slots,0);
+  const cap = Math.max(10, stats.STR) + (cls==='Fighter' ? Math.max(0,mods.CON) : 0);
+  // spells
+  const castStat = cls==='Priest'?'WIS':cls==='Wizard'?'INT':'';
+  const spells = []; const add = s => { if(s && !spells.includes(s)) spells.push(s); };
+  if(cls==='Priest') add('Turn Undead'); c.spells.forEach(add); acc.extra.forEach(add);
+  // weapon mastery
+  const wm = [];
+  if(cls==='Fighter'){ const w = c.choices.wm; if(w) wm.push(w); }
+  acc.wm.forEach(w=>wm.push(w));
+  const wmBonus = 1 + Math.floor(lvl/2);
+  const title = lvl>0 && TITLES[cls] ? TITLES[cls][c.alignment][Math.min(4,Math.floor((lvl-1)/2))] : '';
+  // features
+  const feats = [];
+  const ai = ANC_INFO[c.ancestry]; if(ai) feats.push(ai.feat.replace('Farsight: +1 to ranged attack rolls or +1 to spellcasting checks.', 'Farsight: +1 to '+(c.choices.farsight==='Spellcasting'?'spellcasting checks':'ranged attack rolls')+'.'));
+  if(cls==='Fighter'){ feats.push('Hauler: add your positive CON modifier to your gear slots.'); feats.push(`Grit: advantage on ${c.choices.grit||'STR'} checks to overcome an opposing force.`); }
+  if(cls==='Priest'){ feats.push('Turn Undead: you know the turn undead spell (doesn’t count toward spells known).'); feats.push('Languages: Celestial, Diabolic, or Primordial.'); }
+  if(cls==='Thief'){ feats.push(`Backstab: on a hit against an unaware creature, +${1+Math.floor(lvl/2)+acc.bs} extra weapon dice of damage.`); feats.push('Thievery: advantage on climbing, sneaking and hiding, disguises, finding/disabling traps, and delicate tasks.'); }
+  if(cls==='Wizard'){ feats.push('Languages: two extra common and two rare.'); feats.push('Learn spells from scrolls: DC 15 INT check, one day of study.'); }
+  return {c, cls, lvl, stats, bonus, mods, hp, ac, mith, melee:mods.STR+acc.melee, ranged:mods.DEX+acc.ranged, mdmg:acc.mdmg, cast:castStat?mods[castStat]+acc.cast:null, castStat,
+    bs:acc.bs, wm, wmBonus, adv:acc.adv, init:acc.init, notes:acc.notes, gear, used, cap, spells, title, feats, talentLines:lines, allow:spellAllow({...c,class:cls}), ancLang:ai?ai.lang:''};
+}
+
+function charCard(c0, preview){
+  const d = derive(c0), c = d.c, canEdit = c0.owner===db.session || isGM();
+  const bullets = a => a.length ? `<ul class="tight">${a.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
+  const talents = d.talentLines.filter(Boolean).map(esc);
+  const wmL = d.wm.map(w=>`Weapon Mastery — ${esc(w)}: ${sgn(d.wmBonus)} attack and damage`);
+  const spellList = d.spells.map(s=>esc(s)+(d.adv.includes(s)?' <span class="muted">(adv.)</span>':''));
+  return `<div class="card char">
+    <h3>${esc(c.name||'Unnamed')}</h3>
+    ${c0.owner!==db.session?`<div class="small">Crawler: ${esc(ownerName(c0.owner))}</div>`:''}
+    <div class="muted">Level ${d.lvl} ${esc(c.ancestry)}${d.cls!=='None'?' '+esc(d.cls):''} · ${esc(c.alignment)}${d.title?` · ${esc(d.title)}`:''}</div>
+    <div class="small">HP ${d.hp} · AC ${d.ac} · XP ${c.xp}/${d.lvl*10||10}${c.background?` · ${esc(c.background)}`:''}</div>
+    <div class="small">Melee ${sgn(d.melee)}${d.mdmg?` (dmg ${sgn(d.mdmg)})`:''} · Ranged ${sgn(d.ranged)}${d.cast!==null?` · Spell check ${sgn(d.cast)} ${d.castStat}`:''}${d.init?' · Adv. on initiative':''}</div>
+    <div class="stats">${STATS.map(k=>`<div>${k}<b>${d.stats[k]}</b><span class="muted">${fmtMod(d.mods[k])}${d.bonus[k]?` ▲${d.bonus[k]}`:''}</span></div>`).join('')}</div>
+    ${talents.length?`<div class="small"><b>Talents</b>${bullets(talents)}</div>`:''}
+    <div class="small"><b>Features</b>${bullets([...d.feats.map(esc),...wmL,...d.notes.map(esc)])}</div>
+    ${spellList.length?`<div class="small"><b>Spells:</b> ${spellList.join(', ')}</div>`:''}
+    <div class="small" style="margin-top:.4rem"><b>Gear</b> (${d.used}/${d.cap} slots)${d.used>d.cap?' <span style="color:var(--red,#d66)">over!</span>':''}<div class="gearbar"><i class="${d.used>d.cap?'over':''}" style="width:${Math.min(100,d.used/d.cap*100)}%"></i></div>
+      <ul class="tight">${d.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
+    ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
+    ${canEdit && !preview?`<div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c0.id}">Edit</button>
+    <button class="btn danger sm" data-a="delChar" data-c="${c0.id}">Delete</button></div>`:''}</div>`;
+}
+
+function choiceUI(c, d, row, e, p){
+  if(!row || !row.ch) return '';
+  const k = row.ch.k, opt = (arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  const sel = (name, arr, v) => `<select name="${name}">${opt(arr,v)}</select>`;
+  if(k==='opt') return sel(p+'_c1', row.ch.o, e.c1);
+  if(k==='weapon') return sel(p+'_c1', Object.keys(WEAPONS), e.c1);
+  if(k==='spell'){ const sp = d.spells; return sp.length ? sel(p+'_c1', sp, e.c1||sp[0]) : '<span class="small muted">Learn a spell first.</span>'; }
+  if(k==='newspell'){ const maxT = d.allow.length, list = []; for(let t=1;t<=maxT;t++) (SPELLS.Wizard[t]||[]).forEach(s=>{ if(!d.spells.includes(s) || s===e.c1) list.push(s); });
+    return `<select name="${p}_c1"><option value="">— choose a spell —</option>${list.map(s=>`<option ${s===e.c1?'selected':''}>${esc(s)}</option>`).join('')}</select>`; }
+  if(k==='text') return `<input name="${p}_c1" placeholder="${esc(row.ch.ph||'')}" value="${esc(e.c1||'')}">`;
+  return '';
+}
+
+function talentUI(c, d){
+  const n = talentSlots(d.cls==='None'?{...c,class:'None'}:c);
+  if(c.level<1) return '<p class="small muted">Talents unlock at level 1 (once you have a class).</p>';
+  if(!n) return '';
+  const rows = TALENTS[c.class] || [];
+  let out = '';
+  for(let i=0;i<n;i++){
+    const e = c.talents[i], p = 't'+i;
+    const lvlLabel = i < TALENT_LEVELS.filter(l=>l<=c.level).length ? `Level ${TALENT_LEVELS[i]} talent` : 'Human bonus talent';
+    const usedUnique = id => c.talents.slice(0,n).some((x,j)=>j!==i && x && (x.row===id || (x.row==='free' && x.mode==='talent' && x.sub===id)));
+    const mk = (r, cur) => `<option value="${r.id}" ${cur===r.id?'selected':''} ${r.unique&&usedUnique(r.id)?'disabled':''}>${r.roll}: ${esc(r.text)}</option>`;
+    const row = rows.find(r=>r.id===e.row);
+    let extra = '';
+    if(row && row.id==='free'){
+      extra = `<select name="${p}_mode"><option value="talent" ${e.mode==='talent'?'selected':''}>Choose any talent</option><option value="stats" ${e.mode==='stats'?'selected':''}>+2 stat points</option></select>`;
+      if(e.mode==='stats'){ const so = x=>STATS.map(s=>`<option ${s===x?'selected':''}>${s}</option>`).join('');
+        extra += `<div class="row"><div><span class="small muted">+1 to</span><select name="${p}_s1">${so(e.s1)}</select></div><div><span class="small muted">+1 to</span><select name="${p}_s2">${so(e.s2)}</select></div></div>`; }
+      else { const subs = rows.filter(r=>r.id!=='free'); extra += `<select name="${p}_sub"><option value="">— choose a talent —</option>${subs.map(r=>mk(r,e.sub)).join('')}</select>`;
+        const sr = subs.find(r=>r.id===e.sub); if(sr) extra += choiceUI(c,d,sr,e,p); }
+    } else if(row) extra = choiceUI(c,d,row,e,p);
+    out += `<div class="tal"><label>${lvlLabel}</label><select name="${p}_row"><option value="">— choose a talent —</option>${rows.map(r=>mk(r,e.row)).join('')}</select>${extra}</div>`;
+  }
+  return out;
+}
+
+function spellUI(c, d){
+  if(!SPELLS_KNOWN[c.class] || c.level<1) return '';
+  const allow = d.allow, cls = c.class;
+  let out = `<div class="sect"><h3>Spells known</h3></div>`;
+  if(cls==='Priest') out += '<p class="small muted">Turn Undead is always known and doesn’t count toward your spells.</p>';
+  allow.forEach((cnt,i)=>{
+    const t = i+1, list = SPELLS[cls][t].filter(s=>s!=='Turn Undead'), picked = c.spells.filter(s=>list.includes(s)).length;
+    out += `<div class="small"><b>Tier ${t}</b> — ${picked}/${cnt} chosen${picked>cnt?' <span style="color:#d66">(too many)</span>':''}</div><div class="spgrid">${list.map(s=>{
+      const on = c.spells.includes(s);
+      return `<label class="chk"><input type="checkbox" name="sp" value="${esc(s)}" ${on?'checked':''} ${!on&&picked>=cnt?'disabled':''}> ${esc(s)}</label>`; }).join('')}</div>`;
+  });
+  return out;
+}
+
 function editView(){
-  const c = ui.editing;
-  const opt = (arr, v) => arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
-  return `<div class="card" style="max-width:720px">${artTitle(db.chars.some(x=>x.id===c.id)?'Edit character':'New character')}
+  const c = ensureChar(ui.editing, true); normTalents(c);
+  const d = derive(c);
+  const opt = (arr, v) => arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+  const isNew = !db.chars.some(x=>x.id===c.id);
+  const hd = HD[c.class];
+  const hpBlock = c.level<1 ? `<p class="small">Level 0 hit points: ${Math.max(1,d.mods.CON)}${c.ancestry==='Dwarf'?' + 2 (Stout)':''} = <b>${d.hp}</b></p>`
+    : `<div class="small muted">Roll 1d${hd} per level${c.ancestry==='Dwarf'?' (dwarves roll with advantage)':''}; your CON modifier (${fmtMod(d.mods.CON)}) is added to each, minimum 1.</div>
+       <div class="row">${Array.from({length:c.level},(_,i)=>`<div><span class="small muted">L${i+1} roll</span><div style="display:flex;gap:.2rem"><input name="hp_${i}" type="number" min="1" max="${hd}" value="${c.hpRolls[i]||1}"><button type="button" class="btn ghost sm" data-a="rollHp" data-i="${i}" style="flex:0;padding:0 .4rem">d${hd}</button></div></div>`).join('')}</div>
+       <p class="small">Max HP: <b>${d.hp}</b></p>`;
+  const classExtras = (c.class==='Fighter' && c.level>=1 ? `<div class="row"><div><label>Weapon Mastery (starting weapon type)</label><select name="ch_wm">${opt(Object.keys(WEAPONS), c.choices.wm || Object.keys(WEAPONS)[0])}</select></div>
+      <div><label>Grit</label><select name="ch_grit">${opt(['STR','DEX'], c.choices.grit||'STR')}</select></div></div>` : '')
+    + (c.class==='Priest' && c.level>=1 ? `<div><label>Deity (matches your alignment)</label><select name="ch_deity">${opt(DEITIES[c.alignment], DEITIES[c.alignment].includes(c.choices.deity)?c.choices.deity:DEITIES[c.alignment][0])}</select></div>` : '')
+    + (c.ancestry==='Elf' ? `<div><label>Elf Farsight bonus</label><select name="ch_far">${opt(['Ranged attacks','Spellcasting'], c.choices.farsight==='Spellcasting'?'Spellcasting':'Ranged attacks')}</select></div>` : '');
+  const armorOpts = armorOptions(c), canMith = ARMORS[c.armor].metal && c.class!=='Thief';
+  return `<div class="card" style="max-width:760px">${artTitle(isNew?'New character':'Edit character')}
   <form data-f="char">
     <label>Name</label><input name="name" required value="${esc(c.name)}">
     <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
       <div><label>Class</label><select name="class">${opt(CLASSES,c.class)}</select></div>
       <div><label>Alignment</label><select name="alignment">${opt(ALIGNMENTS,c.alignment)}</select></div></div>
-    <div class="row"><div><label>Level</label><input name="level" type="number" min="0" max="10" value="${c.level}"></div>
-      <div><label>XP</label><input name="xp" type="number" min="0" value="${c.xp}"></div>
-      <div><label>HP</label><input name="hp" type="number" min="0" value="${c.hp}"></div>
-      <div><label>AC</label><input name="ac" type="number" min="0" value="${c.ac}"></div></div>
-    <label>Ability scores</label>
-    <div class="row">${STATS.map(k=>`<div><span class="small muted">${k}</span><input name="s_${k}" type="number" min="1" max="20" value="${c.stats[k]}"></div>`).join('')}</div>
-    <label>Background</label><input name="background" value="${esc(c.background)}">
-    <label>Spells <span class="small">(one per line — casters only)</span></label><textarea name="spells">${esc(c.spells.join('\n'))}</textarea>
-    <label>Inventory <span class="small">(one per line; add " | 2" to set gear slots, default 1)</span></label>
-    <textarea name="gear" style="min-height:130px">${esc(c.gear.map(g=>g.slots==1?g.name:`${g.name} | ${g.slots}`).join('\n'))}</textarea>
+    <div class="row"><div><label>Level</label><select name="level">${Array.from({length:11},(_,i)=>`<option value="${i}" ${i===c.level?'selected':''}>${i}</option>`).join('')}</select></div>
+      <div><label>XP <span class="small">(level up at ${Math.max(10,c.level*10)})</span></label><input name="xp" type="number" min="0" value="${c.xp}"></div>
+      <div style="flex:0 0 auto;align-self:end"><button type="button" class="btn ghost sm" data-a="levelUp" ${c.level>=10?'disabled':''}>Level up ▲</button></div></div>
+    ${d.title?`<p class="small">Title: <b>${esc(d.title)}</b></p>`:''}
+    <label>Background</label><input name="background" list="bglist" value="${esc(c.background)}"><datalist id="bglist">${BACKGROUNDS.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+    ${c.class!=='None'&&c.level>=1?`<p class="small muted">Weapons: ${esc(CLASS_INFO[c.class].weapons)}<br>Armor: ${esc(CLASS_INFO[c.class].armor)}</p>`:'<p class="small muted">0-level characters can use all gear until they reach 1st level.</p>'}
+    ${classExtras}
+    <div class="sect"><h3>Ability scores</h3> <button type="button" class="btn ghost sm" data-a="rollStats">Roll 3d6 ×6</button></div>
+    <div class="small muted">Enter your rolled scores. Talent bonuses are added automatically.</div>
+    <div class="row">${STATS.map(k=>`<div><span class="small muted">${k}${d.bonus[k]?` ▲${d.bonus[k]} → ${d.stats[k]}`:''}</span><input name="s_${k}" type="number" min="1" max="20" value="${c.base[k]}"></div>`).join('')}</div>
+    <div class="sect"><h3>Hit points</h3></div>${hpBlock}
+    <div class="sect"><h3>Talents</h3></div>${talentUI(c,d)}
+    ${spellUI(c,d)}
+    <div class="sect"><h3>Equipment</h3></div>
+    <div class="row"><div><label>Armor worn</label><select name="armor">${opt(armorOpts, c.armor)}</select></div>
+      ${shieldAllowed(c)?`<div style="flex:0 0 auto;align-self:end"><label class="chk"><input type="checkbox" name="shield" ${c.shield?'checked':''}> Shield (+2 AC)</label></div>`:''}
+      ${canMith?`<div style="flex:0 0 auto;align-self:end"><label class="chk"><input type="checkbox" name="mithral" ${c.mithral?'checked':''}> Mithral (-1 slot)</label></div>`:''}</div>
+    <label>Inventory <span class="small">(one per line; add " | 2" for gear slots, default 1)</span></label>
+    <textarea name="gear" style="min-height:110px">${esc(c.gear.map(g=>g.slots==1?g.name:`${g.name} | ${g.slots}`).join('\n'))}</textarea>
+    <div class="row" style="align-items:end"><div><label>Add an item</label><select name="gearpick"><optgroup label="Weapons">${Object.entries(WEAPONS).map(([n,w])=>`<option value="${esc(n)}|${w.s}">${esc(n)} (${w.d}${w.s>1?', '+w.s+' slots':''})</option>`).join('')}</optgroup><optgroup label="Gear">${Object.entries(BASIC_GEAR).map(([n,s])=>`<option value="${esc(n)}|${s}">${esc(n)}</option>`).join('')}</optgroup></select></div>
+      <div style="flex:0 0 auto"><button type="button" class="btn ghost sm" data-a="addGear">Add</button> <button type="button" class="btn ghost sm" data-a="addKit">Crawling kit</button></div></div>
     <label>Notes</label><textarea name="notes">${esc(c.notes)}</textarea>
+    <div class="sect"><h3>Character sheet</h3></div>
+    <div id="cpreview">${charCard(c,true)}</div>
     <p><button class="btn" type="submit">Save character</button> <button type="button" class="btn ghost" data-a="nav" data-v="chars">Cancel</button></p>
   </form></div>`;
 }
+
+/* ---- builder form <-> ui.editing ---- */
+function syncEdit(f){
+  const c = ensureChar(ui.editing, true), el = n => f.elements[n], val = (n, prev) => el(n) ? el(n).value : prev;
+  const prevClass = c.class, prevLevel = c.level;
+  c.name = val('name', c.name); c.ancestry = val('ancestry', c.ancestry); c.class = val('class', c.class); c.alignment = val('alignment', c.alignment);
+  c.background = val('background', c.background); c.notes = val('notes', c.notes);
+  c.level = Math.max(0, Math.min(10, +val('level', c.level)||0)); c.xp = Math.max(0, +val('xp', c.xp)||0);
+  STATS.forEach(k => { if(el('s_'+k)) c.base[k] = Math.max(1, Math.min(20, +el('s_'+k).value || 10)); });
+  // class / level changes
+  if(c.class!==prevClass){ c.talents = []; c.spells = []; c.choices.wm = ''; c.hpRolls = []; if(c.class==='None') c.level = 0; }
+  if(c.class==='None') c.level = 0;
+  if(c.level>=1 && HD[c.class]) while(c.hpRolls.length<c.level) c.hpRolls.push(rollHd(c));
+  for(let i=0;i<c.level;i++) if(el('hp_'+i)) c.hpRolls[i] = Math.max(1, Math.min(HD[c.class]||20, +el('hp_'+i).value || 1));
+  if(el('ch_wm')) c.choices.wm = el('ch_wm').value;
+  if(el('ch_grit')) c.choices.grit = el('ch_grit').value;
+  if(el('ch_deity')) c.choices.deity = el('ch_deity').value;
+  if(el('ch_far')) c.choices.farsight = el('ch_far').value==='Spellcasting' ? 'Spellcasting' : 'Ranged';
+  // talents
+  const n = talentSlots(c);
+  for(let i=0;i<n;i++){
+    const p = 't'+i, e = c.talents[i] = c.talents[i] || {row:''}, oldRow = e.row, oldSub = e.sub;
+    if(el(p+'_row')) e.row = el(p+'_row').value;
+    if(el(p+'_mode')) e.mode = el(p+'_mode').value;
+    if(el(p+'_sub')) e.sub = el(p+'_sub').value;
+    if(el(p+'_s1')) e.s1 = el(p+'_s1').value; if(el(p+'_s2')) e.s2 = el(p+'_s2').value;
+    if(e.row!==oldRow || e.sub!==oldSub) e.c1 = ''; else if(el(p+'_c1')) e.c1 = el(p+'_c1').value;
+  }
+  // spells (only when the spell grid is on the form)
+  if(f.querySelector('input[name=sp]')) c.spells = [...f.querySelectorAll('input[name=sp]:checked')].map(x=>x.value);
+  if(el('armor')){ c.armor = el('armor').value; c.shield = !!(el('shield') && el('shield').checked); c.mithral = !!(el('mithral') && el('mithral').checked); }
+  if(!armorOptions(c).includes(c.armor)) c.armor = 'None';
+  if(!shieldAllowed(c)) c.shield = false;
+  if(el('gear')) c.gear = el('gear').value.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const [nm,s]=l.split('|'); return {name:nm.trim(), slots:s!==undefined&&s.trim()!==''&&!isNaN(+s)?+s:1};});
+  normTalents(c);
+}
+function updatePreview(){ const p = document.getElementById('cpreview'); if(!p || !ui.editing) return; normTalents(ui.editing); p.innerHTML = charCard(ui.editing,true); frame(p); }
 
 /* ============ EVENTS ============ */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
-  if(a==='nav'){ ui.view = t.dataset.v; }
+  if(['levelUp','rollHp','rollStats','addGear','addKit'].includes(a)){ const f = document.querySelector('form[data-f=char]'); if(f && ui.editing){ syncEdit(f); const c = ui.editing;
+      if(a==='levelUp'){ if(c.class==='None'){ ui.msg = 'Pick a class first: level 1 needs a class.'; } else { c.level = Math.min(10, c.level+1); c.xp = 0; while(c.hpRolls.length<c.level) c.hpRolls.push(rollHd(c)); normTalents(c); ui.msg = 'Level '+c.level+'! Choose your new talent and spells below.'; } }
+      else if(a==='rollHp'){ c.hpRolls[+t.dataset.i] = rollHd(c); }
+      else if(a==='rollStats'){ STATS.forEach(k=>c.base[k] = d6like(6)+d6like(6)+d6like(6)); }
+      else if(a==='addGear'){ const v = String(f.elements.gearpick.value).split('|'); c.gear.push({name:v[0], slots:+v[1]||0}); }
+      else if(a==='addKit'){ CRAWLING_KIT.forEach(([n,s])=>c.gear.push({name:n,slots:s})); } }
+    const y = scrollY; render(); scrollTo(0,y); return; }
+  if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; }
   else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.loginErr=''; ui.view='calendar'; rpc('wm_logout',{p_token:tk}).catch(()=>{}); }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
@@ -650,13 +963,17 @@ document.addEventListener('click', e => {
   else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
-  else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
-  else if(a==='editChar'){ ui.editing = JSON.parse(JSON.stringify(charById(t.dataset.c))); ui.view='edit'; }
-  else if(a==='delChar'){ if(!confirm('Delete this character and remove them from any crawls?')) return;
+  else if(a==='newChar'){ ui.editing = ensureChar({id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, background:'', notes:''}, true); ui.view='edit'; }
+  else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.editing = ensureChar(ch); ui.view='edit'; }
+  else if(a==='delChar'){ const dc = charById(t.dataset.c); if(!dc || (dc.owner!==db.session && !isGM())) return; if(!confirm('Delete this character and remove them from any crawls?')) return;
     const id = t.dataset.c; db.tomb.chars.push(id); db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
   save(); render();
 });
+document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('form[data-f=char]'); if(f && ui.editing) syncEdit(f); });
 document.addEventListener('change', e => {
+  const cf = e.target.closest && e.target.closest('form[data-f=char]');
+  if(cf && ui.editing){ if(e.target.name==='gearpick') return; syncEdit(cf); const tg = e.target, soft = (tg.tagName==='INPUT'&&tg.type!=='checkbox') || tg.tagName==='TEXTAREA';
+    if(soft) updatePreview(); else { const y = scrollY; render(); scrollTo(0,y); } return; }
   if(e.target.dataset.a==='qpart'){ ui.qpart = e.target.value; render(); return; }
 });
 document.addEventListener('submit', e => {
@@ -677,14 +994,14 @@ document.addEventListener('submit', e => {
   else if(kind==='addMember'){ if(!isGM()) return; const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
   else if(kind==='char'){
-    const c = ui.editing, num = (x,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+x)&&x!==''?+x:d));
-    Object.assign(c, {name:v.name.trim(), ancestry:v.ancestry, class:v.class, alignment:v.alignment,
-      level:num(v.level,0,0,10), xp:num(v.xp,0,0,99999), hp:num(v.hp,1,0,999), ac:num(v.ac,10,0,40), background:v.background.trim(), notes:v.notes.trim(),
-      spells:v.spells.split('\n').map(s=>s.trim()).filter(Boolean),
-      gear:v.gear.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const [n,s]=l.split('|'); return {name:n.trim(), slots:s!==undefined&&s.trim()!==''&&!isNaN(+s)?+s:1};})});
-    STATS.forEach(k => c.stats[k] = num(v['s_'+k],10,1,20));
+    syncEdit(f); const c = ensureChar(ui.editing, true);
+    if(c.level>=1 && c.class==='None'){ ui.msg = 'Pick a class for a level 1+ character.'; render(); return; }
+    const al = derive(c).allow; // trim spell picks to what the level allows
+    if(c.class==='Priest'||c.class==='Wizard'){ const keep = []; al.forEach((cnt,i)=>{ const L = SPELLS[c.class][i+1]; keep.push(...c.spells.filter(s=>L.includes(s)).slice(0,cnt)); }); c.spells = keep; }
+    c.name = c.name.trim() || 'Unnamed'; c.talents = c.talents.slice(0, talentSlots(c));
+    const d = derive(c); c.stats = d.stats; c.hp = d.hp; c.ac = d.ac; c.at = Date.now();
     const i = db.chars.findIndex(x=>x.id===c.id); if(i>=0) db.chars[i]=c; else db.chars.push(c);
-    ui.view='chars'; ui.msg='Character saved.';
+    ui.editing = null; ui.view='chars'; ui.msg='Character saved.';
   }
   save(); render();
 });
