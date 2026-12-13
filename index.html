@@ -157,7 +157,7 @@ const CFG = {
   password: 'SHADOWDARK',          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
 const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
-const CLASSES    = ['Fighter','Priest','Thief','Wizard'];
+const CLASSES    = ['None','Fighter','Priest','Thief','Wizard'];   // 'None' = level 0 (no class yet)
 const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
 const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
 
@@ -455,13 +455,13 @@ function dayPanel(s){
       ${e.notes?`<p class="small">${esc(e.notes)}</p>`:''}
       <div><b class="small">Party (${e.signups.length}/${e.max}):</b><br>${
         e.signups.length ? e.signups.map(x=>{const c=charById(x.charId)||{name:'(deleted)',ancestry:'',class:'',level:'?'};
-          return `<span class="pill">${esc(c.name)} · ${esc(c.ancestry)} ${esc(c.class)} ${c.level} <span class="muted">(${esc(userName(x.owner))})</span></span>`}).join('') : '<span class="muted small">No one yet.</span>'}</div>
+          return `<span class="pill">${esc(c.name)} · ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} ${c.level} <span class="muted">(${esc(userName(x.owner))})</span></span>`}).join('') : '<span class="muted small">No one yet.</span>'}</div>
       <div style="margin-top:.6rem">${
         past ? '' :
         signed ? `<button class="btn ghost sm" data-a="withdraw" data-e="${e.id}">Withdraw ${esc((charById(signed.charId)||{}).name||'')}</button>` :
         full ? '<span class="muted small">This crawl is full.</span>' :
         !free.length ? '<span class="muted small">Create a character first to sign up.</span>' :
-        `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.class)} ${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
+        `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
       }
       ${(gm||e.creator===db.session)&&!past?`<button class="btn danger sm" style="margin-top:.5rem" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button>`:''}</div>
     </div>`;
@@ -474,7 +474,7 @@ function dayPanel(s){
         <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="5" required></div></div>
         <label>Target / location</label><input name="location" placeholder="Where are you heading?">
         <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring..."></textarea>
-        <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.class)} ${c.level})</option>`).join('')}</select>
+        <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
         <p><button class="btn" type="submit">Create crawl</button></p></form></details>`;
   } else if(!openParts.length && !past && !gm) {
     h += '<p class="muted small">Crawls can only be proposed on parts of the day the GM has opened.</p>';
@@ -491,7 +491,7 @@ function charCard(c){
   const used = gearUsed(c), cap = gearCap(c);
   return `<div class="card char">
     <h3>${esc(c.name)}</h3>
-    <div class="muted">Level ${c.level} ${esc(c.ancestry)} ${esc(c.class)} · ${esc(c.alignment)}</div>
+    <div class="muted">Level ${c.level} ${esc(c.ancestry)}${c.class&&c.class!=='None'?' '+esc(c.class):''} · ${esc(c.alignment)}</div>
     <div class="small">HP ${c.hp} · AC ${c.ac} · XP ${c.xp}${c.background?` · ${esc(c.background)}`:''}</div>
     <div class="stats">${STATS.map(k=>`<div>${k}<b>${c.stats[k]}</b><span class="muted">${fmtMod(mod(c.stats[k]))}</span></div>`).join('')}</div>
     ${c.spells.length?`<div class="small"><b>Spells:</b> ${c.spells.map(esc).join(', ')}</div>`:''}
@@ -510,7 +510,7 @@ function editView(){
     <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
       <div><label>Class</label><select name="class">${opt(CLASSES,c.class)}</select></div>
       <div><label>Alignment</label><select name="alignment">${opt(ALIGNMENTS,c.alignment)}</select></div></div>
-    <div class="row"><div><label>Level</label><input name="level" type="number" min="1" max="10" value="${c.level}"></div>
+    <div class="row"><div><label>Level</label><input name="level" type="number" min="0" max="10" value="${c.level}"></div>
       <div><label>XP</label><input name="xp" type="number" min="0" value="${c.xp}"></div>
       <div><label>HP</label><input name="hp" type="number" min="0" value="${c.hp}"></div>
       <div><label>AC</label><input name="ac" type="number" min="0" value="${c.ac}"></div></div>
@@ -581,7 +581,7 @@ document.addEventListener('submit', e => {
   else if(kind==='char'){
     const c = ui.editing, num = (x,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+x)&&x!==''?+x:d));
     Object.assign(c, {name:v.name.trim(), ancestry:v.ancestry, class:v.class, alignment:v.alignment,
-      level:num(v.level,1,1,10), xp:num(v.xp,0,0,99999), hp:num(v.hp,1,0,999), ac:num(v.ac,10,0,40), background:v.background.trim(), notes:v.notes.trim(),
+      level:num(v.level,1,0,10), xp:num(v.xp,0,0,99999), hp:num(v.hp,1,0,999), ac:num(v.ac,10,0,40), background:v.background.trim(), notes:v.notes.trim(),
       spells:v.spells.split('\n').map(s=>s.trim()).filter(Boolean),
       gear:v.gear.split('\n').map(s=>s.trim()).filter(Boolean).map(l=>{const [n,s]=l.split('|'); return {name:n.trim(), slots:s!==undefined&&s.trim()!==''&&!isNaN(+s)?+s:1};})});
     STATS.forEach(k => c.stats[k] = num(v['s_'+k],10,1,20));
