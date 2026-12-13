@@ -420,7 +420,37 @@ function profileCard(){
       <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
 }
 function settingsView(){
-  return profileCard() + '<div style="margin-top:1rem">' + availView() + '</div><div style="margin-top:1rem">' + membersView() + '</div>';
+  return profileCard() + requestsBlock() + '<div style="margin-top:1rem">' + availView() + '</div><div style="margin-top:1rem">' + membersView() + '</div>';
+}
+async function loadReqs(){
+  if(!isRealGM()) return;
+  try{ const r = await rpc('wm_requests_list', { p_token: net.token }); ui.reqs = (r && r.ok) ? r.items : []; ui.reqsErr = !(r && r.ok); }catch(e){ ui.reqs = []; ui.reqsErr = true; }
+  render();
+}
+function requestsBlock(){
+  if(!isRealGM()) return '';
+  if(ui.reqs === undefined){ ui.reqs = null; loadReqs(); }
+  if(ui.reqs === null) return '';
+  const rows = ui.reqs.map(q => {
+    const cs = (q.chars||[]).map(c => `<div class="small">${esc(c.name)} the ${esc(c.ancestry)} · ${esc(c.background||'')} · HP ${esc(c.hp)} · ${STATS.map(k=>esc((c.base||{})[k])).join('/')}</div>`).join('');
+    return `<div class="mrow rq-row"><div class="mi"><div class="me">${esc(q.name)} &lt;${esc(q.email)}&gt;</div>
+      <div class="small muted">${esc(String(q.created_at||'').slice(0,10))} · ${q.gauntlet ? 'new player: 4 level 0 crawlers rolled' : 'has played before'}</div>${cs}</div>
+      <span style="display:flex;gap:.4rem"><button class="btn sm" data-a="reqOk" data-r="${esc(q.id)}">Approve</button><button class="btn danger sm" data-a="reqNo" data-r="${esc(q.id)}">Decline</button></span></div>`; }).join('');
+  return `<div style="margin-top:1rem"><div class="card" style="max-width:720px">${artTitle('Access requests' + (ui.reqs.length ? ' (' + ui.reqs.length + ')' : ''))}
+    ${ui.reqsErr ? '<p class="small muted">The request list is not set up on the server yet.</p>' : ui.reqs.length ? '<p class="small">Approving adds the email to the allowed list' + ' and gives new players their four crawlers. You still tell them yourself.</p>' + rows : '<p class="small muted">No pending requests.</p>'}</div></div>`;
+}
+async function resolveReq(id, ok){
+  if(ui.reqBusy) return; ui.reqBusy = true;
+  const idle = async () => { for(let i=0;i<50&&net.busy;i++) await new Promise(r=>setTimeout(r,100)); };
+  try{
+    clearTimeout(saveTimer); await idle(); try{ await push(); }catch(e){} await idle();
+    const r = await rpc('wm_request_resolve', { p_token: net.token, p_id: id, p_approve: ok });
+    if(r && r.ok){
+      if(ok){ const l = await rpc('wm_load', { p_token: net.token }); if(l.ok) adopt(l.data, l.version, l.email); }
+      ui.reqs = (ui.reqs||[]).filter(q => q.id !== id); ui.msg = ok ? 'Approved. They can log in now.' : 'Request declined.';
+    } else ui.msg = 'Could not update that request.';
+  }catch(e){ ui.msg = 'Could not reach the server.'; }
+  ui.reqBusy = false; render();
 }
 function crawlsView(){
   const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv), months = [...new Set(evs.map(e=>e.date.slice(0,7)))];
@@ -1024,6 +1054,7 @@ document.addEventListener('click', e => {
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
   else if(a==='actAs'){ if(!isGM()) return; const em = t.dataset.e; if(!db.users.some(u=>u.email===em&&u.test)) return; ui.actAs = em; ssSet('sd-actas',em); db.session = em; ui.editing = null; ui.sel = null; go('calendar.html'); return; }
   else if(a==='calEdit'){ ui.calEdit = !ui.calEdit; }
+  else if(a==='reqOk'||a==='reqNo'){ resolveReq(t.dataset.r, a==='reqOk'); return; }
   else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; ui.editing = null; ui.sel = null; go('users.html'); return; }
   else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
   else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }

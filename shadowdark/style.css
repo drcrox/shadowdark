@@ -244,3 +244,19 @@
   /* nav entries are real links now */
   .menu nav a{display:inline-flex;align-items:center;text-decoration:none}
   @media(max-width:850px){.menu nav a{display:flex}}
+
+.rq-ban{margin:1rem auto .5rem}
+.rq-ban pre.bn-d{font-size:min(8.5px,calc((100vw - 24px) / 64));margin:0 auto}
+.rq-ban pre.bn-m{font-size:min(8.5px,calc((100vw - 24px) / 38));margin:0 auto}
+.rq-opts{display:flex;flex-direction:column;gap:.35rem;margin:.3rem 0 .8rem}
+.rq-o{display:flex;align-items:center;gap:.5rem;margin:0;font-size:inherit;text-transform:none;letter-spacing:0;color:#8fd08f;cursor:pointer}
+.rq-o input{width:auto;margin:0;flex:0 0 auto}
+.rq-g{border:1px dashed #1f4a27;padding:.6rem .7rem;margin:.2rem 0 1rem}
+.rq-char{border-top:1px dotted #1f4a27;padding:.5rem 0}
+.rq-char:first-of-type{border-top:0}
+.rq-cn{color:#c9a6ff}
+.rq-st{display:grid;grid-template-columns:repeat(3,1fr);gap:.1rem .5rem;margin:.3rem 0;color:#8fd08f}
+.rq-st span{white-space:nowrap}
+@media(max-width:480px){.rq-st{font-size:.8em;gap:.1rem .3rem}}
+.rq-o input,.rq-opts input{accent-color:#68b06e}
+.rq-row .mi .small{margin-top:.1rem}
