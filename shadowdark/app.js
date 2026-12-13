@@ -463,13 +463,13 @@ function schedForm(){
         <div class="small muted">${esc(e.location||'Location TBD')} · ${mine?'you are in':full?'full':'open'}${e.signups.length?' · '+e.signups.map(x=>{const c=charById(x.charId);return esc(c?c.name:'(deleted)')}).join(', '):''}</div></div>`}).join('')}`}).join('') : '<p class="muted">No crawls scheduled yet. Pick a day on the calendar to propose one.</p>';
   const openDates = Object.keys(db.avail).filter(d=>d>=todayStr() && PARTS.some(p=>has(db.avail,d,p.k))).sort(), dr = ui.schedDraft || {};
   const sd = openDates.includes(ui.schedDate) ? ui.schedDate : openDates[0], sparts = sd ? PARTS.filter(p=>has(db.avail,sd,p.k)) : [], mine = myChars();
-  const form = !ui.sched ? '' : !openDates.length ? '<p class="small muted">The GM hasn\'t opened any days yet. Crawls can only be scheduled on days the GM has marked open.</p>' :
+  const form = !ui.sched ? '' : (!openDates.length && !isGM()) ? '<p class="small muted">The GM hasn\'t opened any days yet. Crawls can only be scheduled on days the GM has marked open.</p>' :
     `<form data-f="newEvent" style="margin:.6rem 0;border:1px dashed #1f4a27;padding:.6rem">
-      <label>Date</label><select name="date" data-a="schedDate">${openDates.map(d=>`<option value="${d}"${d===sd?' selected':''}>${esc(longDate(d))}</option>`).join('')}</select>
+      <label>Date</label>${isGM()?`<input type="date" name="date" required min="${todayStr()}" value="${esc(sd||todayStr())}">`:`<select name="date" data-a="schedDate">${openDates.map(d=>`<option value="${d}"${d===sd?' selected':''}>${esc(longDate(d))}</option>`).join('')}</select>`}
       <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt" value="${esc(dr.title||'')}">
-      <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(sparts)}</select></div>
+      <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(isGM()?PARTS:sparts)}</select></div>
       <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="${esc(dr.max||5)}" required></div></div>
-      <p class="small muted">Only days and times the GM has opened are listed. Others see this in their own time zone.</p>
+      <p class="small muted">${isGM()?'As GM you can schedule any day and time, open or not. ':'Only days and times the GM has opened are listed. '}Others see this in their own time zone.</p>
       <label>Target / location</label><input name="location" placeholder="Where are you heading?" value="${esc(dr.location||'')}">
       <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring...">${esc(dr.notes||'')}</textarea>
       <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}"${dr.char===c.id?' selected':''}>${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
@@ -631,11 +631,11 @@ function dayPanel(s){
       ${(gm||e.creator===db.session)&&!past?`<button class="btn danger sm" style="margin-top:.5rem" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button>`:''}</div>
     </div>`;
   }).join('');
-  if(openParts.length && !past){
+  if((openParts.length || gm) && !past){
     h += `<details ${evs.length?'':'open'} style="margin-top:.75rem"><summary>Propose a crawl this day</summary>
       <form data-f="newEvent" data-d="${s}">
         <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt">
-        <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(openParts)}</select></div>
+        <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(gm?PARTS:openParts)}</select></div>
         <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="5" required></div></div>
         <p class="small muted">Other users see this converted to their own time zone.</p>
         <label>Target / location</label><input name="location" placeholder="Where are you heading?">
