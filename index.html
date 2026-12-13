@@ -123,6 +123,26 @@
   summary{cursor:pointer;color:var(--cyan)}
   .cursor:after{content:"\2588";animation:blink 1s steps(1) infinite;color:var(--green)}
   @keyframes blink{50%{opacity:0}}
+  html{-webkit-text-size-adjust:100%}
+  #daypanel{scroll-margin-top:14px}
+  button,a,select,[data-a]{touch-action:manipulation;-webkit-tap-highlight-color:rgba(95,160,95,.25)}
+  @media(max-width:600px){
+    body{padding:8px}
+    input,select,textarea{font-size:16px;min-height:44px}
+    textarea{min-height:90px}
+    button.btn,button.btn.sm{min-height:44px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+    .cal-head{flex-wrap:wrap;row-gap:.1rem}
+    .cal-head>span:first-child{flex:1 1 100% !important;font-size:1.25rem !important;letter-spacing:.12em !important}
+    .cal-head>span[style*="flex:1"]:not(:first-child){display:none}
+    .cal-head .btn{flex:1 1 0;padding:0 .2rem}
+    .menu{display:block;padding:.15rem 0}
+    .menu nav{display:grid;grid-template-columns:1fr 1fr;gap:0 .4rem;width:100%}
+    .menu nav button{min-height:44px;text-align:left;padding:0 .8rem;white-space:nowrap}
+    .menu .who{padding:.3rem .6rem .5rem;font-size:.85rem;overflow-wrap:anywhere}
+    .demo select{min-height:36px;max-width:100%}
+    .demo button.btn{min-height:36px}
+    a[data-a="day"]{display:inline-block;padding:.35rem 0}
+  }
 </style>
 
 
@@ -327,6 +347,7 @@ function render(){
     <div class="bar" style="margin-top:1.5rem"></div>`;
   ui.msg = '';
   frame(app);
+  if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
 }
 
 function authView(){
@@ -389,7 +410,7 @@ function calendarView(){
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
-      <div class="card">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
+      <div class="card" id="daypanel">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
       <div class="card" style="margin-top:1rem"><h3>Upcoming crawls</h3>
         ${upcoming.length ? upcoming.map(e=>`<div class="small" style="margin:.4rem 0"><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(partLabel(e.part))}<br><b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('') : '<p class="muted small">Nothing scheduled yet.</p>'}
       </div>
@@ -548,7 +569,7 @@ document.addEventListener('click', e => {
   else if(a==='reset'){ if(!confirm('Reset all demo data?')) return; localStorage.removeItem(KEY); db = seed(); ui.sel = null; ui.view='calendar'; }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
-  else if(a==='day'){ if(t.dataset.go) ui.view = t.dataset.go; ui.sel = t.dataset.d; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
+  else if(a==='day'){ if(t.dataset.go) ui.view = t.dataset.go; ui.sel = t.dataset.d; ui.scrollDay = !t.dataset.go; const d = parseYmd(ui.sel); ui.year = d.getFullYear(); ui.month = d.getMonth(); }
   else if(a==='togPart'){ const d = t.dataset.d, k = t.dataset.p; if(d < todayStr()) return; const m = myAvailMap(); setPart(m, d, k, !has(m,d,k)); save(); }
   else if(a==='togDay'){ const d = t.dataset.d; if(d < todayStr()) return; const m = myAvailMap(); const all = PARTS.every(p=>has(m,d,p.k)); PARTS.forEach(p=>setPart(m,d,p.k,!all)); save(); }
   else if(a==='dowSet'){ const w = +t.dataset.w, m = myAvailMap(), n = new Date(ui.year, ui.month+1, 0).getDate(), ds = [];
