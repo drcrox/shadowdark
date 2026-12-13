@@ -214,6 +214,11 @@
   .cal .day:not(:nth-last-child(-n+7)) .cn.bl,.cal .day:not(:nth-last-child(-n+7)) .cn.br{display:none}
 .cal .bd.open.match{background-color:#0e1d11}
 @media(max-width:850px){.cal .bd .px:not(:empty) ~ .pc{display:none}.cal .bd .px{text-overflow:clip}.cal .day .bds{aspect-ratio:4/5}.cal .bd{font-size:.58rem}.cal .bd .pc,.cal .bd .px{line-height:1}}
+
+.cal .bd.ev.l2{--bc:#c6f03c}.cal .bd.ev.l2 .px,.cal .bd.ev.l2 .sl{color:#c6f03c}
+.cal .bd.ev.l1{--bc:#ffa040}.cal .bd.ev.l1 .px,.cal .bd.ev.l1 .sl{color:#ffa040}
+.cal .bd.ev.full{--bc:transparent;background-color:#3b2475;box-shadow:inset 0 0 0 1px #b48cff,0 0 7px rgba(154,107,240,.55)}.cal .bd.ev.full .px,.cal .bd.ev.full .sl{color:#e6d9ff}
+.cal .bd.ev.full{--bc:#d7c2ff;box-shadow:0 0 7px rgba(154,107,240,.55)}
 </style>
 
 
@@ -279,14 +284,15 @@ function merge(R, L, me){
   const cm = new Map(R.chars.map(c=>[c.id,c])); L.chars.forEach(c => { const r = cm.get(c.id); if(!r || (c.at||0) > (r.at||0)) cm.set(c.id,c); });
   out.chars = [...cm.values()].filter(c => !out.tomb.chars.includes(c.id) && !out.tomb.users.includes(c.owner));
   const hm = {...((R.map&&R.map.hexes)||{})}; Object.entries((L.map&&L.map.hexes)||{}).forEach(([k,h]) => { const x = hm[k]; if(!x || (h.at||0) > (x.at||0)) hm[k] = h; }); const pr=(R.map&&R.map.party)||null, pl=(L.map&&L.map.party)||null; out.map = {hexes:hm, party:(pl&&(!pr||(pl.at||0)>(pr.at||0)))?pl:pr};
-  if(gm){ out.avail = L.avail; out.allowed = L.allowed; }
+  const testSet = new Set([...R.users, ...L.users].filter(u=>u.test).map(u=>u.email));
+  if(gm){ out.avail = L.avail; out.allowed = L.allowed; testSet.forEach(em => { if(L.pavail[em]) out.pavail[em] = L.pavail[em]; else delete out.pavail[em]; }); }
   if(L.pavail[me]) out.pavail[me] = L.pavail[me]; else delete out.pavail[me];
   const em = new Map(R.events.map(e=>[e.id,e]));
   L.events.forEach(e => {
     const r = em.get(e.id);
     if(!r){ if(e.creator===me || gm) em.set(e.id, e); return; }
     const base = (e.creator===me || gm) ? {...e} : {...r};
-    const sg = [...r.signups.filter(x=>x.owner!==me), ...e.signups.filter(x=>x.owner===me)], seen = new Set();
+    const mine = x => x.owner===me || (gm && testSet.has(x.owner)), sg = [...r.signups.filter(x=>!mine(x)), ...e.signups.filter(mine)], seen = new Set();
     base.signups = sg.filter(x => !seen.has(x.charId) && seen.add(x.charId));
     em.set(e.id, base);
   });
@@ -538,7 +544,7 @@ function monthGrid(mode){
       if(open && fp>=2) cls += ' match';
       if(me) cls += ' mine';
       if(!open && !me && fp) cls += ' demand';
-      if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':'');
+      if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':(e.max-e.signups.length===1?' l1':(e.max-e.signups.length===2?' l2':'')));
         txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); sl = e.signups.length+'/'+e.max; }
       else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
       const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
@@ -571,7 +577,7 @@ function calendarView(){
         <button class="btn ghost sm" data-a="month" data-n="1">Next ›</button></div>
       ${monthGrid('cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #4fae5c"></i>GM open</span><span><i class="sw bx" style="background:#0e1d11;border:2px solid #4fae5c"></i>highlighted: GM open and 2+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #9be09b"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #d8ffd8"></i>match: GM open and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #7a4fd0"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c6f03c"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #ffa040"></i>1 seat left</span><span><i class="sw bx" style="background:#3b2475;border:1px dashed #d7c2ff"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #2b6a36"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
       <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
     </div>
     <div>
@@ -658,6 +664,41 @@ function randTestChar(owner){
   c.talents = c.talents.slice(0, talentSlots(c));
   const d = derive(c); c.stats = d.stats; c.hp = d.hp; c.ac = d.ac; c.at = Date.now(); return c;
 }
+const TEST_TITLES = ['Delve into the Drowned Crypt','Clear the Goblin Warren','Escort the Salt Caravan','Scout the Ashen Ridge','Loot the Sunken Chapel','Hunt the Marsh Wyrm','Map the Hollow Road','Raid the Bandit Tower','Find the Lost Prospectors','Burn out the Rat Kings'];
+const TEST_PLACES = ['Drowned Crypt','Goblin Warren','Salt Road','Ashen Ridge','Sunken Chapel','Marsh','Hollow Road','Bandit Tower'];
+function randomTestAvail(density){
+  const t0 = new Date();
+  db.users.filter(u=>u.test).forEach(u => {
+    const m = {};
+    for(let i=0;i<28;i++){ const row = {}; PARTS.forEach(p => { if(Math.random()<density) row[p.k] = 1; }); if(Object.keys(row).length) m[ymd(addDays(t0,i))] = row; }
+    db.pavail[u.email] = m;
+  });
+}
+function randomTestEvents(n){
+  const tus = db.users.filter(u=>u.test);
+  if(!tus.length) return 'Create test users first.';
+  const slots = [], t0 = new Date();
+  for(let i=0;i<42;i++){ const s = ymd(addDays(t0,i)); PARTS.forEach(p => { if(has(db.avail,s,p.k) && !db.events.some(e=>e.date===s && e.part===p.k)) slots.push({s,p}); }); }
+  if(!slots.length) return 'No free GM-open slots. Open some days on your own availability first: crawls can only go on GM-open slots.';
+  const chars = db.chars.filter(c => tus.some(u=>u.email===c.owner));
+  let made = 0;
+  while(made<n && slots.length){
+    const {s,p} = slots.splice(Math.floor(Math.random()*slots.length),1)[0], hh = pick(PART_HOURS[p.k]), mm = pick([0,30]), dd = parseYmd(s);
+    const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (p.k==='n' && hh<6 ? 1 : 0), hh, mm);
+    const max = 3 + Math.floor(Math.random()*4), creator = pick(tus).email;
+    const ev = {id:uid(), date:s, part:p.k, ts:when.getTime(), tz:myTz(), title:'[TESTEE] '+pick(TEST_TITLES), location:pick(TEST_PLACES), max, notes:'Generated test crawl.', creator, signups:[], test:1};
+    const pool = [...chars].sort(()=>Math.random()-.5), want = Math.floor(Math.random()*(max+1));
+    for(const c of pool){ if(ev.signups.length>=want) break; if(!ev.signups.some(x=>x.owner===c.owner)) ev.signups.push({charId:c.id, owner:c.owner}); }
+    db.events.push(ev); made++;
+  }
+  return made ? made+' test crawl'+(made>1?'s':'')+' created.' : 'No crawls created.';
+}
+function clearTestData(){
+  db.events.filter(e=>e.test).forEach(e => db.tomb.events.push(e.id));
+  db.events = db.events.filter(e=>!e.test);
+  db.users.filter(u=>u.test).forEach(u => { delete db.pavail[u.email]; });
+  db.events.forEach(e => { e.signups = e.signups.filter(x => !db.users.some(u=>u.test&&u.email===x.owner)); });
+}
 function makeTestUsers(n, k){
   const used = new Set(db.users.map(u=>u.name));
   for(let i=0;i<n;i++){
@@ -674,6 +715,7 @@ function deleteTestUser(em){
   db.chars.filter(c=>c.owner===em).forEach(c => db.tomb.chars.push(c.id));
   db.chars = db.chars.filter(c=>c.owner!==em);
   db.events.forEach(e => { e.signups = e.signups.filter(x=>x.owner!==em); });
+  db.events.filter(e=>e.test && e.creator===em).forEach(e => db.tomb.events.push(e.id)); db.events = db.events.filter(e=>!(e.test && e.creator===em));
   delete db.pavail[em]; db.users = db.users.filter(x=>x.email!==em);
   if(!db.tomb.users.includes(em)) db.tomb.users.push(em);
   if(ui.actAs===em){ ui.actAs = null; db.session = net.real; }
@@ -688,6 +730,10 @@ function testUsersBlock(){
     <p class="small muted">${isGM()?'Fake users with fake crawlers for trying things out. Everyone can see them, marked [TESTEE]. They cannot log in.':'Fake users the GM uses for testing. They are marked [TESTEE].'}</p>
     ${isGM()?`<form data-f="mkTest" class="row" style="align-items:flex-end"><div><label>Users</label><select name="n">${opts(1,5,2)}</select></div><div><label>Crawlers each</label><select name="k">${opts(0,3,2)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>`:''}
     ${rows}
+    ${isGM()&&tus.length?`<div style="margin-top:1rem;color:var(--green);letter-spacing:.08em">-- RANDOM TEST DATA --</div>
+      <form data-f="rndAvail" class="row" style="align-items:flex-end"><div><label>Test users' availability (next 4 weeks)</label><select name="d"><option value="0.25">Sparse</option><option value="0.45" selected>Normal</option><option value="0.7">Busy</option></select></div><button class="btn sm" style="flex:0" type="submit">Randomize</button></form>
+      <form data-f="rndEvents" class="row" style="align-items:flex-end"><div><label>Random crawls on GM-open slots</label><select name="n">${opts(1,10,3)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>
+      <p style="margin-top:.6rem"><button class="btn ghost sm" data-a="clearTestData">Clear test crawls and availability</button></p>`:''}
     ${isGM()&&tus.length?`<p style="margin-top:.8rem"><button class="btn danger sm" data-a="delAllTest">Delete all test users</button></p>`:''}</div>`;
 }
 function actBar(){
@@ -1185,6 +1231,7 @@ document.addEventListener('click', e => {
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
   else if(a==='actAs'){ if(!isGM()) return; const em = t.dataset.e; if(!db.users.some(u=>u.email===em&&u.test)) return; ui.actAs = em; db.session = em; ui.editing = null; ui.view = 'calendar'; ui.sel = null; }
   else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; db.session = net.real; ui.editing = null; ui.view = 'members'; ui.sel = null; }
+  else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
   else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
   else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
   else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
@@ -1262,6 +1309,8 @@ document.addEventListener('submit', e => {
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
   else if(kind==='hexnote'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
+  else if(kind==='rndAvail'){ if(!isGM()) return; randomTestAvail(+v.d||.45); ui.msg = 'Random availability set for test users.'; }
+  else if(kind==='rndEvents'){ if(!isGM()) return; ui.msg = randomTestEvents(Math.max(1,Math.min(10,+v.n||3))); }
   else if(kind==='mkTest'){ if(!isGM()) return; makeTestUsers(Math.max(1,Math.min(5,+v.n||1)), Math.max(0,Math.min(3,+v.k||0))); ui.msg = 'Test users created.'; }
   else if(kind==='addMember'){ if(!isGM()) return; const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
