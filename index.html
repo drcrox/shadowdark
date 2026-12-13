@@ -86,6 +86,7 @@
   .bd.open:before,.bd.mine:before,.bd.demand:before{content:none}
   .bd.open .px,.bd.open .pc,.bd.mine .px,.bd.mine .pc,.bd.demand .px,.bd.demand .pc{background:transparent;padding:0 .2rem}
   .bd.mine .px,.bd.mine .pc,.bd.mine.open .px,.bd.mine.open .pc{color:#050805}
+  .bd.ev .px{background:#7a4fd0;color:#fff;font-weight:700}.bd.ev.full .px{background:#4a3380;color:#cbbbee}
   .bd.ev:before{color:#78b878} .bd.ev.full:before{color:#2f5a35}
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
@@ -307,7 +308,7 @@ const phoneTag = email => { const p = phoneOf(email); return p ? ` · <a href="t
 const userName = email => (db.users.find(u => u.email === email) || {name:email}).name;
 const charById = id => db.chars.find(c => c.id === id);
 const myChars = () => db.chars.filter(c => c.owner === db.session);
-const eventsOn = d => db.events.filter(e => e.date === d).sort((a,b) => partIdx(a.part) - partIdx(b.part));
+const eventsOn = d => db.events.filter(e => e.date === d).sort(cmpEv);
 const mod = s => smod(s);
 const fmtMod = n => (n >= 0 ? '+' : '') + n;
 const gearCap = c => Math.max(10, c.stats.STR) + (c.class === 'Fighter' ? Math.max(0, mod(c.stats.CON)) : 0);
@@ -322,6 +323,26 @@ const PARTS = [
 ];
 const partIdx = k => PARTS.findIndex(p=>p.k===k);
 const partLabel = k => (PARTS.find(p=>p.k===k)||{label:''}).label;
+/* ---- crawl times: stored as a UTC instant (ts), shown in each viewer's own time zone ---- */
+const PART_HOURS = {m:[6,7,8,9,10,11], a:[12,13,14,15,16], e:[17,18,19,20,21], n:[22,23,0,1,2,3,4,5]};
+const partOfHour = h => Object.keys(PART_HOURS).find(k=>PART_HOURS[k].includes(h));
+const myTz = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } };
+const hm24 = (d, tz) => { const o = {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}; if(tz) o.timeZone = tz; try{ return new Intl.DateTimeFormat('en-GB',o).format(d); }catch(e){ return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d); } };
+const tzAbbr = (d, tz) => { try{ const o = {timeZoneName:'short'}; if(tz) o.timeZone = tz; const x = new Intl.DateTimeFormat('en-US',o).formatToParts(d).find(p=>p.type==='timeZoneName'); return x?x.value:''; }catch(e){ return ''; } };
+const dateIn = (d, tz) => { try{ const o = tz?{timeZone:tz}:{}; return new Intl.DateTimeFormat('en-CA',o).format(d); }catch(e){ return ymd(d); } };
+const evTs = e => e.ts ? new Date(e.ts) : null;
+function evTime(e, long){
+  const d = evTs(e); if(!d) return partLabel(e.part);
+  let s = hm24(d);
+  const shift = Math.round((parseYmd(dateIn(d)) - parseYmd(dateIn(d, e.tz||undefined)))/864e5);
+  if(shift) s += shift>0 ? ' +'+shift+'d' : ' '+shift+'d';
+  return long ? s+' '+tzAbbr(d) : s;
+}
+const evByCreator = e => { const d = evTs(e); if(!d || !e.tz || e.tz===myTz()) return ''; if(hm24(d,e.tz)===hm24(d)) return ''; return `${hm24(d,e.tz)} ${tzAbbr(d,e.tz)} for ${userName(e.creator)}`; };
+const cmpEv = (a,b) => (a.ts||0)-(b.ts||0) || (a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part));
+function timeOptions(parts){
+  return parts.map(p=>`<optgroup label="${p.label}">${PART_HOURS[p.k].flatMap(h=>[0,30].map(m=>`${pad(h)}:${pad(m)}`)).map(x=>`<option value="${x}">${x}${p.k==='n'&&+x.slice(0,2)<6?' (after midnight)':''}</option>`).join('')}</optgroup>`).join('');
+}
 const has = (m,d,k) => !!(m[d] && m[d][k]);
 const dayHas = (m,d) => !!m[d] && Object.keys(m[d]).length > 0;
 function setPart(m,d,k,on){ const o = m[d] || (m[d] = {}); if(on) o[k] = true; else delete o[k]; if(!Object.keys(o).length) delete m[d]; }
@@ -458,8 +479,8 @@ function monthGrid(mode){
       if(me) cls += ' mine';
       if(!open && !me && fp) cls += ' demand';
       if(mode==='cal' && pe.length){ const e = pe[0]; cls = 'bd ev' + (e.signups.length>=e.max?' full':'');
-        txt = esc(e.title)+(pe.length>1?' +'+(pe.length-1):''); }
-      else if(mode==='avail' && pe.length) txt = esc(pe[0].title);
+        txt = esc(evTime(e))+(pe.length>1?' +'+(pe.length-1):''); }
+      else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
       const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
       const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
       return `<div class="${cls}"${act} data-f="${fch.repeat(60)}" title="${names}"><span class="px">${txt}</span>${fp?`<i class="pc">${fp}</i>`:''}</div>`;
@@ -476,7 +497,7 @@ const partsLegend = `<span>Each day, top to bottom: Morning, Afternoon, Evening,
 function calendarView(){
   const first = new Date(ui.year, ui.month, 1);
   const monthName = first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-  const upcoming = db.events.filter(e=>e.date>=todayStr()).sort((a,b)=>(a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part))).slice(0,6);
+  const upcoming = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv).slice(0,6);
   return `<div class="grid2">
     <div class="card">
       <div class="cal-head"><span style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white)">${esc(monthName)}</span>
@@ -491,7 +512,7 @@ function calendarView(){
     <div>
       <div class="card" id="daypanel">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
       <div class="card" style="margin-top:1rem"><h3>Upcoming crawls</h3>
-        ${upcoming.length ? upcoming.map(e=>`<div class="small" style="margin:.4rem 0"><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(partLabel(e.part))}<br><b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('') : '<p class="muted small">Nothing scheduled yet.</p>'}
+        ${upcoming.length ? upcoming.map(e=>`<div class="small" style="margin:.4rem 0"><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(evTime(e,true))}<br><b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('') : '<p class="muted small">Nothing scheduled yet.</p>'}
       </div>
       <div class="card" style="margin-top:1rem"><h3>System info</h3>${sysInfo()}</div>
     </div>
@@ -549,7 +570,7 @@ function membersView(){
   </div>`;
 }
 function sysInfo(){
-  const up = db.events.filter(e=>e.date>=todayStr()).sort((a,b)=>(a.date+partIdx(a.part)).localeCompare(b.date+partIdx(b.part)));
+  const up = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
   const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
   return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Crawlers',db.users.length)}${row('Characters',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
 }
@@ -568,7 +589,7 @@ function dayPanel(s){
     const free = mine.filter(c => !e.signups.some(x => x.charId === c.id));
     return `<div class="event">
       <h3>${esc(e.title)}</h3>
-      <div class="small muted">${esc(partLabel(e.part))} · ${esc(e.location||'Location TBD')} · proposed by ${esc(userName(e.creator))}</div>
+      <div class="small muted"><b class="tm">${esc(evTime(e,true))}</b> (${esc(partLabel(e.part))})${evByCreator(e)?` · <span title="Time zone of the person who proposed it">${esc(evByCreator(e))}</span>`:''} · ${esc(e.location||'Location TBD')} · proposed by ${esc(userName(e.creator))}</div>
       ${e.notes?`<p class="small">${esc(e.notes)}</p>`:''}
       <div><b class="small">Party (${e.signups.length}/${e.max}):</b><br>${
         e.signups.length ? e.signups.map(x=>{const c=charById(x.charId)||{name:'(deleted)',ancestry:'',class:'',level:'?'};
@@ -587,8 +608,9 @@ function dayPanel(s){
     h += `<details ${evs.length?'':'open'} style="margin-top:.75rem"><summary>Propose a crawl this day</summary>
       <form data-f="newEvent" data-d="${s}">
         <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt">
-        <div class="row"><div><label>Time of day</label><select name="part">${openParts.map(p=>`<option value="${p.k}">${p.label}</option>`).join('')}</select></div>
+        <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(openParts)}</select></div>
         <div><label>Max players</label><input name="max" type="number" min="1" max="12" value="5" required></div></div>
+        <p class="small muted">Other crawlers see this converted to their own time zone.</p>
         <label>Target / location</label><input name="location" placeholder="Where are you heading?">
         <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring..."></textarea>
         <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
@@ -1034,7 +1056,9 @@ document.addEventListener('submit', e => {
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
   if(kind==='login'){ doLogin(String(v.email||'').trim().toLowerCase(), String(v.password||'')); return; }
   else if(kind==='newEvent'){
-    const ev = {id:uid(), date:f.dataset.d, part:v.part, title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
+    const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh), dd = parseYmd(f.dataset.d);
+    const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
+    const ev = {id:uid(), date:f.dataset.d, part:pk, ts:when.getTime(), tz:myTz(), title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
     if(v.char) ev.signups.push({charId:v.char, owner:db.session});
     db.events.push(ev); ui.msg = 'Crawl created.';
   }
