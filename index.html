@@ -25,7 +25,7 @@
   .bar{line-height:1;margin:0 0 14px;overflow:hidden;white-space:nowrap;color:#3f7a45;font-weight:700} .bar:before{content:"8888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"}
   .spaced{display:flex;gap:.8rem;align-items:center;color:var(--white);white-space:pre;overflow:hidden;letter-spacing:.05em;text-transform:uppercase;margin-bottom:.8rem} .spaced:before{content:"------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------";flex:1;overflow:hidden;white-space:nowrap;letter-spacing:0;color:#1f4a27}
   .strip{color:var(--white)} .strip:before{content:"[ ";color:#3f7a45} .strip:after{content:" ]";color:#3f7a45}
-  .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;color:var(--text);padding:.15rem .3rem;margin:0 0 1.1rem;border-top:1px dashed #1f4a27;border-bottom:1px dashed #1f4a27}
+  .menu{display:flex;gap:.25rem 1.1rem;align-items:center;flex-wrap:wrap;color:var(--text);padding:.15rem .3rem;margin:0 0 1.1rem}
   .menu nav{display:flex;gap:.9rem;flex-wrap:wrap}
   .menu nav button{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;padding:0 .4rem;text-transform:uppercase}
   .menu nav button.on,.menu nav button:hover{color:var(--white);text-decoration:underline;text-underline-offset:3px} .menu nav button.on:before{content:">";margin-left:-.7rem;margin-right:.3rem;color:#3f7a45}
@@ -133,9 +133,9 @@
     .cal-head>span[style*="flex:1"]:not(:first-child){display:none}
     .cal-head .btn{flex:1 1 0;padding:0 .2rem}
     .menu{display:block;padding:.15rem 0}
-    .menu nav{display:grid;grid-template-columns:1fr 1fr;gap:0 .4rem;width:100%}
+    .menu nav{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 .4rem;width:100%}
     .menu nav button{min-height:44px;text-align:left;padding:0 .8rem;white-space:nowrap}
-    .menu .who{padding:.3rem .6rem .5rem;font-size:.85rem;overflow-wrap:anywhere}
+    .menu .who{display:block;text-align:center;margin:.2rem 0 0;padding:.5rem .4rem .2rem;border-top:1px dashed #1f4a27;font-size:.85rem;overflow-wrap:anywhere}
     a[data-a="day"]{display:inline-block;padding:.35rem 0}
     .cal{gap:2px}
     .day{height:auto;aspect-ratio:1/1}
@@ -303,7 +303,7 @@ function render(){
   if(!db.session){ app.innerHTML = authView(); frame(app); return; }
   app.innerHTML = `
     ${banner()}
-    <div class="menu">
+    <div class="card menu">
       <nav>
         <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
         <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
