@@ -13,32 +13,29 @@ async function rpc(fn, body){
 const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
 const BACKGROUNDS = ['Urchin','Wanted','Cult Initiate',"Thieves' Guild",'Banished','Orphaned',"Wizard's Apprentice",'Jeweler','Herbalist','Barbarian','Mercenary','Sailor','Acolyte','Soldier','Ranger','Scout','Minstrel','Scholar','Noble','Chirurgeon'];
 const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
-/* ancestry weights follow the Western Reaches population table (half-elf and kobold folded in) */
-const ANC_W = [['Human',54],['Elf',10],['Dwarf',10],['Halfling',10],['Goblin',5],['Half-Orc',5]];
+/* Shadowdark core rules, Random Characters (pg 40-41), Character Names (pg 38), Starting Gear (pg 33) */
+const ANC_D12 = ['Human','Human','Human','Human','Elf','Elf','Dwarf','Dwarf','Halfling','Halfling','Half-Orc','Goblin'];
+const GEAR_D12 = ['Torch','Dagger','Pole','Shortbow and 5 arrows','Rope, 60\'','Oil, flask','Crowbar','Iron spikes (10)','Flint and steel','Grappling hook','Club','Caltrops (one bag)'];
 const NAMES = {
-  Dwarf:    [['Den','Mel','Bol','Rog','Tor','Bal','Gan','Teg','Dan','Gim'], ['dor','grim','ror','ek','dak','dren','wen','in','den','drol']],
-  Halfling: [['Tro','Wil','Pel','Sam','Tul','Ro','Sal','Jer','Til','Bib'], ['bin','do','ana','by','lin','berly','ry','ly','son','ra']],
-  Elf:      [['Syl','Ael','Fen','Lor','Thal','Ys','Cae','Eri','Nim','Vael'], ['wen','ris','dor','iel','anor','ith','ael','una','ion','eth']],
-  Goblin:   [['Grik','Snag','Nib','Mog','Zik','Rat','Skiv','Gob','Pok','Wit'], ['nak','let','bit','zug','fang','nik','tik','rot','ka','snot']],
-  'Half-Orc':[['Gor','Mar','Krag','Uth','Brok','Dur','Shag','Hroth','Ug','Ruk'], ['ak','gash','mok','ra','thar','nug','ush','gar','dul','tash']],
-  Human:    [['Brann','Mirel','Dun','Ysol','Gor','Tam','Osk','Hal','Sab','Wren','Cobb','Rook','Ori','Fenn','Isol','Maer'], ['oc','le','stan','de','m','a','ric','le','la','th','in','ea','n','is','ia','ek']],
+  'Dwarf': 'Hilde Torbin Marga Bruno Karina Naugrim Brenna Darvin Elga Alric Isolde Gendry Bruga Junnor Vidrid Torson Brielle Ulfgar Sarna Grimm'.split(' '),
+  'Elf': 'Eliara Ryarn Sariel Tirolas Galira Varos Daeniel Axidor Hiralia Cyrwin Lothiel Zaphiel Nayra Ithior Amriel Elyon Jirwyn Natinel Fiora Ruhiel'.split(' '),
+  'Goblin': 'Iggs Tark Nix Lenk Roke Fitz Tila Riggs Prim Zeb Finn Borg Yark Deeg Nibs Brak Fink Rizzo Squib Grix'.split(' '),
+  'Halfling': 'Willow Benny Annie Tucker Marie Hobb Cora Gordie Rose Ardo Alma Norbert Jennie Barvin Tilly Pike Lydia Marlow Astrid Jasper'.split(' '),
+  'Half-Orc': 'Vara Gralk Ranna Korv Zasha Hrogar Klara Tragan Brolga Drago Yelena Krull Ulara Tulk Shiraal Wulf Ivara Hirok Aja Zoraan'.split(' '),
+  'Human': 'Zali Bram Clara Nattias Rina Denton Mirena Aran Morgan Giralt Tamra Oscar Ishana Rogar Jasmin Tarin Yuri Malchor Lienna Godfrey'.split(' '),
 };
 const dN = n => 1 + Math.floor(Math.random()*n);
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const roll3d6 = () => dN(6)+dN(6)+dN(6);
 const modOf = v => v<=3?-4 : v<=5?-3 : v<=7?-2 : v<=9?-1 : v<=11?0 : v<=13?1 : v<=15?2 : v<=17?3 : 4;
 const fmt = m => (m>=0?'+':'')+m;
-function rollAncestry(){ let r = dN(ANC_W.reduce((a,x)=>a+x[1],0)); for(const [n,w] of ANC_W){ if((r-=w)<=0) return n; } return 'Human'; }
-function rollName(anc){
-  const [a,b] = NAMES[anc] || NAMES.Human;
-  if(anc==='Human'){ const i = Math.floor(Math.random()*a.length); return a[i]+b[i]; }
-  return pick(a)+pick(b);
-}
 function rollChar(){
-  const ancestry = rollAncestry(), base = {};
+  const ancestry = ANC_D12[dN(12)-1], base = {};
   STATS.forEach(k => base[k] = roll3d6());
   const hp = Math.max(1, modOf(base.CON)) + (ancestry==='Dwarf'?2:0);
-  return { name: rollName(ancestry), ancestry, class:'None', level:0, alignment:pick(ALIGNMENTS), base, background:pick(BACKGROUNDS), hp, ac:10+modOf(base.DEX) };
+  const gear = []; for(let i = dN(4); i > 0; i--) gear.push(GEAR_D12[dN(12)-1]);
+  const al = dN(6);
+  return { name: pick(NAMES[ancestry]), ancestry, class:'None', level:0, alignment: al<=3?'Lawful':al<=5?'Neutral':'Chaotic', base, background:BACKGROUNDS[dN(20)-1], hp, ac:10+modOf(base.DEX), gear };
 }
 function rollFour(){ const out = []; while(out.length < 4){ const c = rollChar(); if(!out.some(x => x.name === c.name)) out.push(c); } return out; }
 /* ---------- page ---------- */
@@ -62,6 +59,7 @@ function charCard(c, i){
   const sts = STATS.map(k=>`${k} ${c.base[k]} (${fmt(modOf(c.base[k]))})`);
   return `<div class="rq-char"><div class="rq-cn">${i+1}. ${esc(c.name)} <span class="muted">the ${esc(c.ancestry)}</span></div>
     <div class="small muted">${esc(c.background)} · ${esc(c.alignment)} · level 0</div>
+    <div class="small">Gear: ${esc((c.gear||[]).join(', '))}</div>
     <div class="rq-st">${sts.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     <div class="small">HP <b>${c.hp}</b> · AC <b>${c.ac}</b></div></div>`;
 }

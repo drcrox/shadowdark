@@ -186,7 +186,7 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'crawls': 'crawls.html', 'map': 'map.html', 'calendar': 'calendar.html', 'chars': 'crawlers.html', 'settings': 'profile.html'};
+const PAGE_FILES = {'crawls': 'crawls.html', 'map': 'map.html', 'calendar': 'calendar.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
 const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'crawls.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
@@ -277,12 +277,13 @@ function render(){
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[3] Calendar</a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[4] Crawlers</a>
         <a href="profile.html" class="${ui.view==='settings'?'on':''}">[5] Profile</a>
+        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[6] Users</a>`:''}
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : ui.view==='crawls' ? crawlsView() : ui.view==='map' ? mapView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='crawls' ? crawlsView() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -420,7 +421,10 @@ function profileCard(){
       <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
 }
 function settingsView(){
-  return profileCard() + requestsBlock() + '<div style="margin-top:1rem">' + availView() + '</div><div style="margin-top:1rem">' + membersView() + '</div>';
+  return profileCard() + '<div style="margin-top:1rem">' + availView() + '</div>' + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
+}
+function usersPage(){
+  return requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
 }
 async function loadReqs(){
   if(!isRealGM()) return;
