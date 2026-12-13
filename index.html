@@ -391,13 +391,13 @@ function render(){
         <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[2] Characters</button>
         <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[3] Availability</button>
         <button data-a="nav" data-v="settings" class="${ui.view==='settings'?'on':''}">[4] Profile</button>
-        ${isGM()?`<button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Members</button>`:''}
+        <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Members</button>
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">Crawler: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' && isGM() ? membersView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? membersView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -516,12 +516,12 @@ function settingsView(){
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
     return `<div class="prow" style="grid-template-columns:1fr auto auto"><div>${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div>
-      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
+      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'<span></span>':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
     ${artTitle('Members')}
-    <p class="small">Only these emails can log in. Removing one locks that person out.</p>
+    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove members.'}</p>
     ${rows}
-    <form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new member email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>
+    ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new member email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
   </div>`;
 }
 function sysInfo(){
@@ -636,7 +636,7 @@ document.addEventListener('click', e => {
     const allOn = ds.length && ds.every(s => ks.every(k => has(m,s,k))); ds.forEach(s => ks.forEach(k => setPart(m,s,k,!allOn))); save(); }
   else if(a==='clearMonth'){ const m = myAvailMap(), pre = `${ui.year}-${pad(ui.month+1)}-`, ks = ui.qpart==='all' ? PARTS.map(p=>p.k) : [ui.qpart];
     Object.keys(m).filter(d=>d.startsWith(pre)&&d>=todayStr()).forEach(d=>ks.forEach(k=>setPart(m,d,k,false))); save(); }
-  else if(a==='removeMember'){ const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
+  else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
   else if(a==='newChar'){ ui.editing = {id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, hp:1, ac:10, background:'', notes:'', spells:[], gear:[], stats:{STR:10,DEX:10,CON:10,INT:10,WIS:10,CHA:10}}; ui.view='edit'; }
@@ -663,7 +663,7 @@ document.addEventListener('submit', e => {
   }
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
-  else if(kind==='addMember'){ const em = v.email.trim().toLowerCase();
+  else if(kind==='addMember'){ if(!isGM()) return; const em = v.email.trim().toLowerCase();
     if(db.allowed.includes(em)) ui.msg = 'Already on the list.'; else { db.allowed.push(em); ui.msg = em + ' added.'; } }
   else if(kind==='char'){
     const c = ui.editing, num = (x,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+x)&&x!==''?+x:d));
