@@ -84,6 +84,7 @@
   .bd.open,.bd.mine,.bd.demand{background:var(--bg)}
   .bd{box-sizing:border-box;margin:1px 2px} .bd.open{border:1px solid #4fae5c} .bd.mine{border:1px solid #9be09b} .bd.mine.open{border:2px solid #d8ffd8} .bd.demand{border:1px dashed #2b6a36}
   .bd.open:before,.bd.mine:before,.bd.demand:before{content:none}
+  .cal .bd.jt{margin-top:0;border-top-width:0} .cal .bd.jb{margin-bottom:0;border-bottom-width:0}
   .bd.open .px,.bd.open .pc,.bd.mine .px,.bd.mine .pc,.bd.demand .px,.bd.demand .pc{background:transparent;padding:0 .2rem}
   .bd.ev .px{background:#7a4fd0;color:#fff;font-weight:700;order:1;margin:0}.bd.ev .pc{order:0;margin:0}.bd.ev.full .px{background:#4a3380;color:#cbbbee}
   .bd{justify-content:flex-end}.bd .px{order:1;margin:0}.bd .pc{order:0;margin:0}
@@ -431,9 +432,9 @@ function render(){
     ${banner()}
     <div class="card menu">
       <nav>
-        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[1] Map</button>
-        <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[2] Calendar</button>
-        <button data-a="nav" data-v="crawls" class="${ui.view==='crawls'?'on':''}">[3] Crawls</button>
+        <button data-a="nav" data-v="calendar" class="${ui.view==='calendar'?'on':''}">[1] Calendar</button>
+        <button data-a="nav" data-v="crawls" class="${ui.view==='crawls'?'on':''}">[2] Crawls</button>
+        <button data-a="nav" data-v="map" class="${ui.view==='map'?'on':''}">[3] Map</button>
         <button data-a="nav" data-v="chars" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[4] Crawlers</button>
         <button data-a="nav" data-v="members" class="${ui.view==='members'?'on':''}">[5] Users</button>
         <button data-a="nav" data-v="avail" class="${ui.view==='avail'?'on':''}">[6] Availability</button>
@@ -475,7 +476,7 @@ function monthGrid(mode){
   for(let i=0;i<first.getDay();i++) cells += '<div class="day blank"></div>';
   for(let d=1; d<=days; d++){
     const s = `${ui.year}-${pad(ui.month+1)}-${pad(d)}`, evs = eventsOn(s);
-    const bands = PARTS.map(p=>{
+    const bandInfo = PARTS.map(p=>{
       const open = has(db.avail,s,p.k), fpl = freePlayers(s,p.k), fp = fpl.length, pe = evs.filter(e=>e.part===p.k);
       const names = esc(`${p.label}: `+(fpl.map(u=>u.name).join(', ')||'nobody free yet'));
       const me = !gm && has(my,s,p.k);
@@ -488,7 +489,11 @@ function monthGrid(mode){
       else if(mode==='avail' && pe.length) txt = esc(evTime(pe[0]));
       const act = mode==='avail' ? ` data-a="togPart" data-d="${s}" data-p="${p.k}"` : '';
       const fch = cls.includes(' ev')? (cls.includes('full')?'x':'=') : (cls.includes('mine')&&cls.includes('open')?'#': cls.includes('open')?'/': cls.includes('mine')?':': cls.includes('demand')?'.':' ');
-      return `<div class="${cls}"${act} data-f="${fch.repeat(60)}" title="${names}"><span class="px">${txt}</span>${fp?`<i class="pc">${fp}</i>`:''}</div>`;
+      return {cls, key: cls==='bd'||cls.includes(' ev') ? '' : cls, act, fch, names, txt, fp};
+    });
+    const bands = bandInfo.map((b,i)=>{
+      const jt = b.key && bandInfo[i-1] && bandInfo[i-1].key===b.key, jb = b.key && bandInfo[i+1] && bandInfo[i+1].key===b.key;
+      return `<div class="${b.cls}${jt?' jt':''}${jb?' jb':''}"${b.act} data-f="${b.fch.repeat(60)}" title="${b.names}"><span class="px">${b.txt}</span>${b.fp?`<i class="pc">${b.fp}</i>`:''}</div>`;
     }).join('');
     const cls = ['day', s<todayStr()?'past':'', mode==='cal'&&s===ui.sel?'sel':'', s===todayStr()?'today':''].join(' ');
     const dayAttr = mode==='cal' ? `data-a="day" data-d="${s}"` : '';
