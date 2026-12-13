@@ -63,7 +63,7 @@
   .row{display:flex;gap:.75rem;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
   .muted{color:var(--muted)} .small{font-size:.85rem}
   .cal-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
-  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
   .dow{text-align:center;font-size:.75rem;color:var(--white);text-transform:uppercase;border-bottom:1px dashed #3f7a45;letter-spacing:.1em}
   .day{background:var(--bg);border:1px dashed #1f4a27;cursor:default;position:relative;overflow:hidden}
   .day.blank{background:transparent;border:0}
@@ -90,6 +90,7 @@
   .day[data-a]{cursor:pointer} .day[data-a]:hover{border-color:var(--white)}
   .bd[data-a]{cursor:pointer} .bd[data-a]:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.16)}
   .num[data-a]{cursor:pointer} .num[data-a]:hover{color:var(--white);text-decoration:underline;text-shadow:none}
+  .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;align-items:center;border-bottom:1px dashed #123018;padding:.4rem 0}.mrow .mi{min-width:0}.mrow .me{overflow-wrap:anywhere}
   .prow{display:grid;grid-template-columns:5.5em 1fr auto;gap:.5rem;align-items:start;border-bottom:1px dashed #123018;padding:.3rem 0}
   .legend{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);margin-top:.75rem;flex-wrap:wrap}
   .sw.bx{display:inline-block;width:11px;height:11px;vertical-align:-1px} .sw{font-style:normal;letter-spacing:.05em;margin-right:6px}
@@ -141,6 +142,12 @@
     .cal{gap:2px}
     .day{height:auto;aspect-ratio:1/1}
     .day .num{font-size:.7rem}
+    h2.ptitle{font-size:clamp(1.05rem,5.2vw,1.45rem);letter-spacing:.1em;overflow-wrap:anywhere}
+    button.btn.ghost.sm{padding:0 .5rem;font-size:clamp(.64rem,3.3vw,.85rem);letter-spacing:0}
+    .menu nav button{min-height:38px}
+    .day .num{white-space:nowrap;overflow:hidden}
+    .mrow{grid-template-columns:minmax(0,1fr)}.mrow>.btn,.mrow>span{justify-self:start}
+    form[data-f=addMember]{flex-direction:column;align-items:stretch !important}form[data-f=addMember]>*{flex:none !important;width:100%}
   }
 </style>
 
@@ -515,8 +522,8 @@ function settingsView(){
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
-    return `<div class="prow" style="grid-template-columns:1fr auto auto"><div>${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div>
-      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'<span></span>':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
+    return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
+      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
     ${artTitle('Members')}
     <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove members.'}</p>
