@@ -1,12 +1,14 @@
 (function(){
-  var el, host;
+  var el, tries=0;
   function ref(){
     var c=document.querySelectorAll('pre.bn,pre.bn-d,pre.bn-m');
     for(var i=0;i<c.length;i++){ if(c[i].offsetParent!==null && c[i].getBoundingClientRect().width>0) return c[i]; }
     return null;
   }
   function build(){
-    var r=ref(); if(!r) { if(el) el.textContent=''; return; }
+    var r=ref();
+    if(!r){ if(el){ el.parentNode.removeChild(el); el=null; } if(tries<60){ tries++; setTimeout(build,200); } return; }
+    tries=0;
     var cs=getComputedStyle(r), fs=parseFloat(cs.fontSize);
     var box=r.getBoundingClientRect();
     var p=document.createElement('span');
