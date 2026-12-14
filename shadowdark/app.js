@@ -298,7 +298,7 @@ function render(){
       hmEl.scrollLeft = c.x * hmEl.scrollWidth - hmEl.clientWidth/2; hmEl.scrollTop = c.y * hmEl.scrollHeight - hmEl.clientHeight/2; }
     else if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; }
     else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; }
-    mapPan(hmEl); }
+    mapPan(hmEl); hexPopFollow(hmEl); placeHexPop(hmEl); }
   if(_pageY && !ui.scrollDay){ keepY.hold = Date.now() + 500;
     const _restore = () => { if(Math.abs((window.scrollY||0) - _pageY) > 1) window.scrollTo(0, _pageY); };
     _restore(); requestAnimationFrame(_restore); setTimeout(_restore, 60); setTimeout(_restore, 180); }
@@ -1095,7 +1095,7 @@ function mapView(){
   const party = liveSet.has((db.map.party||{}).k) ? db.map.party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
   const cells = all.map(a=>{
     const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
-    if(!liveSet.has(a.k)) return `<button class="hx ghost" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
+    if(!liveSet.has(a.k)) return `<button class="hx ghost${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
     const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
     return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
   }).join('');
@@ -1110,7 +1110,7 @@ function mapView(){
     : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered. Drag the map to pan; drag its bottom-right corner to resize.</p>';
   return `<div class="card">${artTitle('Map')}
     <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
-    <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div>
+    <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}
     <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">&minus;</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">+</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
@@ -1134,8 +1134,14 @@ document.addEventListener('click', e => {
       else if(a==='addKit'){ CRAWLING_KIT.forEach(([n,s])=>c.gear.push({name:n,slots:s})); } }
     const y = scrollY; render(); scrollTo(0,y); return; }
   if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; ui.mapScroll = null; }
-  else if(a==='hexAdd'){ const k = t.dataset.k; db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; ui.mapSel = k; }
-  else if(a==='hex'){ ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
+  else if(a==='hexAdd'){ ui.hexNew = t.dataset.k; ui.hexPop = null; ui.mapSel = null; }
+  else if(a==='hexScout' || a==='hexEnter'){ const k = ui.hexNew; if(!k) return;
+    db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
+    if(a==='hexScout') db.map.hexes[k].s = 1;
+    ui.hexNew = null; ui.mapSel = k; ui.hexPop = k; }
+  else if(a==='hexPopClose'){ ui.hexNew = null; ui.hexPop = null; }
+  else if(a==='hexPopMore'){ ui.hexPop = null; }
+  else if(a==='hex'){ ui.hexNew = null; ui.hexPop = null; ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
   else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
   else if(a==='schedToggle'){ ui.sched = !ui.sched; ui.schedDraft = null; }
   else if(a==='mapClear'){ if(!isGM()) return; if(!confirm('Clear the whole map? Every hex except the home hex is removed for everyone.')) return;
@@ -1299,7 +1305,7 @@ function mapPan(el){
     down=false; el.classList.remove('panning');
   }
   el.addEventListener('pointerdown', function(e){
-    if(e.button) return; down=true; moved=false; sx=e.clientX; sy=e.clientY; cl=el.scrollLeft; ct=el.scrollTop;
+    if(e.button) return; if(e.target.closest && e.target.closest('.hexpop')) return; down=true; moved=false; sx=e.clientX; sy=e.clientY; cl=el.scrollLeft; ct=el.scrollTop;
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
   });
   el.addEventListener('click', function(e){ if(el._blockClick && Date.now()-el._blockClick < 300){ e.stopPropagation(); e.preventDefault(); } }, true);
@@ -1341,3 +1347,46 @@ function upcomingBox(){
   return `<div class="card upc"><h3>Upcoming crawls</h3><div class="upl">${rows}</div>
     <p class="small muted" style="margin:.5rem 0 0">${evs.length} scheduled. Times are in your time zone — tap a date to open it.</p></div>`;
 }
+
+function hexPop(liveSet){
+  const k = ui.hexNew || ui.hexPop; if(!k) return '';
+  const label = k.replace(',',', ');
+  if(ui.hexNew){
+    return `<div class="hexpop" data-k="${k}">
+      <div class="hpt">New hex <span class="muted">(${label})</span></div>
+      <div class="hxrow"><button class="btn sm" data-a="hexScout">Scout hex</button><button class="btn sm" data-a="hexEnter">Enter hex</button><button class="btn ghost sm" data-a="hexPopClose">&times;</button></div>
+      <div class="hpd">Scout: seen from next door. Enter: you went in.</div></div>`;
+  }
+  if(!liveSet.has(k)){ return ''; }
+  const h = db.map.hexes[k];
+  const grid = (obj, cur, act) => `<div class="gq">${Object.entries(obj).map(([ik,[g,l]])=>`<button class="${cur===ik?'on':''}" data-a="${act}" data-v="${ik}" title="${esc(l)}">${g}</button>`).join('')}</div>`;
+  return `<div class="hexpop" data-k="${k}">
+    <div class="hpt">${h.s?'Scouted':'Entered'} <span class="muted">(${label})</span> · <b>${TERRAIN[h.t]?esc(TERRAIN[h.t][1]):'&mdash;'}</b>${h.m&&MARKERS[h.m]?' · <b>'+esc(MARKERS[h.m][1])+'</b>':''}</div>
+    <div class="hpbody">
+      <div class="cap">Terrain</div>${grid(TERRAIN, h.t, 'hexT')}
+      <div class="cap">Marker</div>${grid(MARKERS, h.m, 'hexM')}</div>
+    <div class="hpfoot hxrow"><button class="btn sm" data-a="hexPopClose">Done</button><button class="btn ghost sm" data-a="hexPopMore">More options</button></div></div>`;
+}
+function placeHexPop(hm){
+  const pop = document.querySelector('.hexpop'); if(!pop) return;
+  const cell = hm.querySelector('[data-k="'+pop.dataset.k.replace(/"/g,'')+'"]');
+  if(!cell){ pop.style.display = 'none'; return; }
+  const mb = hm.getBoundingClientRect(), bb = cell.getBoundingClientRect(), wb = pop.parentElement.getBoundingClientRect();
+  // the hex has been panned out of sight: hide until it comes back
+  if(bb.bottom < mb.top + 2 || bb.top > mb.bottom - 2 || bb.right < mb.left + 2 || bb.left > mb.right - 2){ pop.style.display = 'none'; return; }
+  pop.style.display = '';
+  pop.style.visibility = 'hidden'; pop.style.left = '0px'; pop.style.top = '0px';
+  const pw = pop.offsetWidth, ph = pop.offsetHeight, GAP = 6, EDGE = 4;
+  let L = bb.left - wb.left + bb.width/2 - pw/2;
+  L = Math.max(mb.left - wb.left + EDGE, Math.min(L, mb.right - wb.left - pw - EDGE));
+  let T = bb.bottom - wb.top + GAP;
+  const topLimit = mb.top - wb.top + EDGE;
+  if(T + ph > innerHeight - wb.top - 8 && bb.top - wb.top - GAP - ph >= topLimit) T = bb.top - wb.top - GAP - ph;
+  pop.style.left = L + 'px'; pop.style.top = T + 'px'; pop.style.visibility = '';
+}
+function hexPopFollow(hm){
+  if(hm._popf) return; hm._popf = 1;
+  let t = 0;
+  hm.addEventListener('scroll', () => { if(t) return; t = requestAnimationFrame(() => { t = 0; placeHexPop(hm); }); }, {passive:true});
+}
+addEventListener('keydown', e => { if(e.key==='Escape' && (ui.hexNew||ui.hexPop)){ ui.hexNew = null; ui.hexPop = null; render(); } });

@@ -289,3 +289,25 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
     .ups{order:0}
     .upn{flex:1 1 100%}
   }
+
+  #hexmap{position:relative}
+  .hexpopw{position:relative;height:0}
+  .hexpop{position:absolute;z-index:40;min-width:200px;max-width:min(320px,94%);max-height:72vh;overflow:auto;
+    background:#030603;border:1px dashed var(--text);box-shadow:0 0 0 1px #050805,0 6px 18px #000;padding:.5rem .6rem;font-size:.9rem}
+  .hexpop .hpt{color:var(--white);text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;margin-bottom:.2rem}
+  .hexpop .hpt b{color:var(--lyel);font-weight:600}
+  .hexpop .hxrow{display:flex;flex-wrap:wrap;gap:.1rem .45rem;margin:.1rem 0 .3rem}
+  .hexpop .gq{display:flex;flex-wrap:wrap;gap:3px;margin:.1rem 0 .4rem}
+  .hexpop .gq button{width:28px;height:26px;line-height:24px;text-align:center;padding:0;border:1px dashed #1f4a27;background:none;color:var(--text);font:inherit;font-size:.92rem;cursor:pointer}
+  .hexpop .gq button.on{border-color:var(--lyel);color:var(--lyel);background:#0d1a0d}
+  .hexpop .gq button:hover{color:var(--white);border-color:var(--text)}
+  .hexpop .cap{color:var(--muted);font-size:.72rem;margin-top:.1rem;text-transform:uppercase;letter-spacing:.06em}
+  .hexpop .cap b{color:var(--white)}
+  .hexpop{display:flex;flex-direction:column}
+  .hexpop .hpbody{overflow:auto;min-height:0;scrollbar-width:thin}
+  .hexpop .hpfoot{flex:none;border-top:1px dashed #163a1c;padding-top:.4rem;margin-top:.2rem}
+  .hexpop .btn.sm{font-size:.82rem}
+  .hexpop .hpd{color:var(--muted);font-size:.78rem;line-height:1.3;margin:.15rem 0 .4rem}
+  .hexpop form{margin-top:.35rem}
+  .hexpop input{font-size:.82rem}
+  .hx.aim{outline:2px solid var(--lyel);outline-offset:-2px;color:var(--lyel)}

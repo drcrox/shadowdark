@@ -42,7 +42,7 @@ function rollFour(){ const out = []; while(out.length < 4){ const c = rollChar()
 const KEY = 'wm-gauntlet-v1';
 const sget = () => { try{ return JSON.parse(sessionStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
 const sset = v => { try{ sessionStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} };
-const st = { exp:'veteran', chars: sget(), busy:false, err:'', done:false, email:'', name:'' };
+const st = { exp:'new', chars: sget(), busy:false, err:'', done:false, email:'', name:'' };
 if(st.chars) st.exp = 'new';
 
 function frame(root){
