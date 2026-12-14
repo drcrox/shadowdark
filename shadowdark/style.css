@@ -340,6 +340,17 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   .sps{color:var(--text);font-size:.86rem;line-height:1.35;margin-top:.1rem}
   @media(max-width:700px){ .rules{max-width:none} table.rt{font-size:.85rem} }
 
+  .artpick{margin-top:.6rem;border:1px dashed #343434;padding:.6rem}
+  .artpick .hxrow{gap:.1rem .4rem;margin:.25rem 0}
+  .artpick .cap{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;margin-top:.5rem}
+  .tiles{display:flex;gap:.35rem;overflow-x:auto;padding:.3rem 0 .5rem;scrollbar-width:thin}
+  .tiles .tile{flex:none;width:62px;height:56px;border:1px dashed #454545;background-color:#454545;color:#f7f7f7;
+    font:inherit;font-size:.6rem;cursor:pointer;position:relative;padding:0;
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+  .tiles .tile.on{border-color:#f7f7f7;outline:2px solid #f7f7f7;outline-offset:-2px}
+  .tiles .tile span{position:absolute;left:0;right:0;bottom:2px;text-align:center;text-shadow:0 0 3px #000,0 0 2px #000}
+  .hx.art{background-color:#262626}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}

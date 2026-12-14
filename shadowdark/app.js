@@ -1099,7 +1099,8 @@ function mapView(){
     const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
     if(!liveSet.has(a.k)) return `<button class="hx ghost${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
     const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
-    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}" data-a="hex" data-k="${a.k}" style="${st}">${g}</button>`;
+    const art = tileOf(h.t), artS = art ? tileCss(art.id) : '';
+    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}${artS&&art.mode==='tile'?' art':''}" data-a="hex" data-k="${a.k}" style="${st};${artS}">${artS&&art.mode==='tile'&&!h.m?'':g}</button>`;
   }).join('');
   const h = sel ? H[sel] : null;
   const panel = h ? `<div class="hexpanel"><div class="small"><b>${esc(h.n||'Unnamed hex')}</b> <span class="muted">(${sel.replace(',',', ')})</span>${h.by?` · added by ${esc(userName(h.by))}`:''}</div>
@@ -1114,6 +1115,7 @@ function mapView(){
     <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. The party sits inside a ring that inverts its hex, so it shows on any terrain. Hatched hexes were scouted but not entered; a small ? means unsure.</p>
     <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}
+    ${hexStyleView()}
     <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">&minus;</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">+</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
     <details style="margin-top:.6rem"><summary class="small">Legend and move costs</summary><p class="small muted">${MOVE_NOTE}</p>
@@ -1146,6 +1148,12 @@ document.addEventListener('click', e => {
   else if(a==='spClass'){ ui.spClass = t.dataset.v; }
   else if(a==='spTier'){ ui.spTier = t.dataset.v; }
   else if(a==='spClear'){ ui.spQ = ''; }
+  else if(a==='artOpen'){ ui.artOpen = !ui.artOpen; }
+  else if(a==='artTerr'){ ui.artTerr = t.dataset.v; }
+  else if(a==='artPick'){ const k = ui.artTerr || Object.keys(TERRAIN)[0]; const A = hexArt();
+    if(!t.dataset.v){ delete A[k]; } else { A[k] = {id:t.dataset.v, mode:(A[k]&&A[k].mode)||'tile'}; } }
+  else if(a==='artMode'){ const k = ui.artTerr || Object.keys(TERRAIN)[0]; const A = hexArt();
+    if(A[k]) A[k].mode = t.dataset.v; }
   else if(a==='hexPopClose'){ ui.hexNew = null; ui.hexPop = null; }
   else if(a==='hexPopMore'){ ui.hexPop = null; }
   else if(a==='hex'){ ui.hexNew = null; ui.hexPop = null; ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
@@ -1440,4 +1448,30 @@ function rulesView(){
     <p class="small muted">A short reference for the table. It is not the rulebook: spell descriptions, talents, monsters, treasure and the GM chapters are not here. Shadowdark RPG is published by The Arcane Library.</p>
     <div class="hxrow rtabs">${tabs}</div>
     <div class="rules">${RULES[sec].h}</div>${feet}</div>`;
+}
+
+function hexArt(){ return (db.map.art = db.map.art || {}); }
+function tileOf(t){ const a = hexArt()[t]; return a && a.id ? a : null; }
+function tileCss(id){ const x = (typeof HEXART !== 'undefined') && HEXART.find(h=>h.id===id); if(!x) return '';
+  if(x.img) return `background-image:url(${x.img});background-size:cover;background-position:center`;
+  return x.css ? `background-image:${x.css};background-size:${x.sz}` : ''; }
+function hexStyleView(){
+  if(typeof HEXART === 'undefined') return '';
+  const open = ui.artOpen, sel = ui.artTerr;
+  if(!open) return `<div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="artOpen">Hex style</button></div>`;
+  const terr = Object.entries(TERRAIN).map(([k,[g,l]])=>{
+    const a = hexArt()[k] || {};
+    return `<button class="btn ghost sm${k===sel?' on':''}" data-a="artTerr" data-v="${k}">${g} ${l}</button>`;
+  }).join('');
+  const t = sel && TERRAIN[sel] ? sel : Object.keys(TERRAIN)[0];
+  const cur = hexArt()[t] || {};
+  const tiles = HEXART.map(h=>`<button class="tile${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"
+      style="${tileCss(h.id)}"><span>${esc(h.n)}</span></button>`).join('');
+  return `<div class="artpick">
+    <div class="hxrow" style="justify-content:space-between"><b>Hex style</b><button class="btn ghost sm" data-a="artOpen">Close</button></div>
+    <div class="small muted">Pick a terrain, then a tile. Everyone sees the same map.</div>
+    <div class="hxrow">${terr}</div>
+    <div class="cap">${esc(TERRAIN[t][1])} &middot; ${cur.mode==='tile'?'tile fills the hex':'symbol on the fill'}</div>
+    <div class="hxrow"><button class="btn ghost sm${cur.mode==='tile'?' on':''}" data-a="artMode" data-v="tile">Fill the hex</button><button class="btn ghost sm${cur.mode==='tile'?'':' on'}" data-a="artMode" data-v="symbol">Keep the symbol</button>${cur.id?`<button class="btn ghost sm" data-a="artPick" data-v="">Clear</button>`:''}</div>
+    <div class="tiles">${tiles}</div></div>`;
 }
