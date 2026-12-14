@@ -1141,6 +1141,9 @@ document.addEventListener('click', e => {
     if(a==='hexScout') db.map.hexes[k].s = 1;
     ui.hexNew = null; ui.mapSel = k; ui.hexPop = k; }
   else if(a==='rulesGo'){ ui.rulesSec = t.dataset.s; scrollTo(0,0); }
+  else if(a==='spClass'){ ui.spClass = t.dataset.v; }
+  else if(a==='spTier'){ ui.spTier = t.dataset.v; }
+  else if(a==='spClear'){ ui.spQ = ''; }
   else if(a==='hexPopClose'){ ui.hexNew = null; ui.hexPop = null; }
   else if(a==='hexPopMore'){ ui.hexPop = null; }
   else if(a==='hex'){ ui.hexNew = null; ui.hexPop = null; ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
@@ -1271,6 +1274,7 @@ document.addEventListener('submit', e => {
   }
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
+  else if(kind==='spq'){ ui.spQ = String(v.q||'').trim().slice(0,40); }
   else if(kind==='hexnote'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
   else if(kind==='rndAvail'){ if(!isGM()) return; randomTestAvail(+v.d||.45); ui.msg = 'Random availability set for test users.'; }
   else if(kind==='rndEvents'){ if(!isGM()) return; ui.msg = randomTestEvents(Math.max(1,Math.min(10,+v.n||3))); }
@@ -1393,6 +1397,27 @@ function hexPopFollow(hm){
 }
 addEventListener('keydown', e => { if(e.key==='Escape' && (ui.hexNew||ui.hexPop)){ ui.hexNew = null; ui.hexPop = null; render(); } });
 
+function spellFinder(){
+  if(typeof RULES_SPELLS === 'undefined') return '';
+  const cls = ui.spClass || 'wizard', tier = ui.spTier || 'all';
+  const tiers = Object.keys(RULES_SPELLS[cls]).sort();
+  const pick = (a, v, cur, label) => `<button class="btn ghost sm${v===cur?' on':''}" data-a="${a}" data-v="${v}">${label}</button>`;
+  const show = tier === 'all' ? tiers : [tier];
+  const q = (ui.spQ || '').toLowerCase();
+  let n = 0;
+  const body = show.map(t => {
+    const list = RULES_SPELLS[cls][t].filter(s => !q || s.toLowerCase().indexOf(q) >= 0);
+    n += list.length;
+    if(!list.length) return '';
+    return `<div class="sptier"><div class="cap">Tier ${t}</div><div class="splist">${list.map(s=>`<span>${esc(s)}</span>`).join('')}</div></div>`;
+  }).join('');
+  return `<div class="spfind">
+    <div class="hxrow">${pick('spClass','wizard',cls,'Wizard')}${pick('spClass','priest',cls,'Priest')}</div>
+    <div class="hxrow">${pick('spTier','all',tier,'All tiers')}${tiers.map(t=>pick('spTier',t,tier,'Tier '+t)).join('')}</div>
+    <form data-f="spq" class="row" style="align-items:center;margin:.4rem 0"><input name="q" placeholder="find a spell" value="${esc(ui.spQ||'')}"><button class="btn sm" style="flex:0" type="submit">Find</button>${ui.spQ?`<button class="btn ghost sm" style="flex:0" type="button" data-a="spClear">Clear</button>`:''}</form>
+    ${body || '<p class="small muted">No spell by that name on this list.</p>'}
+    <p class="small muted">${n} spell${n===1?'':'s'} · names only. Ranges, durations and effects are in the rulebook.</p></div>`;
+}
 function rulesView(){
   if(typeof RULES === 'undefined') return '<div class="card"><p class="muted">Rules are still loading.</p></div>';
   const sec = RULES[ui.rulesSec] ? ui.rulesSec : RULES_ORDER[0];
@@ -1402,5 +1427,6 @@ function rulesView(){
   return `<div class="card">${artTitle('Rules')}
     <p class="small muted">A short reference for the table. It is not the rulebook: spell descriptions, talents, monsters, treasure and the GM chapters are not here. Shadowdark RPG is published by The Arcane Library.</p>
     <div class="hxrow rtabs">${tabs}</div>
+    ${sec==='04-magic' ? spellFinder() : ''}
     <div class="rules">${RULES[sec].h}</div>${feet}</div>`;
 }
