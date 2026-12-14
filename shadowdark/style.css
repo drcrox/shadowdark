@@ -366,3 +366,7 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 .hx.seen{opacity:1;filter:brightness(.55)}
 .hx.pty{background-image:radial-gradient(circle,transparent 52%,#f7f7f7 54%,#f7f7f7 70%,transparent 72%)}
 .hx.uns::after{color:#f7f7f7}
+
+/* the artwork banner */
+pre.bn{z-index:0;background:#060606}
+pre.bn span{text-shadow:0 0 3px #000,0 0 7px #000,0 0 12px rgba(0,0,0,.85)}
