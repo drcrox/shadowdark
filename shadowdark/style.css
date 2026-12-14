@@ -333,8 +333,11 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   .spfind{margin:.6rem 0 .2rem;border:1px dashed #343434;padding:.6rem}
   .spfind .hxrow{gap:.1rem .4rem;margin:.15rem 0}
   .spfind .cap{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;margin-top:.5rem}
-  .splist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.05rem .7rem;margin:.1rem 0 .2rem}
-  .splist span{color:var(--white);font-size:.9rem}
+  .sprow{padding:.3rem 0;border-top:1px dashed #262626}
+  .sptier .sprow:first-of-type{border-top:0}
+  .spn{color:var(--white);font-size:.92rem}
+  .spm{color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;margin-left:.5rem}
+  .sps{color:var(--text);font-size:.86rem;line-height:1.35;margin-top:.1rem}
   @media(max-width:700px){ .rules{max-width:none} table.rt{font-size:.85rem} }
 
 /* greyscale value ladder */

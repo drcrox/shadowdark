@@ -1406,17 +1406,19 @@ function spellFinder(){
   const q = (ui.spQ || '').toLowerCase();
   let n = 0;
   const body = show.map(t => {
-    const list = RULES_SPELLS[cls][t].filter(s => !q || s.toLowerCase().indexOf(q) >= 0);
+    const list = RULES_SPELLS[cls][t].filter(s => !q || (s.n + ' ' + s.s).toLowerCase().indexOf(q) >= 0);
     n += list.length;
     if(!list.length) return '';
-    return `<div class="sptier"><div class="cap">Tier ${t}</div><div class="splist">${list.map(s=>`<span>${esc(s)}</span>`).join('')}</div></div>`;
+    return `<div class="sptier"><div class="cap">Tier ${t}</div>${list.map(s=>`<div class="sprow">
+      <div class="spn">${esc(s.n)}<span class="spm">${esc(s.r)} &middot; ${esc(s.d)}</span></div>
+      <div class="sps">${esc(s.s)}</div></div>`).join('')}</div>`;
   }).join('');
   return `<div class="spfind">
     <div class="hxrow">${pick('spClass','wizard',cls,'Wizard')}${pick('spClass','priest',cls,'Priest')}</div>
-    <div class="hxrow">${pick('spTier','all',tier,'All tiers')}${tiers.map(t=>pick('spTier',t,tier,'Tier '+t)).join('')}</div>
-    <form data-f="spq" class="row" style="align-items:center;margin:.4rem 0"><input name="q" placeholder="find a spell" value="${esc(ui.spQ||'')}"><button class="btn sm" style="flex:0" type="submit">Find</button>${ui.spQ?`<button class="btn ghost sm" style="flex:0" type="button" data-a="spClear">Clear</button>`:''}</form>
-    ${body || '<p class="small muted">No spell by that name on this list.</p>'}
-    <p class="small muted">${n} spell${n===1?'':'s'} · names only. Ranges, durations and effects are in the rulebook.</p></div>`;
+    <div class="hxrow">${pick('spTier','all',tier,'All')}${tiers.map(t=>pick('spTier',t,tier,'Tier '+t)).join('')}</div>
+    <form data-f="spq" class="row" style="align-items:center;margin:.4rem 0"><input name="q" placeholder="find a spell or effect" value="${esc(ui.spQ||'')}"><button class="btn sm" style="flex:0" type="submit">Find</button>${ui.spQ?`<button class="btn ghost sm" style="flex:0" type="button" data-a="spClear">Clear</button>`:''}</form>
+    ${body || '<p class="small muted">Nothing on this list matches.</p>'}
+    <p class="small muted">${n} spell${n===1?'':'s'} &middot; DC is 10 + tier, ${cls==='priest'?'Wisdom':'Intelligence'} for the check. Summaries, not the rulebook's wording.</p></div>`;
 }
 function rulesView(){
   if(typeof RULES === 'undefined') return '<div class="card"><p class="muted">Rules are still loading.</p></div>';
