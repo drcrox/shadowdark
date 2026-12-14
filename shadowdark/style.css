@@ -363,7 +363,8 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 .hx.ghost:hover{background:#343434;color:#e6e6e6}
 .hx.mk{color:#f7f7f7;font-weight:700;text-shadow:0 0 2px #000}
 .hx.sel{background:#f7f7f7 !important;color:#000 !important;outline:2px solid #f7f7f7;outline-offset:-2px}
-.hx.seen{opacity:1;filter:brightness(.55)}
+.hx.seen{opacity:1;filter:none;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 1.5px,rgba(0,0,0,.44) 1.5px 2.5px,rgba(255,255,255,.07) 2.5px 5px)}
+.hx.seen.mk{text-shadow:0 0 3px #000,0 0 2px #000}
 .hx{overflow:visible}
 .hx.pty{background-image:none}
 .hx.pty::before{content:'';position:absolute;left:50%;top:50%;width:74%;height:68%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none}
