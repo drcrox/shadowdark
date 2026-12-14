@@ -551,6 +551,24 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
     white-space:pre-wrap}
   @media (hover:none){ .hxtip{display:none} }
 
+  /* A hex map is wider than it is tall, so the frame is too - a square window
+     spent its height on nothing. Depth comes from the brightness ladder: the
+     well is darker than the page, its frame brighter than both, and the inner
+     shadow sets the map back behind the frame rather than on top of it. */
+  #hexmap{max-width:1180px;aspect-ratio:16/10;background:#1a1a1a;
+    border:1px solid #878787;
+    box-shadow:inset 0 0 0 1px #000,
+               inset 0 18px 34px -20px rgba(15,15,15,.95),
+               inset 0 -18px 34px -20px rgba(15,15,15,.95),
+               0 1px 0 #343434}
+  /* the drag-resize corner was invisible: two short rules make it findable */
+  .maprail{position:relative}
+  .maprail::after{content:'';position:absolute;right:3px;bottom:3px;width:9px;height:9px;
+    border-right:2px solid #878787;border-bottom:2px solid #878787;opacity:.75;pointer-events:none}
+  @media (max-width:700px){ #hexmap{aspect-ratio:1/1} }
+
+  .maprail::after{content:none}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}

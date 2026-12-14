@@ -324,12 +324,15 @@ function render(){
   ui.msg = '';
   frame(app);
   const hmEl = document.getElementById('hexmap');
-  if(hmEl){ const S = +hmEl.dataset.s, fit = Math.max(.2, Math.min(3, (hmEl.clientWidth-2)/S)), sc = Math.max(.2, Math.min(4, fit * (ui.mapZoom||1))), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
-    inn.style.transform = `scale(${sc})`; inn.style.transformOrigin = '0 0'; w.style.width = w.style.height = (S*sc)+'px'; w.style.position = 'relative';
+  if(hmEl){ const SW = +hmEl.dataset.sw || +hmEl.dataset.s, SH = +hmEl.dataset.sh || +hmEl.dataset.s,
+      fit = Math.max(.2, Math.min(3, Math.min((hmEl.clientWidth-2)/SW, (hmEl.clientHeight-2)/SH))),
+      sc = Math.max(.2, Math.min(4, fit * (ui.mapZoom||1))), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
+    inn.style.transform = `scale(${sc})`; inn.style.transformOrigin = '0 0';
+    w.style.width = (SW*sc)+'px'; w.style.height = (SH*sc)+'px'; w.style.position = 'relative';
     if(ui.mapCenter){ const c = ui.mapCenter; ui.mapCenter = null; ui.mapScroll = null;
       hmEl.scrollLeft = c.x * hmEl.scrollWidth - hmEl.clientWidth/2; hmEl.scrollTop = c.y * hmEl.scrollHeight - hmEl.clientHeight/2; }
     else if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; }
-    else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; }
+    else { hmEl.scrollLeft = SW*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = SH*sc/2 - hmEl.clientHeight/2; }
     mapPan(hmEl); hexPopFollow(hmEl); placeHexPop(hmEl); }
   if(_pageY && !ui.scrollDay){ keepY.hold = Date.now() + 500;
     const _restore = () => { if(Math.abs((window.scrollY||0) - _pageY) > 1) window.scrollTo(0, _pageY); };
@@ -1173,10 +1176,14 @@ function mapView(){
     ? k => { const [q,r] = hexQR(k); return {x: CS*q, y: HH*(r + q/2)}; }
     : k => { const [q,r] = hexQR(k); return {x: W*(q+r/2), y: RS*r}; };
   const all = [...live, ...ghosts].map(k=>({k, ...pos(k)}));
-  const R0 = Math.max(W*3.2, ...all.map(a=>Math.max(Math.abs(a.x)+W/2, Math.abs(a.y)+HH/2))), S = Math.ceil(2*R0 + 2*PAD);
+  const xs = all.map(a=>a.x), ys = all.map(a=>a.y);
+  const minX = Math.min(...xs) - W/2 - PAD, maxX = Math.max(...xs) + W/2 + PAD;
+  const minY = Math.min(...ys) - HH/2 - PAD, maxY = Math.max(...ys) + HH/2 + PAD;
+  const SW = Math.max(W*4, Math.ceil(maxX - minX)), SH = Math.max(HH*4, Math.ceil(maxY - minY));
+  const S = Math.max(SW, SH);   // kept for anything that still wants one number
   const party = liveSet.has((MAP().party||{}).k) ? MAP().party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
   const cells = all.map(a=>{
-    const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
+    const h = H[a.k], st = `left:${a.x-minX-W/2}px;top:${a.y-minY-HH/2}px`;
     if(!liveSet.has(a.k)) { const pap = paperFor(a.k), fog = fogFor(a.k);
       const inner = pap ? `<i class="tl" style="background-image:url(${pap})"></i>` + (fog?`<i class="tl fog" style="background-image:url(${fog})"></i>`:'') : '+';
       return `<button class="hx ghost${pap?' blank full':''}${fog?' fogged':''}${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Unexplored">${inner}</button>`; }
@@ -1215,7 +1222,9 @@ function mapView(){
       <div class="hxrow"><button class="btn ghost sm${sel===party?' on':''}" data-a="hexParty">@ Party is here</button><button class="btn ghost sm${h.s?' on':''}" data-a="hexSeen">${h.s?'Mark entered':'Mark seen only'}</button><button class="btn ghost sm${h.u?' on':''}" data-a="hexUns">? Unsure</button></div>
       <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
-    : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered. Drag the map to pan; drag its bottom-right corner to resize.</p>';
+    : `<p class="small muted">Click a hex to select it; click into the fog to explore a new one. Hold the pointer over a hex for its details.
+       Drag to pan, <b>ctrl</b> + wheel to zoom where you are pointing, <b>right-click</b> to turn a tile on the active layer.
+       <b>Ctrl+Z</b> and <b>Ctrl+Y</b> undo and redo while you are over the map. Drag the bottom-right corner to resize.</p>`;
   return `<div class="card">${artTitle('Map')}
     ${isGM()?`<div class="maptabs">
       <button class="btn ghost sm${onGMMap()?'':' on'}" data-a="mapTab" data-v="">Shared map</button>
@@ -1234,7 +1243,7 @@ function mapView(){
       ? 'Yours alone. It is never part of a save, so no player ever receives it.' + (ui.gmLocalOnly ? ' Stored in this browser only - run gm_map.sql to sync it.' : '')
       : 'Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. Hatched hexes were scouted but not entered; a small ? means unsure.'}</p>
     ${hexStyleView()}
-    <div id="hexmap" class="sc-${mapScheme()} bg-${mapBg()}${FLAT?' fl':''}${onGMMap()?' gmmap':''}" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
+    <div id="hexmap" class="sc-${mapScheme()} bg-${mapBg()}${FLAT?' fl':''}${onGMMap()?' gmmap':''}" data-s="${S}" data-sw="${SW}" data-sh="${SH}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${SW}px;height:${SH}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}
     <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">&minus;</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">+</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
@@ -1650,16 +1659,17 @@ addEventListener('wheel', e => {
   const hm = e.target && e.target.closest && e.target.closest('#hexmap');
   if(!hm) return;
   e.preventDefault();
-  const S = +hm.dataset.s; if(!S) return;
+  const SW = +hm.dataset.sw || +hm.dataset.s, SH = +hm.dataset.sh || +hm.dataset.s;
+  if(!SW || !SH) return;
   const inn = hm.querySelector('.hxin'); if(!inn) return;
   // Measure rather than model. The artwork's own box already carries the
   // scroll, the centring margin and the scale, so reading it is exact where
   // recomputing those three was not. The correction is applied after the
   // redraw, against the box as it actually ended up.
-  const sc0 = inn.getBoundingClientRect().width / S;
+  const sc0 = inn.getBoundingClientRect().width / SW;
   if(!(sc0 > 0)) return;
   const ir = inn.getBoundingClientRect();
-  const fit = Math.max(.2, Math.min(3, (hm.clientWidth - 2) / S));
+  const fit = Math.max(.2, Math.min(3, Math.min((hm.clientWidth - 2) / SW, (hm.clientHeight - 2) / SH)));
   const zLo = Math.max(0.4, 0.2 / fit), zHi = Math.min(4, 4 / fit);
   const z0 = ui.mapZoom || 1;
   const z1 = Math.max(zLo, Math.min(zHi, z0 * Math.exp(-e.deltaY * 0.0015)));
@@ -1675,7 +1685,7 @@ addEventListener('wheel', e => {
     render();
     const hm2 = document.getElementById('hexmap'); if(!hm2 || !A) return;
     const in2 = hm2.querySelector('.hxin'); if(!in2) return;
-    const sc2 = in2.getBoundingClientRect().width / (+hm2.dataset.s);
+    const sc2 = in2.getBoundingClientRect().width / (+hm2.dataset.sw || +hm2.dataset.s);
     const r2 = in2.getBoundingClientRect();
     hm2.scrollLeft += (r2.left + A.px * sc2) - A.cxA;
     hm2.scrollTop  += (r2.top  + A.py * sc2) - A.cyA;
