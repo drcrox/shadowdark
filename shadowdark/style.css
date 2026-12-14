@@ -270,3 +270,22 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   #hexmap{resize:both;min-width:240px;min-height:240px;scrollbar-width:none;cursor:grab;touch-action:pan-x pan-y}
   #hexmap::-webkit-scrollbar{width:0;height:0}
   #hexmap.panning{cursor:grabbing}
+
+  :root{--lyel:#b8a65f}
+  button.btn.warn{color:var(--lyel)}
+  button.btn.warn:hover{color:#fff}
+  .upl{margin:.3rem 0 0}
+  .upr{display:flex;flex-wrap:wrap;gap:.05rem .7rem;align-items:baseline;padding:.34rem 0;border-top:1px dashed #163a1c}
+  .upr:first-child{border-top:0;padding-top:.1rem}
+  .upd{min-width:11ch;color:var(--white)}
+  .upt{min-width:9ch;color:#b79cf0}
+  .upn{flex:1 1 16ch;min-width:0;overflow-wrap:anywhere;color:var(--white)}
+  .ups{order:9;margin-left:auto;color:var(--muted);white-space:nowrap}
+  .ups.full{color:var(--lred)}
+  .upnx{color:var(--lyel);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+  @media(max-width:760px){
+    .upr{gap:.12rem .6rem;padding:.42rem 0}
+    .upd,.upt{min-width:0}
+    .ups{order:0}
+    .upn{flex:1 1 100%}
+  }

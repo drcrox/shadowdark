@@ -367,7 +367,7 @@ function calendarView(){
   const first = new Date(ui.year, ui.month, 1);
   const monthName = first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   const upcoming = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv).slice(0,6);
-  return nextCrawlCard() + `<div class="grid2">
+  return nextCrawlCard() + upcomingBox() + `<div class="grid2">
     <div class="card">
       <div class="cal-head"><span style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--white)">${esc(monthName)}</span>
         <button class="btn ghost sm" data-a="month" data-n="-1">‹ Prev</button>
@@ -499,7 +499,7 @@ function nextCrawlCard(){
   } else {
     head = `<p class="muted" style="margin:.3rem 0">No crawls scheduled yet. Pick an open day on the calendar below, or use the button to propose one.</p>`;
   }
-  const more = rest.length ? `<div class="nc-more small"><div class="muted">Also coming up</div>${rest.map(e=>`<div><a href="#" data-a="day" data-d="${e.date}">${esc(longDate(e.date))}</a> · ${esc(evTime(e,true))} · <b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span></div>`).join('')}</div>` : '';
+  const more = '';
   return `<div class="card nc">${artTitle(n?'Next crawl':'Crawls')}${head}${more}
     <div style="margin:.6rem 0 0"><button class="btn sm${ui.sched?' ghost':' ghost'}" data-a="schedToggle">${ui.sched?'Close form':'+ Schedule a crawl'}</button></div>${schedForm()}</div>`;
 }
@@ -650,7 +650,7 @@ function dayPanel(s){
         !free.length ? '<span class="muted small">Create a character first to sign up.</span>' :
         `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
       }
-      ${(gm||e.creator===db.session)&&!past?`<div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="editEvent" data-e="${e.id}">${ui.evEdit===e.id?'Close editor':'Edit crawl'}</button><button class="btn danger sm" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button></div>`:''}
+      ${(gm||e.creator===db.session)&&!past?`<div class="hxrow" style="margin-top:.5rem"><button class="btn warn sm" data-a="editEvent" data-e="${e.id}">${ui.evEdit===e.id?'Close editor':'Edit crawl'}</button><button class="btn danger sm" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button></div>`:''}
       ${ui.evEdit===e.id&&(gm||e.creator===db.session)&&!past?editEventForm(e):''}</div>
     </div>`;
   }).join('');
@@ -1326,3 +1326,18 @@ addEventListener('wheel', function(ev){
   try{ localStorage.setItem('sd-mapzoom', String(ui.mapZoom)); }catch(_){}
   render();
 }, {passive:false});
+
+function upcomingBox(){
+  const evs = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
+  if(!evs.length) return '';
+  const rows = evs.map((e,i)=>{
+    const d = parseYmd(e.date), mine = e.signups.some(x=>x.owner===db.session), left = e.max - e.signups.length;
+    const seats = left<=0 ? '<span class="ups full">full</span>' : `<span class="ups">${e.signups.length}/${e.max}</span>`;
+    return `<div class="upr">
+      <a class="upd" href="#" data-a="day" data-d="${e.date}">${esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</a>
+      <span class="upt">${esc(evTime(e,true))}</span>${seats}
+      <span class="upn">${esc(e.title)}${e.location?` <span class="muted">· ${esc(e.location)}</span>`:''}${mine?' <span class="badge">you</span>':''}${i===0?' <span class="upnx">next</span>':''}</span></div>`;
+  }).join('');
+  return `<div class="card upc"><h3>Upcoming crawls</h3><div class="upl">${rows}</div>
+    <p class="small muted" style="margin:.5rem 0 0">${evs.length} scheduled. Times are in your time zone — tap a date to open it.</p></div>`;
+}
