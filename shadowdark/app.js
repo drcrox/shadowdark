@@ -265,7 +265,7 @@ function render(){
     app.innerHTML = authView(); frame(app); fitLogin(); return;
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
-  { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
@@ -278,13 +278,14 @@ function render(){
         <a href="map.html" class="${ui.view==='map'?'on':''}">[2] Map</a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[3] Crawlers</a>
         <a href="profile.html" class="${ui.view==='settings'?'on':''}">[4] Profile</a>
-        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[5] Users</a>`:''}
+        <a href="rules.html" class="${ui.view==='rules'?'on':''}">[5] Rules</a>
+        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[6] Users</a>`:''}
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : ui.view==='rules' ? rulesView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -1139,6 +1140,7 @@ document.addEventListener('click', e => {
     db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
     if(a==='hexScout') db.map.hexes[k].s = 1;
     ui.hexNew = null; ui.mapSel = k; ui.hexPop = k; }
+  else if(a==='rulesGo'){ ui.rulesSec = t.dataset.s; scrollTo(0,0); }
   else if(a==='hexPopClose'){ ui.hexNew = null; ui.hexPop = null; }
   else if(a==='hexPopMore'){ ui.hexPop = null; }
   else if(a==='hex'){ ui.hexNew = null; ui.hexPop = null; ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
@@ -1390,3 +1392,15 @@ function hexPopFollow(hm){
   hm.addEventListener('scroll', () => { if(t) return; t = requestAnimationFrame(() => { t = 0; placeHexPop(hm); }); }, {passive:true});
 }
 addEventListener('keydown', e => { if(e.key==='Escape' && (ui.hexNew||ui.hexPop)){ ui.hexNew = null; ui.hexPop = null; render(); } });
+
+function rulesView(){
+  if(typeof RULES === 'undefined') return '<div class="card"><p class="muted">Rules are still loading.</p></div>';
+  const sec = RULES[ui.rulesSec] ? ui.rulesSec : RULES_ORDER[0];
+  const tabs = RULES_ORDER.map(k => `<button class="btn ghost sm${k===sec?' on':''}" data-a="rulesGo" data-s="${k}">${esc(RULES[k].t)}</button>`).join('');
+  const i = RULES_ORDER.indexOf(sec), prev = RULES_ORDER[i-1], next = RULES_ORDER[i+1];
+  const feet = `<div class="hxrow" style="margin-top:1rem">${prev?`<button class="btn ghost sm" data-a="rulesGo" data-s="${prev}">&larr; ${esc(RULES[prev].t)}</button>`:''}${next?`<button class="btn sm" data-a="rulesGo" data-s="${next}">${esc(RULES[next].t)} &rarr;</button>`:''}</div>`;
+  return `<div class="card">${artTitle('Rules')}
+    <p class="small muted">A short reference for the table. It is not the rulebook: spell descriptions, talents, monsters, treasure and the GM chapters are not here. Shadowdark RPG is published by The Arcane Library.</p>
+    <div class="hxrow rtabs">${tabs}</div>
+    <div class="rules">${RULES[sec].h}</div>${feet}</div>`;
+}
