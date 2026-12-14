@@ -40,14 +40,13 @@
   var dy = (need - lap - r1 - TRIM + head.length) * ch;
   if(real){ var moved = pre.querySelector('span[style*="absolute"]'); if(moved) moved.style.top = (ovTop + dy) + 'px'; }
   btns.forEach(function(b,i){ b.style.top = (btnTop[i] + dy) + 'px'; b.style.left = '50%'; b.style.width = 'auto'; b.style.transform = 'translateX(-50%)'; b.style.textAlign = 'center'; b.style.whiteSpace = 'pre'; });
-  var d = document.createElement('div');
-  d.style.cssText = 'position:absolute;left:0;top:'+(head.length*ch)+'px;width:'+(W*cw)+'px;height:'+(need*ch)+'px;overflow:hidden;pointer-events:none;z-index:-1;';
-  d.style.webkitMaskImage = d.style.maskImage = 'linear-gradient(to bottom,#000 88%,rgba(0,0,0,.72) 96%,rgba(0,0,0,.45) 100%)';
-  d.style.webkitMaskImage = d.style.maskImage = 'linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 5%,#000 94%,transparent 100%)';
-  d.style.webkitMaskComposite = 'source-in'; d.style.maskComposite = 'intersect';
-  d.innerHTML = '<img src="/art.png" style="width:100%;height:100%;object-fit:fill;mix-blend-mode:screen;filter:grayscale(1) contrast(1.05) brightness(1.06)">';
-  var tl = pre.querySelectorAll('span'); for(var q=0;q<tl.length;q++){ var el=tl[q]; var c=getComputedStyle(el).color;    if(el.textContent.indexOf('$')<0 && el.textContent.trim() && c && c.indexOf('rgba(0, 0, 0, 0)')<0 && (el.getAttribute('style')||'').indexOf('transparent')<0) el.style.color='#f2f2f2'; }
-  pre.appendChild(d);
+  var VIG = 'radial-gradient(118% 112% at 50% 46%, #000 52%, rgba(0,0,0,.7) 73%, rgba(0,0,0,.25) 88%, transparent 100%)';
+  var im = document.createElement('img');            // no wrapper: a wrapper would isolate the blend
+  im.src = '/art.png';
+  im.style.cssText = 'position:absolute;left:0;top:'+(head.length*ch)+'px;width:'+(W*cw)+'px;height:'+(need*ch)+'px;'
+    + 'object-fit:fill;pointer-events:none;z-index:-1;mix-blend-mode:screen;'
+    + '-webkit-mask-image:'+VIG+';mask-image:'+VIG+';filter:grayscale(1) contrast(1.05) brightness(1.08)';
+  pre.appendChild(im);
  }
  function run(){ [].slice.call(document.querySelectorAll('pre.bn')).forEach(build); }
  var t = setInterval(run, 150); setTimeout(function(){ clearInterval(t); }, 6000);
