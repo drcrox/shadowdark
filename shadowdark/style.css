@@ -474,6 +474,38 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
     padding:.3rem .55rem;font-size:.84rem;border-bottom:1px dashed var(--line)}
   .maphist .hrow:last-child{border-bottom:0}
 
+  .rost{border:1px dashed var(--line);margin:0 0 .7rem}
+  .rost.me{border-style:solid;border-color:#e6e6e6}
+  .rhead{display:flex;align-items:center;gap:.8rem;padding:.5rem .7rem;cursor:pointer;
+    border-bottom:1px dashed var(--line)}
+  .rost .chars{padding:.7rem}
+  .rname{flex:1;font-weight:700;letter-spacing:.04em}
+  .rstats{display:flex;gap:1.1rem}
+  .rstats span{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+  .rstats b{font-size:.95rem}
+  .rstats i{font-style:normal;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .rtog{width:1rem;text-align:center;color:var(--muted)}
+  /* a lost crawler stays on the roster, but reads as a record not a roster slot */
+  .card.char.lost{opacity:.55}
+  .card.char.lost h3{text-decoration:line-through}
+  .losttag{font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line);
+    padding:0 .3rem;vertical-align:middle;color:var(--muted)}
+  @media (max-width:560px){
+    .rhead{flex-wrap:wrap}
+    .rname{flex:1 0 100%}
+    .rstats{gap:.9rem}
+  }
+
+  /* the roster sections sit inside the page padding, so on a 320px phone
+     their own padding was enough to push a character card off the edge */
+  @media (max-width:560px){
+    .rost{border-left:0;border-right:0}
+    .rost .chars{padding:.6rem 0}
+    .rhead{padding:.5rem 0}
+  }
+
+  .artg{max-height:5.9rem;overflow-y:auto}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}

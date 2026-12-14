@@ -150,6 +150,7 @@ const fmtMod = n => (n >= 0 ? '+' : '') + n;
 const gearCap = c => Math.max(10, c.stats.STR) + (c.class === 'Fighter' ? Math.max(0, mod(c.stats.CON)) : 0);
 const gearUsed = c => c.gear.reduce((a,g) => a + (Number(g.slots)||0), 0);
 const longDate = s => parseYmd(s).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+function dayStr(ms){ try{ return new Date(ms).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){ return ''; } }
 const todayStr = () => ymd(new Date());
 const PARTS = [
   {k:'m', label:'Morning'},
@@ -676,12 +677,43 @@ function dayPanel(s){
   return h;
 }
 
+function rosterStats(em){
+  const mine = db.chars.filter(c=>c.owner===em);
+  const lost = mine.filter(c=>c.lost);
+  return { rolled: mine.length, lost: lost.length, living: mine.length - lost.length, chars: mine };
+}
+function rosterRow(u){
+  const s = rosterStats(u.email), me = u.email===db.session;
+  const open = ui.roster !== u.email;   // everyone expanded unless collapsed
+  const sorted = s.chars.slice().sort((a,b)=>
+    (!!a.lost - !!b.lost) || (b.level||0)-(a.level||0) || String(a.name).localeCompare(String(b.name)));
+  return `<div class="rost${me?' me':''}">
+    <div class="rhead" data-a="rosterToggle" data-v="${esc(u.email)}">
+      <div class="rname">${esc(u.name)}${u.test?' <span class="losttag">testee</span>':''}${me?' <span class="muted small">(you)</span>':''}</div>
+      <div class="rstats">
+        <span><b>${u.joined?esc(dayStr(u.joined)):'&mdash;'}</b><i>joined</i></span>
+        <span><b>${s.rolled}</b><i>rolled</i></span>
+        <span><b>${s.lost}</b><i>lost</i></span>
+      </div>
+      <div class="rtog">${open?'&minus;':'+'}</div>
+    </div>
+    ${open ? (sorted.length
+      ? `<div class="chars">${sorted.map(c=>charCard(c)).join('')}</div>`
+      : `<div class="card muted">No crawlers yet.</div>`) : ''}
+  </div>`;
+}
 function charsView(){
-  const list = myChars();
-  const others = db.chars.filter(c=>c.owner!==db.session).sort((x,y)=>(ownerName(x.owner)+x.name).localeCompare(ownerName(y.owner)+y.name));
-  return `${artTitle("My Crawlers")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>
-  ${list.length ? `<div class="chars">${list.map(c=>charCard(c)).join('')}</div>` : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
-  ${others.length ? `<div style="margin-top:1.4rem">${artTitle("Other Crawlers")}<div class="chars">${others.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
+  const mine = db.users.filter(u=>u.email===db.session);
+  const rest = db.users.filter(u=>u.email!==db.session)
+    .sort((a,b)=>(!!a.test - !!b.test) || String(a.name).localeCompare(String(b.name)));
+  const rows = [...mine, ...rest];
+  const orphans = db.chars.filter(c=>!db.users.some(u=>u.email===c.owner));
+  return `${artTitle("Roster")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>
+  ${mine.length ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  ${rows.map(u=>rosterRow(u)).join('')}
+  ${orphans.length ? `<div class="rost"><div class="rhead"><div class="rname">Unclaimed</div>
+      <div class="rstats"><span><b>${orphans.length}</b><i>rolled</i></span></div><div class="rtog"></div></div>
+    <div class="chars">${orphans.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
 }
 const ownerName = em => { const u = db.users.find(x=>x.email===em); return u ? u.name : em; };
 /* ============ RULES DATA (Shadowdark RPG v4.9.2) ============ */
@@ -870,8 +902,9 @@ function charCard(c0, preview){
   const talents = d.talentLines.filter(Boolean).map(esc);
   const wmL = d.wm.map(w=>`Weapon Mastery — ${esc(w)}: ${sgn(d.wmBonus)} attack and damage`);
   const spellList = d.spells.map(s=>esc(s)+(d.adv.includes(s)?' <span class="muted">(adv.)</span>':''));
-  return `<div class="card char">
-    <h3>${esc(c.name||'Unnamed')}</h3>
+  return `<div class="card char${c0.lost?' lost':''}">
+    <h3>${esc(c.name||'Unnamed')}${c0.lost?' <span class="losttag">lost</span>':''}</h3>
+    ${c0.lost?`<div class="small muted">Lost ${esc(dayStr(c0.lost))}</div>`:''}
     ${c0.owner!==db.session?`<div class="small">User: ${esc(ownerName(c0.owner))}</div>`:''}
     <div class="muted">Level ${d.lvl} ${esc(c.ancestry)}${d.cls!=='None'?' '+esc(d.cls):''} · ${esc(c.alignment)}${d.title?` · ${esc(d.title)}`:''}</div>
     <div class="small">HP ${d.hp} · AC ${d.ac} · XP ${c.xp}/${d.lvl*10||10}${c.background?` · ${esc(c.background)}`:''}</div>
@@ -884,6 +917,9 @@ function charCard(c0, preview){
       <ul class="tight">${d.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
     ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
     ${canEdit && !preview?`<div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c0.id}">Edit</button>
+    ${c0.lost
+      ? `<button class="btn ghost sm" data-a="foundChar" data-c="${c0.id}">Not lost after all</button>`
+      : `<button class="btn ghost sm" data-a="lostChar" data-c="${c0.id}">Mark as lost</button>`}
     <button class="btn danger sm" data-a="delChar" data-c="${c0.id}">Delete</button></div>`:''}</div>`;
 }
 
@@ -1369,6 +1405,17 @@ document.addEventListener('click', e => {
   else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
   else if(a==='newChar'){ ui.editing = ensureChar({id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, background:'', notes:''}, true); ui.view='edit'; }
   else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.editing = ensureChar(ch); ui.view='edit'; }
+  else if(a==='rosterToggle'){ ui.roster = ui.roster===t.dataset.v ? null : t.dataset.v; }
+  else if(a==='lostChar'){ const lc = charById(t.dataset.c);
+    if(!lc || (lc.owner!==db.session && !isGM())) return;
+    lc.lost = Date.now(); lc.lostBy = db.session;
+    db.events.forEach(ev=>{ const now = Date.now();
+      ev.signups = ev.signups.filter(s => s.charId!==t.dataset.c || (ev.when||0) < now); });
+  }
+  else if(a==='foundChar'){ const fc = charById(t.dataset.c);
+    if(!fc || (fc.owner!==db.session && !isGM())) return;
+    delete fc.lost; delete fc.lostBy;
+  }
   else if(a==='delChar'){ const dc = charById(t.dataset.c); if(!dc || (dc.owner!==db.session && !isGM())) return; if(!confirm('Delete this character and remove them from any crawls?')) return;
     const id = t.dataset.c; db.tomb.chars.push(id); db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
   save(); render();
@@ -1545,10 +1592,8 @@ function hexPop(liveSet){
   const h = MAP().hexes[k];
   const grid = (obj, cur, act) => `<div class="gq">${Object.entries(obj).map(([ik,[g,l]])=>`<button class="${cur===ik?'on':''}" data-a="${act}" data-v="${ik}" title="${esc(l)}">${g}</button>`).join('')}</div>`;
   return `<div class="hexpop" data-k="${k}">
-    <div class="hpt">${h.s?'Scouted':'Entered'} <span class="muted">(${label})</span> · <b>${TERRAIN[h.t]?esc(TERRAIN[h.t][1]):'&mdash;'}</b>${h.m&&MARKERS[h.m]?' · <b>'+esc(MARKERS[h.m][1])+'</b>':''}</div>
-    <div class="hpbody">
-      <div class="cap">Terrain</div>${grid(TERRAIN, h.t, 'hexT')}
-      <div class="cap">Marker</div>${grid(MARKERS, h.m, 'hexM')}</div>
+    <div class="hpt">${h.s?'Scouted':'Entered'} <span class="muted">(${label})</span></div>
+    <div class="hpbody"><div class="hpd">Paint this hex from the tile palette.</div></div>
     <div class="hpfoot hxrow"><button class="btn sm" data-a="hexPopClose">Done</button><button class="btn ghost sm" data-a="hexPopMore">More options</button></div></div>`;
 }
 function placeHexPop(hm){
@@ -1721,9 +1766,6 @@ function hexStyleView(){
     <div class="hxrow" style="justify-content:space-between"><b>Hex style</b><button class="btn ghost sm" data-a="artOpen">Close</button></div>
     <div class="small muted">Pick a layer, pick a tile, then click hexes. ${onGMMap()?'This is your private map.':'Everyone sees the same map.'}</div>
     ${layerList}
-    ${schemeRow}
-    ${bgRow}
-    ${orientRow}
     <div class="cap">Tile group</div>
     <div class="hxrow artg">${grow}</div>
 
