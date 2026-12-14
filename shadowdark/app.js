@@ -272,6 +272,7 @@ function render(){
   app.innerHTML = `
     ${actBar()}
     ${banner()}
+    <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     <div class="card menu">
       <nav>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[1] Calendar</a>
@@ -283,7 +284,6 @@ function render(){
         ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[7] Users</a>`:''}
         <button data-a="signout">[Q] Sign off</button>
       </nav>
-      <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
       ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : ui.view==='rules' ? rulesView() : ui.view==='spells' ? spellsPage() : editView()
