@@ -713,11 +713,12 @@ function charsView(){
     ? db.chars.filter(c=>c.owner===CFG.gmEmail).sort((a,b)=>(!!a.lost - !!b.lost)||String(a.name).localeCompare(String(b.name)))
     : [];
   const orphans = db.chars.filter(c=>c.owner!==CFG.gmEmail && !shown.has(c.owner));
-  return `${artTitle("Roster")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>
-  ${gmChars.length ? `<div class="rost me"><div class="rhead" style="cursor:default"><div class="rname">My crawlers</div>
-      <div class="rstats"><span><b>${gmChars.length}</b><i>rolled</i></span><span><b>${gmChars.filter(c=>c.lost).length}</b><i>lost</i></span></div>
-      <div class="rtog"></div></div><div class="chars">${gmChars.map(c=>charCard(c)).join('')}</div></div>` : ''}
-  ${(mine.length || gmChars.length) ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  return `${artTitle("Roster")}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>`}
+  ${gmChars.length ? `<div class="rost"><div class="rhead" style="cursor:default"><div class="rname">On the GM account</div>
+      <div class="rstats"><span><b>${gmChars.length}</b><i>left over</i></span></div><div class="rtog"></div></div>
+    <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
+    <div class="chars">${gmChars.map(c=>charCard(c)).join('')}</div></div>` : ''}
+  ${(mine.length || gmChars.length || isGM()) ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
   ${rows.map(u=>rosterRow(u)).join('')}
   ${orphans.length ? `<div class="rost"><div class="rhead"><div class="rname">Unclaimed</div>
       <div class="rstats"><span><b>${orphans.length}</b><i>rolled</i></span></div><div class="rtog"></div></div>
@@ -1409,9 +1410,9 @@ document.addEventListener('click', e => {
   else if(a==='editEvent'){ ui.evEdit = (ui.evEdit===t.dataset.e) ? null : t.dataset.e; }
   else if(a==='editEventCancel'){ ui.evEdit = null; }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
-  else if(a==='newRolled'){ ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:uid(), owner:db.session}, true); ui.view='edit'; }
+  else if(a==='newRolled'){ if(isGM()) return; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:uid(), owner:db.session}, true); ui.view='edit'; }
   else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
-  else if(a==='newChar'){ ui.editing = ensureChar({id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, background:'', notes:''}, true); ui.view='edit'; }
+  else if(a==='newChar'){ if(isGM()) return; ui.editing = ensureChar({id:uid(), owner:db.session, name:'', ancestry:'Human', class:'None', alignment:'Neutral', level:0, xp:0, background:'', notes:''}, true); ui.view='edit'; }
   else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.editing = ensureChar(ch); ui.view='edit'; }
   else if(a==='rosterToggle'){ ui.roster = ui.roster===t.dataset.v ? null : t.dataset.v; }
   else if(a==='lostChar'){ const lc = charById(t.dataset.c);
