@@ -348,7 +348,7 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
     font:inherit;font-size:.6rem;cursor:pointer;position:relative;padding:0;
     clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
   .tiles .tile.on{border-color:#f7f7f7;outline:2px solid #f7f7f7;outline-offset:-2px}
-  .tiles .tile span{position:absolute;left:0;right:0;bottom:2px;text-align:center;text-shadow:0 0 3px #000,0 0 2px #000}
+  .artg{max-height:5.4rem;overflow-y:auto}
   .hx.art{background-color:#262626}
 
 /* greyscale value ladder */

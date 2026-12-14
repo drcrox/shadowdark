@@ -1150,6 +1150,7 @@ document.addEventListener('click', e => {
   else if(a==='spClear'){ ui.spQ = ''; }
   else if(a==='artOpen'){ ui.artOpen = !ui.artOpen; }
   else if(a==='artTerr'){ ui.artTerr = t.dataset.v; }
+  else if(a==='artGrp'){ ui.artGrp = t.dataset.v; }
   else if(a==='artPick'){ const k = ui.artTerr || Object.keys(TERRAIN)[0]; const A = hexArt();
     if(!t.dataset.v){ delete A[k]; } else { A[k] = {id:t.dataset.v, mode:(A[k]&&A[k].mode)||'tile'}; } }
   else if(a==='artMode'){ const k = ui.artTerr || Object.keys(TERRAIN)[0]; const A = hexArt();
@@ -1453,25 +1454,30 @@ function rulesView(){
 function hexArt(){ return (db.map.art = db.map.art || {}); }
 function tileOf(t){ const a = hexArt()[t]; return a && a.id ? a : null; }
 function tileCss(id){ const x = (typeof HEXART !== 'undefined') && HEXART.find(h=>h.id===id); if(!x) return '';
-  if(x.img) return `background-image:url(${x.img});background-size:cover;background-position:center`;
+  if(x.img) return `background-image:url(${x.img});background-size:contain;background-repeat:no-repeat;background-position:center`;
   return x.css ? `background-image:${x.css};background-size:${x.sz}` : ''; }
 function hexStyleView(){
   if(typeof HEXART === 'undefined') return '';
   const open = ui.artOpen, sel = ui.artTerr;
-  if(!open) return `<div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="artOpen">Hex style</button></div>`;
+  const credit = `<p class="small muted" style="margin:.4rem 0 0">Hex tiles by Ari-Matti Toivonen (Wuggy), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`;
+  if(!open) return `<div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="artOpen">Hex style</button></div>${credit}`;
   const terr = Object.entries(TERRAIN).map(([k,[g,l]])=>{
     const a = hexArt()[k] || {};
     return `<button class="btn ghost sm${k===sel?' on':''}" data-a="artTerr" data-v="${k}">${g} ${l}</button>`;
   }).join('');
   const t = sel && TERRAIN[sel] ? sel : Object.keys(TERRAIN)[0];
   const cur = hexArt()[t] || {};
-  const tiles = HEXART.map(h=>`<button class="tile${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"
-      style="${tileCss(h.id)}"><span>${esc(h.n)}</span></button>`).join('');
+  const groups = [...new Set(HEXART.map(h=>h.g||'Patterns'))];
+  const grp = groups.includes(ui.artGrp) ? ui.artGrp : groups[0];
+  const grow = groups.map(g=>`<button class="btn ghost sm${g===grp?' on':''}" data-a="artGrp" data-v="${esc(g)}">${esc(g)}</button>`).join('');
+  const tiles = HEXART.filter(h=>(h.g||'Patterns')===grp).map(h=>`<button class="tile${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"
+      style="${tileCss(h.id)}"></button>`).join('');
   return `<div class="artpick">
     <div class="hxrow" style="justify-content:space-between"><b>Hex style</b><button class="btn ghost sm" data-a="artOpen">Close</button></div>
     <div class="small muted">Pick a terrain, then a tile. Everyone sees the same map.</div>
     <div class="hxrow">${terr}</div>
+    <div class="hxrow artg">${grow}</div>
     <div class="cap">${esc(TERRAIN[t][1])} &middot; ${cur.mode==='tile'?'tile fills the hex':'symbol on the fill'}</div>
     <div class="hxrow"><button class="btn ghost sm${cur.mode==='tile'?' on':''}" data-a="artMode" data-v="tile">Fill the hex</button><button class="btn ghost sm${cur.mode==='tile'?'':' on'}" data-a="artMode" data-v="symbol">Keep the symbol</button>${cur.id?`<button class="btn ghost sm" data-a="artPick" data-v="">Clear</button>`:''}</div>
-    <div class="tiles">${tiles}</div></div>`;
+    <div class="tiles">${tiles}</div>${credit}</div>`;
 }
