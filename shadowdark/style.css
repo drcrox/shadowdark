@@ -527,6 +527,12 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   /* the paper under the fog stays level: the hover lift was for bare parchment */
   #hexmap .hx.ghost.fogged:hover>i.tl{opacity:1;filter:none}
 
+  /* home sits above the painted stack and is never dimmed with a scouted hex */
+  #hexmap .hx .tl.home{opacity:1}
+  #hexmap .hx.seen>i.tl.home{opacity:1}
+
+  .artpick{margin-top:0;margin-bottom:.6rem}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}

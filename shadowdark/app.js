@@ -1176,15 +1176,15 @@ function mapView(){
     const papH = pap ? `<i class="tl f-paint" style="background-image:url(${pap})"></i>` : '';
     // full is now true for every hex, so the old tile branch has to check ent
     // itself: a hex with no art chosen has none, and ent.img would throw
-    const tilH = papH + (layH || (ent ? baseH + `<i class="tl" style="background-image:url(${ent.img})"></i>` + ovH + icH : ''));
+    const homeH = (a.k === HOME_KEY && homeIcon())
+      ? `<i class="tl home" style="background-image:url(${homeIcon()})"></i>` : '';
+    const tilH = papH + (layH || (ent ? baseH + `<i class="tl" style="background-image:url(${ent.img})"></i>` + ovH + icH : '')) + homeH;
     return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}${artS&&art.mode==='tile'?' art':''}${ink?' inked':''}${ink&&art.mode==='tile'?' symbig':''}${full?' full':''}" data-a="hex" data-k="${a.k}" style="${st};${artS}${full?`;z-index:${Math.round(1000+a.y)}`:''}">${symH}${tilH}${(artS&&art.mode==='tile'&&!h.m)||(ink&&!h.m)||(full&&!h.m)?'':g}</button>`;
   }).join('');
   const h = sel ? H[sel] : null;
   const panel = h ? `<div class="hexpanel"><div class="small"><b>${esc(h.n||'Unnamed hex')}</b> <span class="muted">(${sel.replace(',',', ')})</span>${h.by?` · added by ${esc(userName(h.by))}`:''}</div>
       <div class="small">Move cost: <b>${esc(TCOST[h.t]||'?')}</b>${h.s?' · <span class="muted">seen, not entered</span>':''}${h.u?' · <span style="color:#e6e6e6">unsure</span>':''}${sel===party?' · <span style="color:#c4c4c4">party is here</span>':''}</div>
       <div class="hxrow"><button class="btn ghost sm${sel===party?' on':''}" data-a="hexParty">@ Party is here</button><button class="btn ghost sm${h.s?' on':''}" data-a="hexSeen">${h.s?'Mark entered':'Mark seen only'}</button><button class="btn ghost sm${h.u?' on':''}" data-a="hexUns">? Unsure</button></div>
-      <div class="small muted">Terrain</div><div class="hxrow">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<button class="btn ghost sm${h.t===k?' on':''}" data-a="hexT" data-v="${k}">${g} ${l}</button>`).join('')}</div>
-      <div class="small muted">Marker</div><div class="hxrow">${Object.entries(MARKERS).map(([k,[g,l]])=>`<button class="btn ghost sm${h.m===k?' on':''}" data-a="hexM" data-v="${k}">${g} ${l}</button>`).join('')}</div>
       <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
     : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered. Drag the map to pan; drag its bottom-right corner to resize.</p>';
@@ -1205,9 +1205,9 @@ function mapView(){
     <p class="small muted">${onGMMap()
       ? 'Yours alone. It is never part of a save, so no player ever receives it.' + (ui.gmLocalOnly ? ' Stored in this browser only - run gm_map.sql to sync it.' : '')
       : 'Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. Hatched hexes were scouted but not entered; a small ? means unsure.'}</p>
+    ${hexStyleView()}
     <div id="hexmap" class="sc-${mapScheme()} bg-${mapBg()}${FLAT?' fl':''}${onGMMap()?' gmmap':''}" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}
-    ${hexStyleView()}
     <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">&minus;</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">+</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
     <details style="margin-top:.6rem"><summary class="small">Legend and move costs</summary><p class="small muted">${MOVE_NOTE}</p>
@@ -1544,6 +1544,45 @@ document.addEventListener('submit', e => {
 });
 boot();
 
+let _wzRAF = 0, _wzAnchor = null;
+addEventListener('wheel', e => {
+  if(!e.ctrlKey) return;
+  const hm = e.target && e.target.closest && e.target.closest('#hexmap');
+  if(!hm) return;
+  e.preventDefault();
+  const S = +hm.dataset.s; if(!S) return;
+  const inn = hm.querySelector('.hxin'); if(!inn) return;
+  // Measure rather than model. The artwork's own box already carries the
+  // scroll, the centring margin and the scale, so reading it is exact where
+  // recomputing those three was not. The correction is applied after the
+  // redraw, against the box as it actually ended up.
+  const sc0 = inn.getBoundingClientRect().width / S;
+  if(!(sc0 > 0)) return;
+  const ir = inn.getBoundingClientRect();
+  const fit = Math.max(.2, Math.min(3, (hm.clientWidth - 2) / S));
+  const zLo = Math.max(0.4, 0.2 / fit), zHi = Math.min(4, 4 / fit);
+  const z0 = ui.mapZoom || 1;
+  const z1 = Math.max(zLo, Math.min(zHi, z0 * Math.exp(-e.deltaY * 0.0015)));
+  if(z1 === z0) return;
+  // keep the first anchor of a burst: it is the point the user aimed at
+  if(!_wzAnchor) _wzAnchor = { px: (e.clientX - ir.left) / sc0,
+                               py: (e.clientY - ir.top) / sc0,
+                               cxA: e.clientX, cyA: e.clientY };
+  ui.mapZoom = z1;
+  if(!_wzRAF) _wzRAF = requestAnimationFrame(() => {
+    _wzRAF = 0;
+    const A = _wzAnchor; _wzAnchor = null;
+    render();
+    const hm2 = document.getElementById('hexmap'); if(!hm2 || !A) return;
+    const in2 = hm2.querySelector('.hxin'); if(!in2) return;
+    const sc2 = in2.getBoundingClientRect().width / (+hm2.dataset.s);
+    const r2 = in2.getBoundingClientRect();
+    hm2.scrollLeft += (r2.left + A.px * sc2) - A.cxA;
+    hm2.scrollTop  += (r2.top  + A.py * sc2) - A.cyA;
+    ui.mapScroll = { l: hm2.scrollLeft, t: hm2.scrollTop };
+  });
+}, { passive: false });
+
 /* drag to pan the map, and remember the size it is resized to */
 function mapPan(el){
   if(el._pan) return; el._pan = 1;
@@ -1709,6 +1748,15 @@ function activeLayer(){ const L = mapLayers();
 function paperTiles(){
   if(!window.__PAPER){ window.__PAPER = (typeof HEXART!=='undefined'?HEXART:[]).filter(h=>h.fam==='paint' && /blank paper/i.test(h.g||'')); }
   return window.__PAPER; }
+const HOME_KEY = '0,0';
+function homeIcon(){
+  if(window.__HOME === undefined){
+    const e = (typeof HEXART !== 'undefined' ? HEXART : [])
+      .find(h => h.fam === 'paint' && /danger-things-0*23$/.test(h.n || ''));
+    window.__HOME = e ? e.img : '';
+  }
+  return window.__HOME;
+}
 function fogTiles(){
   if(!window.__FOG){ window.__FOG = (typeof HEXART!=='undefined'?HEXART:[]).filter(h=>h.fam==='paint' && /\bfog\b/i.test(h.g||'')); }
   return window.__FOG; }
