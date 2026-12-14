@@ -703,13 +703,21 @@ function rosterRow(u){
   </div>`;
 }
 function charsView(){
-  const mine = db.users.filter(u=>u.email===db.session);
-  const rest = db.users.filter(u=>u.email!==db.session)
+  const players = db.users.filter(u=>u.email!==CFG.gmEmail);
+  const mine = players.filter(u=>u.email===db.session);
+  const rest = players.filter(u=>u.email!==db.session)
     .sort((a,b)=>(!!a.test - !!b.test) || String(a.name).localeCompare(String(b.name)));
   const rows = [...mine, ...rest];
-  const orphans = db.chars.filter(c=>!db.users.some(u=>u.email===c.owner));
+  const shown = new Set(rows.map(u=>u.email));
+  const gmChars = (db.session===CFG.gmEmail)
+    ? db.chars.filter(c=>c.owner===CFG.gmEmail).sort((a,b)=>(!!a.lost - !!b.lost)||String(a.name).localeCompare(String(b.name)))
+    : [];
+  const orphans = db.chars.filter(c=>c.owner!==CFG.gmEmail && !shown.has(c.owner));
   return `${artTitle("Roster")}<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>
-  ${mine.length ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  ${gmChars.length ? `<div class="rost me"><div class="rhead" style="cursor:default"><div class="rname">My crawlers</div>
+      <div class="rstats"><span><b>${gmChars.length}</b><i>rolled</i></span><span><b>${gmChars.filter(c=>c.lost).length}</b><i>lost</i></span></div>
+      <div class="rtog"></div></div><div class="chars">${gmChars.map(c=>charCard(c)).join('')}</div></div>` : ''}
+  ${(mine.length || gmChars.length) ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
   ${rows.map(u=>rosterRow(u)).join('')}
   ${orphans.length ? `<div class="rost"><div class="rhead"><div class="rname">Unclaimed</div>
       <div class="rstats"><span><b>${orphans.length}</b><i>rolled</i></span></div><div class="rtog"></div></div>
