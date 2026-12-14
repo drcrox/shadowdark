@@ -1149,8 +1149,9 @@ function mapView(){
   const party = liveSet.has((MAP().party||{}).k) ? MAP().party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
   const cells = all.map(a=>{
     const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
-    if(!liveSet.has(a.k)) { const pap = paperFor(a.k);
-      return `<button class="hx ghost${pap?' blank full':''}${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">${pap?`<i class="tl" style="background-image:url(${pap})"></i>`:'+'}</button>`; }
+    if(!liveSet.has(a.k)) { const pap = paperFor(a.k), fog = fogFor(a.k);
+      const inner = pap ? `<i class="tl" style="background-image:url(${pap})"></i>` + (fog?`<i class="tl fog" style="background-image:url(${fog})"></i>`:'') : '+';
+      return `<button class="hx ghost${pap?' blank full':''}${fog?' fogged':''}${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Unexplored">${inner}</button>`; }
     const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
     const art = tileOf(h.t), ent = art ? artEntry(art.id) : null;
     const ink  = !!(ent && ent.fam === 'ink');
@@ -1450,7 +1451,17 @@ function ctxSet(k, kind, v){
 }
 document.addEventListener('contextmenu', e => {
   const t = e.target.closest && e.target.closest('.hx[data-k]'); closeCtx(); if(!t) return;
-  e.preventDefault(); const k = t.dataset.k, h = MAP().hexes[k], live = h && !h.gone;
+  e.preventDefault();
+  { const k = t.dataset.k, x = layerAt(activeLayer());
+    if(x && x.tiles && x.tiles[k]){
+      const v = x.tiles[k], src = tileSrc(v);
+      const r = (((typeof v === 'object' && v.r) ? v.r : 0) + 60) % 360;
+      const m = (typeof v === 'object') ? !!v.m : false;
+      x.tiles[k] = (r || m) ? {s:src, r:r, m:m} : src;
+      save(); render();
+    }
+    return; }
+  const k = t.dataset.k, h = MAP().hexes[k], live = h && !h.gone;
   const sub = (kind, list, cur) => `<div class="ctxsub">${Object.entries(list).map(([key,[g,l]])=>`<button type="button" data-ctx="${kind}" data-v="${key}" data-k="${k}"${cur===key?' class="cur"':''}><span class="g">${g}</span> ${esc(l)}${cur===key?' <span class="ck">✓</span>':''}</button>`).join('')}${kind==='m'?`<button type="button" data-ctx="m" data-v="" data-k="${k}"><span class="g">·</span> None</button>`:''}</div>`;
   const m = document.createElement('div'); m.id = 'ctxmenu'; m.setAttribute('role','menu');
   m.innerHTML = `<div class="ctxh">${live?esc(h.n||'Unnamed hex'):'Unexplored hex'} (${k.replace(',',', ')})</div>`
@@ -1698,6 +1709,13 @@ function activeLayer(){ const L = mapLayers();
 function paperTiles(){
   if(!window.__PAPER){ window.__PAPER = (typeof HEXART!=='undefined'?HEXART:[]).filter(h=>h.fam==='paint' && /blank paper/i.test(h.g||'')); }
   return window.__PAPER; }
+function fogTiles(){
+  if(!window.__FOG){ window.__FOG = (typeof HEXART!=='undefined'?HEXART:[]).filter(h=>h.fam==='paint' && /\bfog\b/i.test(h.g||'')); }
+  return window.__FOG; }
+function fogFor(k){
+  const F = fogTiles(); if(!F.length) return '';
+  let n = 0; for(let i=0;i<k.length;i++) n = (n*17 + k.charCodeAt(i)*7) >>> 0;
+  return F[n % F.length].img; }
 function paperFor(k){
   const P = paperTiles(); if(!P.length) return '';
   let n = 0; for(let i=0;i<k.length;i++) n = (n*31 + k.charCodeAt(i)) >>> 0;
