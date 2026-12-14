@@ -268,6 +268,7 @@ function render(){
   { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
+  const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
   app.innerHTML = `
     ${actBar()}
     ${banner()}
@@ -291,10 +292,16 @@ function render(){
   ui.msg = '';
   frame(app);
   const hmEl = document.getElementById('hexmap');
-  if(hmEl){ const S = +hmEl.dataset.s, sc = Math.max(.55, Math.min(1, (hmEl.clientWidth-2)/S)), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
+  if(hmEl){ const S = +hmEl.dataset.s, fit = Math.max(.2, Math.min(3, (hmEl.clientWidth-2)/S)), sc = Math.max(.2, Math.min(4, fit * (ui.mapZoom||1))), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
     inn.style.transform = `scale(${sc})`; inn.style.transformOrigin = '0 0'; w.style.width = w.style.height = (S*sc)+'px'; w.style.position = 'relative';
-    if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; }
+    if(ui.mapCenter){ const c = ui.mapCenter; ui.mapCenter = null; ui.mapScroll = null;
+      hmEl.scrollLeft = c.x * hmEl.scrollWidth - hmEl.clientWidth/2; hmEl.scrollTop = c.y * hmEl.scrollHeight - hmEl.clientHeight/2; }
+    else if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; }
+    else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; }
     mapPan(hmEl); }
+  if(_pageY && !ui.scrollDay){ keepY.hold = Date.now() + 500;
+    const _restore = () => { if(Math.abs((window.scrollY||0) - _pageY) > 1) window.scrollTo(0, _pageY); };
+    _restore(); requestAnimationFrame(_restore); setTimeout(_restore, 60); setTimeout(_restore, 180); }
   if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
 }
 
@@ -1105,7 +1112,7 @@ function mapView(){
     <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
     <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div>
     ${panel}
-    <div class="hxrow" style="margin-top:.5rem">${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}<button class="btn ghost sm" data-a="mapFit">Recentre</button></div>
+    <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">[ &minus; ]</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">[ + ]</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
     <details style="margin-top:.6rem"><summary class="small">Legend and move costs</summary><p class="small muted">${MOVE_NOTE}</p>
       <div class="legend">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<div class="small"><span class="hx t-${k}" style="position:static;display:inline-block;vertical-align:middle;width:22px;height:25px;line-height:25px;font-size:.8rem">${g}</span> ${l}: ${esc(TCOST[k])}</div>`).join('')}</div>
@@ -1134,7 +1141,12 @@ document.addEventListener('click', e => {
   else if(a==='mapClear'){ if(!isGM()) return; if(!confirm('Clear the whole map? Every hex except the home hex is removed for everyone.')) return;
     const keep = db.map.hexes['0,0']; db.map.hexes = {'0,0': (keep && !keep.gone) ? keep : {t:'plains', m:'', n:'', by:db.session, at:Date.now()}};
     db.map.party = {k:'0,0', at:Date.now()}; ui.mapSel = null; ui.mapScroll = null; }
-  else if(a==='mapFit'){ ui.mapScroll = null; }
+  else if(a==='mapFit'){ ui.mapScroll = null; ui.mapCenter = null; }
+  else if(a==='mapZoomIn' || a==='mapZoomOut' || a==='mapZoomFit'){
+    mapKeepCentre();
+    ui.mapZoom = a==='mapZoomFit' ? 1 : Math.max(0.4, Math.min(4, (ui.mapZoom||1) * (a==='mapZoomIn' ? 1.25 : 0.8)));
+    try{ localStorage.setItem('sd-mapzoom', String(ui.mapZoom)); }catch(_){}
+  }
   else if(a==='hexParty'){ if(ui.mapSel) db.map.party = {k:ui.mapSel, at:Date.now()}; }
   else if(a==='hexUns'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.u = h.u ? 0 : 1; }); }
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
@@ -1295,3 +1307,22 @@ function mapPan(el){
       if(r.width>60){ ui.mapW=Math.round(r.width); ui.mapH=Math.round(r.height); try{ localStorage.setItem('sd-mapsz', ui.mapW+'x'+ui.mapH); }catch(_){} } }); el._ro.observe(el); }
 }
 try{ var _ms=(localStorage.getItem('sd-mapsz')||'').split('x'); if(_ms.length===2 && +_ms[0]>60){ ui.mapW=+_ms[0]; ui.mapH=+_ms[1]; } }catch(_){}
+
+/* remember where the reader was, ignoring the scroll resets a re-render causes */
+var keepY = {y:0, hold:0};
+addEventListener('scroll', function(){ if(Date.now() < keepY.hold) return; keepY.y = window.scrollY || 0; }, {passive:true});
+
+/* zoom keeps whatever is in the middle of the window in the middle */
+function mapKeepCentre(){
+  const e = document.getElementById('hexmap'); if(!e || !e.scrollWidth) return;
+  ui.mapCenter = {x:(e.scrollLeft + e.clientWidth/2)/e.scrollWidth, y:(e.scrollTop + e.clientHeight/2)/e.scrollHeight};
+}
+try{ const _mz = parseFloat(localStorage.getItem('sd-mapzoom')); if(_mz > 0.3 && _mz < 5) ui.mapZoom = _mz; }catch(_){}
+addEventListener('wheel', function(ev){
+  const e = document.getElementById('hexmap'); if(!e || !(ev.ctrlKey || ev.metaKey)) return;
+  if(!e.contains(ev.target)) return;
+  ev.preventDefault(); mapKeepCentre();
+  ui.mapZoom = Math.max(0.4, Math.min(4, (ui.mapZoom||1) * (ev.deltaY < 0 ? 1.12 : 0.89)));
+  try{ localStorage.setItem('sd-mapzoom', String(ui.mapZoom)); }catch(_){}
+  render();
+}, {passive:false});
