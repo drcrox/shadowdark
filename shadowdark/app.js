@@ -1155,7 +1155,7 @@ function mapView(){
     const art = tileOf(h.t), ent = art ? artEntry(art.id) : null;
     const ink  = !!(ent && ent.fam === 'ink');
     const painted = mapLayers().some(x => x.visible !== false && x.tiles && x.tiles[a.k]);
-    const full = painted || !!(ent && (ent.fam === 'hex' || ent.fam === 'paint' || ent.fam === 'road'));
+    const full = true;
     const artS = (art && !ink && !full) ? tileCss(art.id) : '';
     const symH = ink  ? `<i class="sym" style="background-image:url(${ent.img})"></i>` : '';
     const bEnt = (art && art.base) ? artEntry(art.base) : null;
@@ -1171,7 +1171,11 @@ function mapView(){
       const xf = tileXf(v);
       return `<i class="tl f-${e.fam}" style="background-image:url(${e.img})${xf?';'+xf:''}"></i>`;
     }).join('');
-    const tilH = layH || (full ? baseH + `<i class="tl" style="background-image:url(${ent.img})"></i>` + ovH + icH : '');
+    const pap = paperFor(a.k);
+    const papH = pap ? `<i class="tl f-paint" style="background-image:url(${pap})"></i>` : '';
+    // full is now true for every hex, so the old tile branch has to check ent
+    // itself: a hex with no art chosen has none, and ent.img would throw
+    const tilH = papH + (layH || (ent ? baseH + `<i class="tl" style="background-image:url(${ent.img})"></i>` + ovH + icH : ''));
     return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}${artS&&art.mode==='tile'?' art':''}${ink?' inked':''}${ink&&art.mode==='tile'?' symbig':''}${full?' full':''}" data-a="hex" data-k="${a.k}" style="${st};${artS}${full?`;z-index:${Math.round(1000+a.y)}`:''}">${symH}${tilH}${(artS&&art.mode==='tile'&&!h.m)||(ink&&!h.m)||(full&&!h.m)?'':g}</button>`;
   }).join('');
   const h = sel ? H[sel] : null;

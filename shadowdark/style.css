@@ -506,6 +506,13 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
 
   .artg{max-height:5.9rem;overflow-y:auto}
 
+  /* Four stacked shadows rather than one: the tight pair cuts the glyph away
+     from the art it sits on, the wide pair suppresses the busy artwork around
+     it. The letters also go brighter - a glow alone barely showed, because the
+     wordmark is thin ASCII strokes over a dense picture. */
+  pre.bn{color:#f7f7f7;
+    text-shadow:0 0 4px #000, 0 0 10px #000, 0 0 26px #000, 0 0 40px rgba(15,15,15,.8)}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}
