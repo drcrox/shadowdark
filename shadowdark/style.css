@@ -516,8 +516,12 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   /* the fog sits above its own parchment but below anything drawn on the
      explored map, so an explored hex never has fog creeping over its edge */
   #hexmap .hx.ghost.blank{z-index:1}
-  /* the fog art as the artist drew it, undarkened */
-  #hexmap .hx.ghost.fogged>i.tl.fog{opacity:.95;transition:opacity .14s}
+  /* unexplored ground recedes rather than shouting: the fog art is a light
+     grey, so it is darkened until the explored parchment reads brightest.
+     Hovering lifts it part way, which is the cue the hex can be clicked. */
+  #hexmap .hx.ghost.fogged>i.tl.fog{opacity:.95;filter:brightness(.34) contrast(1.08);
+    transition:opacity .14s, filter .14s}
+  #hexmap .hx.ghost.fogged:hover>i.tl.fog{filter:brightness(.6) contrast(1.05)}
   #hexmap .hx.ghost.fogged:hover>i.tl.fog{opacity:.62}
   #hexmap .hx.ghost.fogged.aim>i.tl.fog{opacity:.45}
   /* the paper under the fog stays level: the hover lift was for bare parchment */
