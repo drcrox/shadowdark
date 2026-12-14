@@ -312,6 +312,7 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   .hexpop input{font-size:.82rem}
   .hx.aim{outline:2px solid var(--lyel);outline-offset:-2px;color:var(--lyel)}
 
+  .menu nav{grid-auto-flow:row;grid-template-rows:none}
   .rules{margin-top:.8rem;max-width:62ch}
   .rules h3.rh2{margin:1.5rem 0 .5rem;color:var(--white);text-transform:uppercase;letter-spacing:.05em;font-size:1rem}
   .rules h3.rh2:before{content:"";} .rules h3.rh2:after{content:"";}
