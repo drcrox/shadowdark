@@ -266,3 +266,7 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
 #ctxmenu,#ctxmenu *{transition:none!important;animation:none!important}
 
   pre.bn{position:relative}
+
+  #hexmap{resize:both;min-width:240px;min-height:240px;scrollbar-width:none;cursor:grab;touch-action:pan-x pan-y}
+  #hexmap::-webkit-scrollbar{width:0;height:0}
+  #hexmap.panning{cursor:grabbing}

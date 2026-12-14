@@ -293,7 +293,8 @@ function render(){
   const hmEl = document.getElementById('hexmap');
   if(hmEl){ const S = +hmEl.dataset.s, sc = Math.max(.55, Math.min(1, (hmEl.clientWidth-2)/S)), w = hmEl.querySelector('.hxw'), inn = hmEl.querySelector('.hxin');
     inn.style.transform = `scale(${sc})`; inn.style.transformOrigin = '0 0'; w.style.width = w.style.height = (S*sc)+'px'; w.style.position = 'relative';
-    if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; } }
+    if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; } else { hmEl.scrollLeft = S*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = S*sc/2 - hmEl.clientHeight/2; }
+    mapPan(hmEl); }
   if(ui.scrollDay){ ui.scrollDay=false; if(window.innerWidth<=850){ const dp=document.getElementById('daypanel'); if(dp) setTimeout(()=>dp.scrollIntoView({behavior:'smooth',block:'start'}),30); } }
 }
 
@@ -601,6 +602,20 @@ function sysInfo(){
   const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
   return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Crawlers',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
 }
+function editEventForm(e){
+  const gm = isGM(), openParts = PARTS.filter(p => has(db.avail,e.date,p.k));
+  return `<form data-f="editEvent" data-e="${e.id}" style="margin-top:.6rem;border:1px dashed #1f4a27;padding:.6rem">
+    <label>Title</label><input name="title" required value="${esc(e.title)}">
+    <div class="row"><div><label>Date</label>${gm?`<input type="date" name="date" required min="${todayStr()}" value="${esc(e.date)}">`:`<input type="date" name="date" value="${esc(e.date)}" disabled><input type="hidden" name="date" value="${esc(e.date)}">`}</div>
+    <div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptionsSel(gm?PARTS:(openParts.length?openParts:PARTS), evLocalHM(e))}</select></div>
+    <div><label>Max players</label><input name="max" type="number" min="${Math.max(1,e.signups.length)}" max="12" value="${e.max}" required></div></div>
+    <label>Target / location</label><input name="location" value="${esc(e.location||'')}">
+    <label>Notes</label><textarea name="notes">${esc(e.notes||'')}</textarea>
+    <p class="small muted">Everyone signed up keeps their place. Changing the time shows in each person's own time zone.</p>
+    <p><button class="btn" type="submit">Save changes</button> <button class="btn ghost sm" type="button" data-a="editEventCancel">Cancel</button></p></form>`;
+}
+function timeOptionsSel(parts, sel){ return timeOptions(parts).replace('value="'+sel+'"', 'value="'+sel+'" selected'); }
+function evLocalHM(e){ try{ const d = new Date(e.ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }catch(_){ return ''; } }
 function dayPanel(s){
   const past = s < todayStr(), evs = eventsOn(s), mine = myChars(), gm = isGM(), my = myAvailMap();
   const openParts = PARTS.filter(p => has(db.avail,s,p.k));
@@ -628,7 +643,8 @@ function dayPanel(s){
         !free.length ? '<span class="muted small">Create a character first to sign up.</span>' :
         `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
       }
-      ${(gm||e.creator===db.session)&&!past?`<button class="btn danger sm" style="margin-top:.5rem" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button>`:''}</div>
+      ${(gm||e.creator===db.session)&&!past?`<div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="editEvent" data-e="${e.id}">${ui.evEdit===e.id?'Close editor':'Edit crawl'}</button><button class="btn danger sm" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button></div>`:''}
+      ${ui.evEdit===e.id&&(gm||e.creator===db.session)&&!past?editEventForm(e):''}</div>
     </div>`;
   }).join('');
   if((openParts.length || gm) && !past){
@@ -1084,11 +1100,12 @@ function mapView(){
       <div class="small muted">Marker</div><div class="hxrow">${Object.entries(MARKERS).map(([k,[g,l]])=>`<button class="btn ghost sm${h.m===k?' on':''}" data-a="hexM" data-v="${k}">${g} ${l}</button>`).join('')}</div>
       <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
-    : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered.</p>';
+    : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered. Drag the map to pan; drag its bottom-right corner to resize.</p>';
   return `<div class="card">${artTitle('Map')}
     <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
-    <div id="hexmap" data-s="${S}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div>
+    <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div>
     ${panel}
+    <div class="hxrow" style="margin-top:.5rem">${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}<button class="btn ghost sm" data-a="mapFit">Recentre</button></div>
     <div class="small muted" style="margin-top:.6rem">${live.filter(k=>!H[k].s).length} entered${live.some(k=>H[k].s)?`, ${live.filter(k=>H[k].s).length} seen`:''}</div>
     <details style="margin-top:.6rem"><summary class="small">Legend and move costs</summary><p class="small muted">${MOVE_NOTE}</p>
       <div class="legend">${Object.entries(TERRAIN).map(([k,[g,l]])=>`<div class="small"><span class="hx t-${k}" style="position:static;display:inline-block;vertical-align:middle;width:22px;height:25px;line-height:25px;font-size:.8rem">${g}</span> ${l}: ${esc(TCOST[k])}</div>`).join('')}</div>
@@ -1114,6 +1131,10 @@ document.addEventListener('click', e => {
   else if(a==='hex'){ ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
   else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
   else if(a==='schedToggle'){ ui.sched = !ui.sched; ui.schedDraft = null; }
+  else if(a==='mapClear'){ if(!isGM()) return; if(!confirm('Clear the whole map? Every hex except the home hex is removed for everyone.')) return;
+    const keep = db.map.hexes['0,0']; db.map.hexes = {'0,0': (keep && !keep.gone) ? keep : {t:'plains', m:'', n:'', by:db.session, at:Date.now()}};
+    db.map.party = {k:'0,0', at:Date.now()}; ui.mapSel = null; ui.mapScroll = null; }
+  else if(a==='mapFit'){ ui.mapScroll = null; }
   else if(a==='hexParty'){ if(ui.mapSel) db.map.party = {k:ui.mapSel, at:Date.now()}; }
   else if(a==='hexUns'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.u = h.u ? 0 : 1; }); }
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
@@ -1140,6 +1161,8 @@ document.addEventListener('click', e => {
   else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
   else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); delete db.pavail[em]; }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
+  else if(a==='editEvent'){ ui.evEdit = (ui.evEdit===t.dataset.e) ? null : t.dataset.e; }
+  else if(a==='editEventCancel'){ ui.evEdit = null; }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
   else if(a==='newRolled'){ ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:uid(), owner:db.session}, true); ui.view='edit'; }
   else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
@@ -1209,6 +1232,19 @@ document.addEventListener('submit', e => {
     if(v.char) ev.signups.push({charId:v.char, owner:db.session});
     db.events.push(ev); ui.msg = 'Crawl created.'; ui.sched = false; ui.schedDraft = null;
   }
+  else if(kind==='editEvent'){
+    const ev = db.events.find(x=>x.id===f.dataset.e);
+    if(!ev || !(isGM() || ev.creator===db.session)) return;
+    const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh);
+    const dateStr = v.date || ev.date, dd = parseYmd(dateStr);
+    const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
+    const want = Math.max(1, +v.max || ev.max);
+    if(want < ev.signups.length){ ui.msg = 'Max players cannot be below the number already signed up ('+ev.signups.length+').'; save(); render(); return; }
+    ev.title = String(v.title||'').trim() || ev.title; ev.location = String(v.location||'').trim(); ev.notes = String(v.notes||'').trim();
+    ev.max = want; ev.date = dateStr; ev.part = pk; ev.ts = when.getTime(); ev.tz = myTz();
+    ev.editedBy = db.session; ev.editedAt = Date.now();
+    ui.evEdit = null; ui.msg = 'Crawl updated.';
+  }
   else if(kind==='signup'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
     if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session))ev.signups.push({charId:v.char, owner:db.session});
@@ -1234,3 +1270,28 @@ document.addEventListener('submit', e => {
   save(); render();
 });
 boot();
+
+/* drag to pan the map, and remember the size it is resized to */
+function mapPan(el){
+  if(el._pan) return; el._pan = 1;
+  var down=false, moved=false, sx=0, sy=0, cl=0, ct=0;
+  function move(e){
+    if(!down) return; var dx=e.clientX-sx, dy=e.clientY-sy;
+    if(!moved){ if(Math.abs(dx)+Math.abs(dy) < 6) return; moved=true; el.classList.add('panning'); }
+    el.scrollLeft = cl-dx; el.scrollTop = ct-dy;
+    if(e.cancelable) e.preventDefault();
+  }
+  function up(){
+    removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
+    if(moved) el._blockClick = Date.now();
+    down=false; el.classList.remove('panning');
+  }
+  el.addEventListener('pointerdown', function(e){
+    if(e.button) return; down=true; moved=false; sx=e.clientX; sy=e.clientY; cl=el.scrollLeft; ct=el.scrollTop;
+    addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  });
+  el.addEventListener('click', function(e){ if(el._blockClick && Date.now()-el._blockClick < 300){ e.stopPropagation(); e.preventDefault(); } }, true);
+  if(window.ResizeObserver && !el._ro){ el._ro = new ResizeObserver(function(){ var r=el.getBoundingClientRect();
+      if(r.width>60){ ui.mapW=Math.round(r.width); ui.mapH=Math.round(r.height); try{ localStorage.setItem('sd-mapsz', ui.mapW+'x'+ui.mapH); }catch(_){} } }); el._ro.observe(el); }
+}
+try{ var _ms=(localStorage.getItem('sd-mapsz')||'').split('x'); if(_ms.length===2 && +_ms[0]>60){ ui.mapW=+_ms[0]; ui.mapH=+_ms[1]; } }catch(_){}
