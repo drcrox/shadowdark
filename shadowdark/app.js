@@ -1140,6 +1140,7 @@ document.addEventListener('click', e => {
   else if(a==='hexScout' || a==='hexEnter'){ const k = ui.hexNew; if(!k) return;
     db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
     if(a==='hexScout') db.map.hexes[k].s = 1;
+    else db.map.party = {k:k, at:Date.now()};      // entering a hex takes the party with you
     ui.hexNew = null; ui.mapSel = k; ui.hexPop = k; }
   else if(a==='rulesGo'){ ui.rulesSec = t.dataset.s; scrollTo(0,0); }
   else if(a==='spClass'){ ui.spClass = t.dataset.v; }
