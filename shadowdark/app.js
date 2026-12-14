@@ -265,7 +265,7 @@ function render(){
     app.innerHTML = authView(); frame(app); fitLogin(); return;
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
-  { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
@@ -278,14 +278,15 @@ function render(){
         <a href="map.html" class="${ui.view==='map'?'on':''}">[2] Map</a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[3] Crawlers</a>
         <a href="rules.html" class="${ui.view==='rules'?'on':''}">[4] Rules</a>
-        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[5] Profile</a>
-        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[6] Users</a>`:''}
+        <a href="spells.html" class="${ui.view==='spells'?'on':''}">[5] Spells</a>
+        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[6] Profile</a>
+        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[7] Users</a>`:''}
         <button data-a="signout">[Q] Sign off</button>
       </nav>
       <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : ui.view==='rules' ? rulesView() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : ui.view==='rules' ? rulesView() : ui.view==='spells' ? spellsPage() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -1420,6 +1421,14 @@ function spellFinder(){
     ${body || '<p class="small muted">Nothing on this list matches.</p>'}
     <p class="small muted">${n} spell${n===1?'':'s'} &middot; DC is 10 + tier, ${cls==='priest'?'Wisdom':'Intelligence'} for the check. Summaries, not the rulebook's wording.</p></div>`;
 }
+function spellsPage(){
+  if(typeof RULES_SPELLS === 'undefined') return '<div class="card"><p class="muted">Spells are still loading.</p></div>';
+  const cls = ui.spClass || 'wizard';
+  const rem = (typeof RULES_CAST !== 'undefined' && RULES_CAST[cls]) ? `<details style="margin-top:.9rem"><summary class="small">${cls==='priest'?'Priest':'Wizard'} casting reminders</summary><div class="rules">${RULES_CAST[cls]}</div></details>` : '';
+  return `<div class="card">${artTitle('Spells')}
+    <p class="small muted">Summaries for play, not the rulebook's wording. Shadowdark RPG is published by The Arcane Library.</p>
+    ${spellFinder()}${rem}</div>`;
+}
 function rulesView(){
   if(typeof RULES === 'undefined') return '<div class="card"><p class="muted">Rules are still loading.</p></div>';
   const sec = RULES[ui.rulesSec] ? ui.rulesSec : RULES_ORDER[0];
@@ -1429,6 +1438,5 @@ function rulesView(){
   return `<div class="card">${artTitle('Rules')}
     <p class="small muted">A short reference for the table. It is not the rulebook: spell descriptions, talents, monsters, treasure and the GM chapters are not here. Shadowdark RPG is published by The Arcane Library.</p>
     <div class="hxrow rtabs">${tabs}</div>
-    ${sec==='04-magic' ? spellFinder() : ''}
     <div class="rules">${RULES[sec].h}</div>${feet}</div>`;
 }
