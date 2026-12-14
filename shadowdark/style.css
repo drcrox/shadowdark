@@ -266,7 +266,3 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
 #ctxmenu,#ctxmenu *{transition:none!important;animation:none!important}
 
   pre.bn{position:relative}
-
-  body{background:transparent}
-  #bgfield{position:fixed;top:0;right:0;bottom:0;z-index:-1;pointer-events:none;user-select:none;white-space:pre;overflow:hidden;line-height:1;color:#3f7a45}
-  pre.bn,.bw,.rq-ban{background:var(--bg)}
