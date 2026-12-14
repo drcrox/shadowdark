@@ -25,7 +25,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const TOKEN_KEY = 'wm-token-v1';
 const net = { token: localStorage.getItem(TOKEN_KEY) || '', version: 0, last: '', busy: false, again: false, status: '' };
 let db = null;
-const RESERVED = ['session'];
+const RESERVED = ['session', 'gm'];
 async function rpc(fn, body){
   const r = await fetch(CFG.supabaseUrl + '/rest/v1/rpc/' + fn, { method:'POST', headers:{ apikey: CFG.supabaseKey, 'Content-Type':'application/json' }, body: JSON.stringify(body) });
   if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -45,7 +45,8 @@ function norm(d){
   return d;
 }
 const shared = () => { const o = {}; Object.keys(db).forEach(k => { if(!RESERVED.includes(k)) o[k] = db[k]; }); return o; };
-function adopt(data, version, email){ db = norm(JSON.parse(JSON.stringify(data))); net.real = email; db.session = (email===CFG.gmEmail && ui.actAs && db.users.some(u=>u.email===ui.actAs&&u.test)) ? ui.actAs : (ssSet('sd-actas',null), ui.actAs=null, email); net.version = version; net.last = JSON.stringify(shared()); }
+function adopt(data, version, email){ const keepGM = db && db.gm;
+  db = norm(JSON.parse(JSON.stringify(data))); if(keepGM) db.gm = keepGM; net.real = email; db.session = (email===CFG.gmEmail && ui.actAs && db.users.some(u=>u.email===ui.actAs&&u.test)) ? ui.actAs : (ssSet('sd-actas',null), ui.actAs=null, email); net.version = version; net.last = JSON.stringify(shared()); }
 // When two people save at once: keep the server's copy, then re-apply what this person owns.
 function merge(R, L, me){
   const gm = (net.real||me) === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
@@ -73,7 +74,9 @@ function merge(R, L, me){
 }
 let saveTimer = null;
 function setStatus(t){ net.status = t; const el = document.getElementById('netstat'); if(el) el.textContent = t; }
-function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(push, 250); }
+function save(){
+  if(typeof onGMMap === 'function' && onGMMap()){ gmSave(); return; }
+  clearTimeout(saveTimer); saveTimer = setTimeout(push, 250); }
 async function go(url){ clearTimeout(saveTimer); const idle = async () => { for(let i=0;i<50&&net.busy;i++) await new Promise(r=>setTimeout(r,100)); }; await idle(); try{ await push(); await idle(); }catch(e){} location.href = url; }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.menu nav a[href]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); go(a.getAttribute('href')); });
 async function push(){
@@ -1089,18 +1092,42 @@ const MOVE_NOTE = 'Hexes cost 1 to enter (normal) or 2 (difficult). Walking 4 he
 const HEXDIR = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
 const hexKey = (q,r) => q+','+r, hexQR = k => k.split(',').map(Number);
 function mapView(){
-  const H = db.map.hexes, live = Object.keys(H).filter(k=>!H[k].gone), liveSet = new Set(live), ghosts = new Set();
+  const H = MAP().hexes, live = Object.keys(H).filter(k=>!H[k].gone), liveSet = new Set(live), ghosts = new Set();
   live.forEach(k=>{ const [q,r] = hexQR(k); HEXDIR.forEach(([dq,dr])=>{ const nk = hexKey(q+dq,r+dr); if(!liveSet.has(nk)) ghosts.add(nk); }); });
-  const W=34, HH=38, RS=29, PAD=10, pos = k => { const [q,r] = hexQR(k); return {x:W*(q+r/2), y:RS*r}; };
+  const FLAT = !!(MAP() && MAP().flat);
+  const W = FLAT?38:34, HH = FLAT?33:38, RS = FLAT?0:29, CS = FLAT?28.5:0, PAD = 10;
+  const pos = FLAT
+    ? k => { const [q,r] = hexQR(k); return {x: CS*q, y: HH*(r + q/2)}; }
+    : k => { const [q,r] = hexQR(k); return {x: W*(q+r/2), y: RS*r}; };
   const all = [...live, ...ghosts].map(k=>({k, ...pos(k)}));
   const R0 = Math.max(W*3.2, ...all.map(a=>Math.max(Math.abs(a.x)+W/2, Math.abs(a.y)+HH/2))), S = Math.ceil(2*R0 + 2*PAD);
-  const party = liveSet.has((db.map.party||{}).k) ? db.map.party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
+  const party = liveSet.has((MAP().party||{}).k) ? MAP().party.k : '0,0', sel = ui.mapSel && liveSet.has(ui.mapSel) ? ui.mapSel : null;
   const cells = all.map(a=>{
     const h = H[a.k], st = `left:${S/2+a.x-W/2}px;top:${S/2+a.y-HH/2}px`;
-    if(!liveSet.has(a.k)) return `<button class="hx ghost${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">+</button>`;
+    if(!liveSet.has(a.k)) { const pap = paperFor(a.k);
+      return `<button class="hx ghost${pap?' blank full':''}${ui.hexNew===a.k?' aim':''}" data-a="hexAdd" data-k="${a.k}" style="${st}" title="Explore this hex">${pap?`<i class="tl" style="background-image:url(${pap})"></i>`:'+'}</button>`; }
     const g = h.m && MARKERS[h.m] ? MARKERS[h.m][0] : (TERRAIN[h.t] ? TERRAIN[h.t][0] : '?');
-    const art = tileOf(h.t), artS = art ? tileCss(art.id) : '';
-    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}${artS&&art.mode==='tile'?' art':''}" data-a="hex" data-k="${a.k}" style="${st};${artS}">${artS&&art.mode==='tile'&&!h.m?'':g}</button>`;
+    const art = tileOf(h.t), ent = art ? artEntry(art.id) : null;
+    const ink  = !!(ent && ent.fam === 'ink');
+    const painted = mapLayers().some(x => x.visible !== false && x.tiles && x.tiles[a.k]);
+    const full = painted || !!(ent && (ent.fam === 'hex' || ent.fam === 'paint' || ent.fam === 'road'));
+    const artS = (art && !ink && !full) ? tileCss(art.id) : '';
+    const symH = ink  ? `<i class="sym" style="background-image:url(${ent.img})"></i>` : '';
+    const bEnt = (art && art.base) ? artEntry(art.base) : null;
+    const baseH = (full && bEnt) ? `<i class="tl bs" style="background-image:url(${bEnt.img})"></i>` : '';
+    const ovH = (full && Array.isArray(h.ov)) ? h.ov.map(id => {
+        const e = artEntry(id); return e ? `<i class="tl ov" style="background-image:url(${e.img})"></i>` : ''; }).join('') : '';
+    const icH = (full && Array.isArray(h.ic)) ? h.ic.map(id => {
+        const e = artEntry(id); return e ? `<i class="tl ic" style="background-image:url(${e.img})"></i>` : ''; }).join('') : '';
+    const LY = mapLayers();
+    const layH = LY.filter(x => x.visible !== false).map(x => {
+      const v = x.tiles && x.tiles[a.k]; if(!v) return '';
+      const e = artEntry(tileSrc(v)); if(!e) return '';
+      const xf = tileXf(v);
+      return `<i class="tl f-${e.fam}" style="background-image:url(${e.img})${xf?';'+xf:''}"></i>`;
+    }).join('');
+    const tilH = layH || (full ? baseH + `<i class="tl" style="background-image:url(${ent.img})"></i>` + ovH + icH : '');
+    return `<button class="hx t-${TERRAIN[h.t]?h.t:'unk'}${h.m?' mk':''}${h.s?' seen':''}${h.u?' uns':''}${a.k===party?' pty':''}${a.k===sel?' sel':''}${artS&&art.mode==='tile'?' art':''}${ink?' inked':''}${ink&&art.mode==='tile'?' symbig':''}${full?' full':''}" data-a="hex" data-k="${a.k}" style="${st};${artS}${full?`;z-index:${Math.round(1000+a.y)}`:''}">${symH}${tilH}${(artS&&art.mode==='tile'&&!h.m)||(ink&&!h.m)||(full&&!h.m)?'':g}</button>`;
   }).join('');
   const h = sel ? H[sel] : null;
   const panel = h ? `<div class="hexpanel"><div class="small"><b>${esc(h.n||'Unnamed hex')}</b> <span class="muted">(${sel.replace(',',', ')})</span>${h.by?` · added by ${esc(userName(h.by))}`:''}</div>
@@ -1112,8 +1139,23 @@ function mapView(){
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
     : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered. Drag the map to pan; drag its bottom-right corner to resize.</p>';
   return `<div class="card">${artTitle('Map')}
-    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. The party sits inside a ring that inverts its hex, so it shows on any terrain. Hatched hexes were scouted but not entered; a small ? means unsure.</p>
-    <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
+    ${isGM()?`<div class="maptabs">
+      <button class="btn ghost sm${onGMMap()?'':' on'}" data-a="mapTab" data-v="">Shared map</button>
+      <button class="btn ghost sm${onGMMap()?' on':''}" data-a="mapTab" data-v="gm">GM map</button>
+    </div>`:''}
+    ${onGMMap() ? '' : `<div class="savebar${mapDirty()?' dirty':''}">
+      ${mapDirty()
+        ? `<span><b>Unsaved changes.</b> Nobody else can see them yet.${mapStale()?' <span class="warn">Someone else has saved the map since you started - saving will replace theirs.</span>':''}</span>
+           <span class="hxrow"><button class="btn sm" data-a="mapSave">Save map</button><button class="btn ghost sm" data-a="mapDiscard">Discard</button></span>`
+        : `<span class="muted">Saved.${mapHist().length?` ${mapHist().length} earlier version${mapHist().length===1?'':'s'} kept.`:''}</span>
+           ${mapHist().length?`<button class="btn ghost sm" data-a="mapHistOpen">${ui.histOpen?'Hide history':'History'}</button>`:''}`}
+    </div>${(ui.histOpen && !mapDirty()) ? `<div class="maphist">${mapHist().map((e,i)=>
+      `<div class="hrow"><span>${esc(userName(e.by)||'someone')} &middot; ${mapAgo(e.at)}${e.note?` &middot; <i>${esc(e.note)}</i>`:''}</span>${isGM()?`<button class="btn ghost sm" data-a="mapRestore" data-v="${i}">Restore this</button>`:'<span class="small muted">GM restores</span>'}</div>`
+      ).join('')}</div>` : ''}`}
+    <p class="small muted">${onGMMap()
+      ? 'Yours alone. It is never part of a save, so no player ever receives it.' + (ui.gmLocalOnly ? ' Stored in this browser only - run gm_map.sql to sync it.' : '')
+      : 'Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. Hatched hexes were scouted but not entered; a small ? means unsure.'}</p>
+    <div id="hexmap" class="sc-${mapScheme()} bg-${mapBg()}${FLAT?' fl':''}${onGMMap()?' gmmap':''}" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}
     ${hexStyleView()}
     <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">&minus;</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">+</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>
@@ -1123,7 +1165,94 @@ function mapView(){
       <div class="legend">${Object.entries(MARKERS).map(([k,[g,l]])=>`<div class="small">${g} ${l}</div>`).join('')}</div></details>
   </div>`;
 }
-function hexTouch(k, f){ const h = db.map.hexes[k]; f(h); h.by = db.session; h.at = Date.now(); }
+const GMKEY = 'wm_gm_map';
+let gmTimer = 0, gmLoaded = false;
+function gmStash(){ try{ localStorage.setItem(GMKEY, JSON.stringify(db.gm||{})); }catch(e){} }
+function gmLocal(){ try{ return JSON.parse(localStorage.getItem(GMKEY)||'null'); }catch(e){ return null; } }
+async function gmPull(){
+  if(gmLoaded || !isGM() || !net.token) return; gmLoaded = true;
+  try{ const r = await rpc('wm_gm_load', { p_token: net.token });
+       if(r && r.ok && r.data){ db.gm = r.data; gmStash(); render(); return; } }
+  catch(e){ ui.gmLocalOnly = true; }
+  const L = gmLocal(); if(L){ db.gm = L; render(); }
+}
+function gmSave(){
+  if(!isGM()) return; gmStash();
+  clearTimeout(gmTimer);
+  gmTimer = setTimeout(async () => {
+    try{ const r = await rpc('wm_gm_save', { p_token: net.token, p_data: db.gm || {} });
+         ui.gmLocalOnly = !(r && r.ok); }
+    catch(e){ ui.gmLocalOnly = true; }
+    }, 600);
+}
+const MAPHIST_MAX = 12, MAPHIST_BYTES = 700000;
+function mapAgo(ts){
+  const s = Math.max(0, Math.round((Date.now() - ts)/1000));
+  if(s < 90) return 'just now';
+  const m = Math.round(s/60); if(m < 90) return m + ' minutes ago';
+  const h = Math.round(m/60); if(h < 36) return h + ' hours ago';
+  return Math.round(h/24) + ' days ago';
+}
+function mapNorm(m){
+  if(!m.hexes || typeof m.hexes !== 'object') m.hexes = {};
+  if(!Array.isArray(m.layers)) m.layers = LAYER_DEFAULTS.map(l => ({label:l, visible:true, tiles:{}}));
+  // hexArt() lazily creates this on first read, which is not an edit either
+  if(!m.art || typeof m.art !== 'object') m.art = {};
+  return m;
+}
+function mapDraft(){
+  if(!ui.draft){
+    // normalise the copy, not db.map: the defaults mapLayers() would add are
+    // not an edit, and baselining after them is what keeps a freshly opened
+    // map from claiming it has unsaved changes
+    ui.draft = mapNorm(JSON.parse(JSON.stringify(db.map || {})));
+    ui.draftBase = JSON.stringify(ui.draft);
+    ui.draftVer = net.version;
+  }
+  return ui.draft;
+}
+function mapDirty(){ return !!(ui.draft && JSON.stringify(ui.draft) !== ui.draftBase); }
+function mapStale(){ return !!(ui.draft && net.version !== ui.draftVer); }
+function mapDiscard(){ ui.draft = null; ui.draftBase = ''; ui.mapSel = null; }
+function mapHist(){ if(!Array.isArray(db.maphist)) db.maphist = []; return db.maphist; }
+function mapFile(snap, note){
+  const H = mapHist();
+  H.unshift({ at: Date.now(), by: db.session, note: note || '', snap: snap });
+  while(H.length > MAPHIST_MAX) H.pop();
+  while(H.length > 1 && JSON.stringify(H).length > MAPHIST_BYTES) H.pop();
+}
+function mapCommit(){
+  if(!mapDirty()) { mapDiscard(); return; }
+  mapFile(ui.draftBase, mapStale() ? 'saved over a newer map' : '');
+  db.map = ui.draft; ui.draft = null; ui.draftBase = '';
+  save();
+  ui.msg = 'Map saved. ' + mapHist().length + ' version' + (mapHist().length===1?'':'s') + ' kept.';
+}
+function mapRestore(i){
+  const H = mapHist(), e = H[i]; if(!e) return;
+  let snap; try{ snap = JSON.parse(e.snap); }catch(err){ ui.msg = 'That saved map could not be read.'; return; }
+  mapFile(JSON.stringify(db.map || {}), 'before restoring an earlier map');
+  db.map = snap; ui.draft = null; ui.draftBase = ''; ui.mapSel = null;
+  save();
+  ui.msg = 'Map restored to how it was ' + mapAgo(e.at) + '.';
+}
+function MAP(){
+  if(ui.mapTab === 'gm' && isGM()){
+    if(!db.gm || typeof db.gm !== 'object') db.gm = {};
+    if(!db.gm.map || typeof db.gm.map !== 'object') db.gm.map = {};
+    const m = db.gm.map;
+    if(!m.hexes || typeof m.hexes !== 'object') m.hexes = {};
+    if(!m.hexes['0,0']) m.hexes['0,0'] = {t:'plains', m:'', n:'Start', by:db.session, at:Date.now()};
+    return m;
+  }
+  if(!db.map || typeof db.map !== 'object') db.map = {};
+  if(!db.map.hexes || typeof db.map.hexes !== 'object') db.map.hexes = {};
+  const d = mapDraft();
+  if(!d.hexes || typeof d.hexes !== 'object') d.hexes = {};
+  return d;
+}
+function onGMMap(){ return ui.mapTab === 'gm' && isGM(); }
+function hexTouch(k, f){ const h = MAP().hexes[k]; f(h); h.by = db.session; h.at = Date.now(); }
 
 /* ============ EVENTS ============ */
 document.addEventListener('click', e => {
@@ -1140,9 +1269,9 @@ document.addEventListener('click', e => {
   if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; ui.mapScroll = null; }
   else if(a==='hexAdd'){ ui.hexNew = t.dataset.k; ui.hexPop = null; ui.mapSel = null; }
   else if(a==='hexScout' || a==='hexEnter'){ const k = ui.hexNew; if(!k) return;
-    db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
-    if(a==='hexScout') db.map.hexes[k].s = 1;
-    else db.map.party = {k:k, at:Date.now()};      // entering a hex takes the party with you
+    MAP().hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
+    if(a==='hexScout') MAP().hexes[k].s = 1;
+    else MAP().party = {k:k, at:Date.now()};      // entering a hex takes the party with you
     ui.hexNew = null; ui.mapSel = k; ui.hexPop = k; }
   else if(a==='rulesGo'){ ui.rulesSec = t.dataset.s; scrollTo(0,0); }
   else if(a==='spClass'){ ui.spClass = t.dataset.v; }
@@ -1155,25 +1284,63 @@ document.addEventListener('click', e => {
     if(!t.dataset.v){ delete A[k]; } else { A[k] = {id:t.dataset.v, mode:(A[k]&&A[k].mode)||'tile'}; } }
   else if(a==='artMode'){ const k = ui.artTerr || Object.keys(TERRAIN)[0]; const A = hexArt();
     if(A[k]) A[k].mode = t.dataset.v; }
+  else if(a==='mapSave'){ mapCommit(); }
+  else if(a==='mapDiscard'){ mapDiscard(); ui.msg = 'Unsaved map changes discarded.'; }
+  else if(a==='mapHistOpen'){ ui.histOpen = !ui.histOpen; }
+  else if(a==='mapRestore'){ if(!isGM()) return; mapRestore(+t.dataset.v); }
+  else if(a==='mapTab'){ if(!isGM()) return; ui.mapTab = t.dataset.v || ''; ui.mapSel = null; ui.mapScroll = null; if(ui.mapTab==='gm') gmPull(); render(); }
+  else if(a==='mapScheme'){ if(!isGM()) return; MAP().scheme = t.dataset.v; }
+  else if(a==='artBase'){ const k = ui.artTerr || Object.keys(TERRAIN)[0]; const A = hexArt();
+    if(!A[k]) A[k] = {id:'', mode:'tile'};
+    if(t.dataset.v) A[k].base = t.dataset.v; else delete A[k].base; }
+  else if(a==='lyrPick'){ ui.layer = +t.dataset.i; }
+  else if(a==='lyrVis'){ const x = layerAt(+t.dataset.i); if(x) x.visible = x.visible === false; }
+  else if(a==='lyrAdd'){ const L = mapLayers(); const nm = prompt('Name for the new layer', 'Layer ' + (L.length+1));
+    if(nm){ L.push({label:nm, visible:true, tiles:{}}); ui.layer = L.length-1; } }
+  else if(a==='lyrRename'){ const x = layerAt(+t.dataset.i); if(x){ const nm = prompt('Rename layer', x.label); if(nm) x.label = nm; } }
+  else if(a==='lyrDel'){ const L = mapLayers(), i = +t.dataset.i; const x = L[i];
+    if(x && confirm(`Delete the layer "${x.label}" and everything painted on it?`)){ L.splice(i,1);
+      if(!L.length) L.push({label:'Layer 1', visible:true, tiles:{}});
+      ui.layer = Math.min(ui.layer, L.length-1); } }
+  else if(a==='lyrUp'){ const L = mapLayers(), i = +t.dataset.i;
+    if(i < L.length-1){ const x = L.splice(i,1)[0]; L.splice(i+1,0,x); if(ui.layer===i) ui.layer = i+1; } }
+  else if(a==='lyrDown'){ const L = mapLayers(), i = +t.dataset.i;
+    if(i > 0){ const x = L.splice(i,1)[0]; L.splice(i-1,0,x); if(ui.layer===i) ui.layer = i-1; } }
+  else if(a==='paintToggle'){ ui.paint = !ui.paint; if(ui.paint) ui.paintErase = false; }
+  else if(a==='paintErase'){ ui.paintErase = !ui.paintErase; if(ui.paintErase) ui.paint = true; }
+  else if(a==='paintPick'){ ui.paintTile = t.dataset.v; ui.paint = true; ui.paintErase = false; }
+  else if(a==='paintRot'){ ui.paintRot = ((ui.paintRot|0) + (t.dataset.v==='-'?300:60)) % 360; }
+  else if(a==='paintMir'){ ui.paintMir = !ui.paintMir; }
+  else if(a==='paintReset'){ ui.paintRot = 0; ui.paintMir = false; }
+  else if(a==='mapBg'){ if(!isGM()) return; MAP().bg = t.dataset.v; }
+  else if(a==='mapOrient'){ if(!isGM()) return; MAP().flat = !!t.dataset.v; }
   else if(a==='hexPopClose'){ ui.hexNew = null; ui.hexPop = null; }
   else if(a==='hexPopMore'){ ui.hexPop = null; }
-  else if(a==='hex'){ ui.hexNew = null; ui.hexPop = null; ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; }
+  else if(a==='hex'){
+    if(ui.paint){ const k = t.dataset.k, x = layerAt(activeLayer());
+      if(x){ x.tiles = x.tiles || {};
+        if(ui.paintErase) delete x.tiles[k];
+        else if(ui.paintTile){
+          const r = ui.paintRot|0, m = !!ui.paintMir;
+          x.tiles[k] = (r||m) ? {s:ui.paintTile, r:r, m:m} : ui.paintTile; } }
+      ui.hexNew = null; ui.hexPop = null; }
+    else { ui.hexNew = null; ui.hexPop = null; ui.mapSel = ui.mapSel===t.dataset.k ? null : t.dataset.k; } }
   else if(a==='hexT'){ if(ui.mapSel){ ui.lastTerrain = t.dataset.v; hexTouch(ui.mapSel, h=>{ h.t = t.dataset.v; }); } }
   else if(a==='schedToggle'){ ui.sched = !ui.sched; ui.schedDraft = null; }
   else if(a==='mapClear'){ if(!isGM()) return; if(!confirm('Clear the whole map? Every hex except the home hex is removed for everyone.')) return;
-    const keep = db.map.hexes['0,0']; db.map.hexes = {'0,0': (keep && !keep.gone) ? keep : {t:'plains', m:'', n:'', by:db.session, at:Date.now()}};
-    db.map.party = {k:'0,0', at:Date.now()}; ui.mapSel = null; ui.mapScroll = null; }
+    const keep = MAP().hexes['0,0']; MAP().hexes = {'0,0': (keep && !keep.gone) ? keep : {t:'plains', m:'', n:'', by:db.session, at:Date.now()}};
+    MAP().party = {k:'0,0', at:Date.now()}; ui.mapSel = null; ui.mapScroll = null; }
   else if(a==='mapFit'){ ui.mapScroll = null; ui.mapCenter = null; }
   else if(a==='mapZoomIn' || a==='mapZoomOut' || a==='mapZoomFit'){
     mapKeepCentre();
     ui.mapZoom = a==='mapZoomFit' ? 1 : Math.max(0.4, Math.min(4, (ui.mapZoom||1) * (a==='mapZoomIn' ? 1.25 : 0.8)));
     try{ localStorage.setItem('sd-mapzoom', String(ui.mapZoom)); }catch(_){}
   }
-  else if(a==='hexParty'){ if(ui.mapSel) db.map.party = {k:ui.mapSel, at:Date.now()}; }
+  else if(a==='hexParty'){ if(ui.mapSel) MAP().party = {k:ui.mapSel, at:Date.now()}; }
   else if(a==='hexUns'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.u = h.u ? 0 : 1; }); }
   else if(a==='hexSeen'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.s = h.s ? 0 : 1; }); }
   else if(a==='hexM'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.m = h.m===t.dataset.v ? '' : t.dataset.v; }); }
-  else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
+  else if(a==='hexDel'){ if(ui.mapSel && ui.mapSel!=='0,0' && confirm('Remove this hex from the map?')){ const k = ui.mapSel; MAP().hexes[k] = {gone:1, by:db.session, at:Date.now()}; ui.mapSel = null; } }
   else if(a==='signout'){ const tk = net.token; net.token=''; localStorage.removeItem(TOKEN_KEY); db.session = null; ui.actAs = null; ssSet('sd-actas',null); rpc('wm_logout',{p_token:tk}).catch(()=>{}).finally(()=>{ location.href = '../'; }); return; }
   else if(a==='month'){ const n = +t.dataset.n;
     if(n===0){ ui.year = today.getFullYear(); ui.month = today.getMonth(); } else { const d = new Date(ui.year, ui.month+n, 1); ui.year = d.getFullYear(); ui.month = d.getMonth(); } }
@@ -1216,14 +1383,14 @@ document.addEventListener('change', e => {
 });
 function closeCtx(){ const m = document.getElementById('ctxmenu'); if(m) m.remove(); }
 function ctxSet(k, kind, v){
-  let h = db.map.hexes[k];
-  if(!h || h.gone){ h = db.map.hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; }
+  let h = MAP().hexes[k];
+  if(!h || h.gone){ h = MAP().hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()}; }
   if(kind==='t'){ h.t = v; ui.lastTerrain = v; } else if(kind==='m'){ h.m = (h.m===v || !v) ? '' : v; }
   h.by = db.session; h.at = Date.now(); save(); render();
 }
 document.addEventListener('contextmenu', e => {
   const t = e.target.closest && e.target.closest('.hx[data-k]'); closeCtx(); if(!t) return;
-  e.preventDefault(); const k = t.dataset.k, h = db.map.hexes[k], live = h && !h.gone;
+  e.preventDefault(); const k = t.dataset.k, h = MAP().hexes[k], live = h && !h.gone;
   const sub = (kind, list, cur) => `<div class="ctxsub">${Object.entries(list).map(([key,[g,l]])=>`<button type="button" data-ctx="${kind}" data-v="${key}" data-k="${k}"${cur===key?' class="cur"':''}><span class="g">${g}</span> ${esc(l)}${cur===key?' <span class="ck">✓</span>':''}</button>`).join('')}${kind==='m'?`<button type="button" data-ctx="m" data-v="" data-k="${k}"><span class="g">·</span> None</button>`:''}</div>`;
   const m = document.createElement('div'); m.id = 'ctxmenu'; m.setAttribute('role','menu');
   m.innerHTML = `<div class="ctxh">${live?esc(h.n||'Unnamed hex'):'Unexplored hex'} (${k.replace(',',', ')})</div>`
@@ -1251,7 +1418,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.ctx, k = b.dataset.k;
   if(a==='sub'){ const row = b.closest('.ctxrow'), was = row.classList.contains('open'); if(was) row.classList.remove('open'); else ctxOpenSub(row); return; }
   closeCtx();
-  if(a==='del' && k!=='0,0'){ db.map.hexes[k] = {gone:1, by:db.session, at:Date.now()}; if(ui.mapSel===k) ui.mapSel = null; save(); render(); }
+  if(a==='del' && k!=='0,0'){ MAP().hexes[k] = {gone:1, by:db.session, at:Date.now()}; if(ui.mapSel===k) ui.mapSel = null; save(); render(); }
   else if(a==='add'){ ctxSet(k,'',''); }
   else if(a==='t' || a==='m'){ ctxSet(k, a, b.dataset.v); }
 }, true);
@@ -1375,7 +1542,7 @@ function hexPop(liveSet){
       <div class="hpd">Scout: seen from next door. Enter: you went in.</div></div>`;
   }
   if(!liveSet.has(k)){ return ''; }
-  const h = db.map.hexes[k];
+  const h = MAP().hexes[k];
   const grid = (obj, cur, act) => `<div class="gq">${Object.entries(obj).map(([ik,[g,l]])=>`<button class="${cur===ik?'on':''}" data-a="${act}" data-v="${ik}" title="${esc(l)}">${g}</button>`).join('')}</div>`;
   return `<div class="hexpop" data-k="${k}">
     <div class="hpt">${h.s?'Scouted':'Entered'} <span class="muted">(${label})</span> · <b>${TERRAIN[h.t]?esc(TERRAIN[h.t][1]):'&mdash;'}</b>${h.m&&MARKERS[h.m]?' · <b>'+esc(MARKERS[h.m][1])+'</b>':''}</div>
@@ -1451,15 +1618,88 @@ function rulesView(){
     <div class="rules">${RULES[sec].h}</div>${feet}</div>`;
 }
 
-function hexArt(){ return (db.map.art = db.map.art || {}); }
+function hexArt(){ return (MAP().art = MAP().art || {}); }
 function tileOf(t){ const a = hexArt()[t]; return a && a.id ? a : null; }
+function artEntry(id){ return ((typeof HEXART !== 'undefined') && HEXART.find(h=>h.id===id)) || null; }
+function mapScheme(){ return (MAP() && MAP().scheme) || 'grey'; }
+function mapBg(){ return (MAP() && MAP().bg) || 'fine-lt-faint-md'; }
+
+const LAYER_DEFAULTS = ['Paper', 'Terrain', 'Rivers & roads', 'Icons'];
+function mapLayers(){
+  if(!MAP()) return [];
+  if(!Array.isArray(MAP().layers)){
+    MAP().layers = LAYER_DEFAULTS.map(l => ({label:l, visible:true, tiles:{}}));
+  }
+  return MAP().layers;
+}
+function layerAt(i){ const L = mapLayers(); return (i>=0 && i<L.length) ? L[i] : null; }
+function activeLayer(){ const L = mapLayers();
+  if(typeof ui.layer !== 'number' || ui.layer < 0 || ui.layer >= L.length) ui.layer = Math.min(1, L.length-1);
+  return ui.layer; }
+/* a placed tile is either an id or {s:id, r:rotation, m:mirrored} */
+function paperTiles(){
+  if(!window.__PAPER){ window.__PAPER = (typeof HEXART!=='undefined'?HEXART:[]).filter(h=>h.fam==='paint' && /blank paper/i.test(h.g||'')); }
+  return window.__PAPER; }
+function paperFor(k){
+  const P = paperTiles(); if(!P.length) return '';
+  let n = 0; for(let i=0;i<k.length;i++) n = (n*31 + k.charCodeAt(i)) >>> 0;
+  return P[n % P.length].img; }
+function tileSrc(v){ return (v && typeof v === 'object') ? v.s : v; }
+function tileXf(v){
+  if(!v || typeof v !== 'object' || (!v.r && !v.m)) return '';
+  return `transform:translate(-50%,-50%) rotate(${v.r||0}deg) scaleX(${v.m?-1:1})`;
+}
 function tileCss(id){ const x = (typeof HEXART !== 'undefined') && HEXART.find(h=>h.id===id); if(!x) return '';
   if(x.img) return `background-image:url(${x.img});background-size:contain;background-repeat:no-repeat;background-position:center`;
   return x.css ? `background-image:${x.css};background-size:${x.sz}` : ''; }
 function hexStyleView(){
   if(typeof HEXART === 'undefined') return '';
   const open = ui.artOpen, sel = ui.artTerr;
-  const credit = `<p class="small muted" style="margin:.4rem 0 0">Hex tiles by Ari-Matti Toivonen (Wuggy), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>`;
+  const credit = `<p class="small muted" style="margin:.4rem 0 0">Hex tiles by Ari-Matti Toivonen (Wuggy), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Map symbols by <a href="https://2minutetabletop.com/" target="_blank" rel="noopener">2-Minute Tabletop</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Hex Kit tiles and the layer system by Cecil Howe, used with permission.</p>`;
+  const baseRow = (() => {
+    if(!isGM() || typeof HEXART === 'undefined') return '';
+    const k = (ui.artTerr && TERRAIN[ui.artTerr]) ? ui.artTerr : Object.keys(TERRAIN)[0];
+    const cur = (hexArt()[k] || {}).base || '';
+    const papers = HEXART.filter(h => h.fam === 'paint' && /Blank Paper|Water Stained|Blank/i.test(h.g)).slice(0, 14);
+    if(!papers.length) return '';
+    return `<div class="cap">Base under the tile</div><div class="tiles">
+      <button class="tile${cur?'':' on'}" data-a="artBase" data-v="" title="No base">&times;</button>
+      ${papers.map(h=>`<button class="tile${cur===h.id?' on':''}" data-a="artBase" data-v="${h.id}" title="${esc(h.n)}"><i style="background-image:url(${h.img});background-size:cover"></i></button>`).join('')}
+    </div>`; })();
+  const LY = mapLayers(), act = activeLayer();
+  const layerList = `<div class="cap">Layers <span class="muted">(top of the list draws on top)</span></div>
+    <div class="lyrs">${LY.map((x,i)=>i).reverse().map(i=>{ const x = LY[i];
+      const n = Object.keys(x.tiles||{}).length;
+      return `<div class="lyr${i===act?' on':''}">
+        <button class="lv" data-a="lyrVis" data-i="${i}" title="${x.visible===false?'Show':'Hide'} this layer">${x.visible===false?'\u00b7':'\u25cf'}</button>
+        <button class="ln" data-a="lyrPick" data-i="${i}" title="Paint on this layer">${esc(x.label)}<span class="muted"> ${n}</span></button>
+        <button class="lb" data-a="lyrUp" data-i="${i}" title="Move up">&uarr;</button>
+        <button class="lb" data-a="lyrDown" data-i="${i}" title="Move down">&darr;</button>
+        <button class="lb" data-a="lyrRename" data-i="${i}" title="Rename">\u270e</button>
+        <button class="lb" data-a="lyrDel" data-i="${i}" title="Delete this layer">&times;</button>
+      </div>`; }).join('')}</div>
+    <div class="hxrow"><button class="btn ghost sm" data-a="lyrAdd">+ Add layer</button>
+      <button class="btn ghost sm${ui.paint?' on':''}" data-a="paintToggle">${ui.paint?'Painting on':'Painting off'}</button>
+      <button class="btn ghost sm${ui.paintErase?' on':''}" data-a="paintErase">Eraser</button></div>
+    <div class="hxrow">
+      <button class="btn ghost sm" data-a="paintRot" data-v="-" title="Turn the tile anticlockwise">&#8634;</button>
+      <button class="btn ghost sm" data-a="paintRot" data-v="+" title="Turn the tile clockwise">&#8635;</button>
+      <span class="small muted" style="min-width:3.4rem">${(ui.paintRot|0)}&deg;</span>
+      <button class="btn ghost sm${ui.paintMir?' on':''}" data-a="paintMir" title="Flip the tile left to right">Mirror</button>
+      ${((ui.paintRot|0)||ui.paintMir)?`<button class="btn ghost sm" data-a="paintReset">Reset</button>`:''}
+      ${ui.paintTile?`<span class="rotprev"><i style="background-image:url(${(artEntry(ui.paintTile)||{}).img});transform:rotate(${ui.paintRot|0}deg) scaleX(${ui.paintMir?-1:1})"></i></span>`:''}
+    </div>`;
+  const schemes = [['grey','Greyscale'],['dark','Colour'],['parch','Parchment']];
+  const orientRow = isGM() ? `<div class="cap">Hex orientation</div><div class="hxrow">
+    <button class="btn ghost sm${(MAP()&&MAP().flat)?'':' on'}" data-a="mapOrient" data-v="">Pointy top</button>
+    <button class="btn ghost sm${(MAP()&&MAP().flat)?' on':''}" data-a="mapOrient" data-v="1">Flat top</button></div>` : '';
+  const bgs = [['off','None'],['fine-lt-faint-md','Fine'],['fine-lt-soft-md','Fine+'],
+               ['bold-lt-faint-md','Bold'],['bold-lt-soft-lg','Bold+'],
+               ['marks-lt-soft-md','Marks'],['sparse-lt-soft-lg','Sparse']];
+  const schemeRow = isGM() ? `<div class="cap">Map colour</div><div class="hxrow">${schemes.map(([v,l])=>
+    `<button class="btn ghost sm${mapScheme()===v?' on':''}" data-a="mapScheme" data-v="${v}">${l}</button>`).join('')}</div>` : '';
+  const bgRow = isGM() ? `<div class="cap">Map background</div><div class="hxrow">${bgs.map(([v,l])=>
+    `<button class="btn ghost sm${mapBg()===v?' on':''}" data-a="mapBg" data-v="${v}">${l}</button>`).join('')}</div>` : '';
   if(!open) return `<div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="artOpen">Hex style</button></div>${credit}`;
   const terr = Object.entries(TERRAIN).map(([k,[g,l]])=>{
     const a = hexArt()[k] || {};
@@ -1467,17 +1707,26 @@ function hexStyleView(){
   }).join('');
   const t = sel && TERRAIN[sel] ? sel : Object.keys(TERRAIN)[0];
   const cur = hexArt()[t] || {};
-  const groups = [...new Set(HEXART.map(h=>h.g||'Patterns'))];
+  const PAL = h => h.fam==='paint' || h.fam==='road';
+  const groups = [...new Set(HEXART.filter(PAL).map(h=>h.g))].sort();
   const grp = groups.includes(ui.artGrp) ? ui.artGrp : groups[0];
   const grow = groups.map(g=>`<button class="btn ghost sm${g===grp?' on':''}" data-a="artGrp" data-v="${esc(g)}">${esc(g)}</button>`).join('');
-  const tiles = HEXART.filter(h=>(h.g||'Patterns')===grp).map(h=>`<button class="tile${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"
+  const paintTiles = HEXART.filter(h=>(h.fam==='paint'||h.fam==='road') && h.g===grp).map(h=>
+      `<button class="tile${ui.paintTile===h.id?' on':''}" data-a="paintPick" data-v="${h.id}" title="${esc(h.n)}"><i style="background-image:url(${h.img||''});background-size:cover"></i></button>`).join('');
+  const tiles = HEXART.filter(h=>(h.fam==='paint'||h.fam==='road') && h.g===grp).map(h=> h.fam==='ink'
+      ? `<button class="tile ink${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"><i style="background-image:url(${h.img})"></i></button>`
+      : `<button class="tile${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"
       style="${tileCss(h.id)}"></button>`).join('');
   return `<div class="artpick">
     <div class="hxrow" style="justify-content:space-between"><b>Hex style</b><button class="btn ghost sm" data-a="artOpen">Close</button></div>
-    <div class="small muted">Pick a terrain, then a tile. Everyone sees the same map.</div>
-    <div class="hxrow">${terr}</div>
+    <div class="small muted">Pick a layer, pick a tile, then click hexes. ${onGMMap()?'This is your private map.':'Everyone sees the same map.'}</div>
+    ${layerList}
+    ${schemeRow}
+    ${bgRow}
+    ${orientRow}
+    <div class="cap">Tile group</div>
     <div class="hxrow artg">${grow}</div>
-    <div class="cap">${esc(TERRAIN[t][1])} &middot; ${cur.mode==='tile'?'tile fills the hex':'symbol on the fill'}</div>
-    <div class="hxrow"><button class="btn ghost sm${cur.mode==='tile'?' on':''}" data-a="artMode" data-v="tile">Fill the hex</button><button class="btn ghost sm${cur.mode==='tile'?'':' on'}" data-a="artMode" data-v="symbol">Keep the symbol</button>${cur.id?`<button class="btn ghost sm" data-a="artPick" data-v="">Clear</button>`:''}</div>
-    <div class="tiles">${tiles}</div>${credit}</div>`;
+
+    <div class="cap">Tiles \u2014 click one, then click hexes to paint</div>
+    <div class="tiles">${paintTiles}</div>${credit}</div>`;
 }

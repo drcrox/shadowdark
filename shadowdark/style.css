@@ -216,8 +216,8 @@
 
   .bw{position:relative;line-height:1.05}
   .bw pre.bn{margin:0;font-size:inherit;letter-spacing:0;line-height:1.05}
-  .bw-d{font-size:min(11px,calc((100vw - 24px) / 64))}
-  .bw-m{font-size:min(11px,calc((100vw - 24px) / 38));display:none}
+  .bw-d{font-size:min(26px,calc((100vw - 24px) / 64),calc((100vh - 76px) / 72))}
+  .bw-m{font-size:min(18px,calc((100vw - 24px) / 38),calc((100vh - 40px) / 62));display:none}
   @media (max-width:640px){.bw-d{display:none}.bw-m{display:block}}
   .login{margin-top:2vh}
   .login .bw form{width:auto;margin:0;display:block}
@@ -237,8 +237,8 @@
   .login .lrow .btn:hover:not(:disabled){color:#e6e6e6;text-shadow:0 0 6px rgba(196,196,196,.8)}
   .login .err{margin-top:.8rem}
   pre.bn-d,pre.bn-m{letter-spacing:0;line-height:1.05}
-  pre.bn-d{font-size:min(11px,calc((100vw - 24px) / 64))}
-  pre.bn-m{font-size:min(11px,calc((100vw - 24px) / 38));display:none}
+  pre.bn-d{font-size:min(26px,calc((100vw - 24px) / 64),calc((100vh - 76px) / 72))}
+  pre.bn-m{font-size:min(18px,calc((100vw - 24px) / 38),calc((100vh - 40px) / 62));display:none}
   @media (max-width:640px){pre.bn-d{display:none}pre.bn-m{display:block}}
 
   /* nav entries are real links now */
@@ -351,6 +351,129 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   .artg{max-height:5.4rem;overflow-y:auto}
   .hx.art{background-color:#262626}
 
+  .tiles .tile.ink{background-color:#a4a4a4}
+  .tiles .tile.ink>i{position:absolute;inset:8%;background-size:contain;background-repeat:no-repeat;background-position:center}
+
+  #hexmap.fl .hx{width:38px;height:33px;line-height:33px;
+    clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+  /* a touch of bleed so two neighbouring tiles' own outlines read as one
+     line rather than a seam */
+  #hexmap.fl .hx.art{background-size:114% 114% !important;background-position:center !important}
+  #hexmap.fl .hx.uns::after{right:7px;top:-7px}
+  #hexmap.fl .hx.pty::before,#hexmap.fl .hx.pty::after{width:62%;height:76%}
+
+  /* 224x194 canvas, hexagon 116 wide inside it: 224/116 = 193.1% of the cell
+     width, 194/116 = 167.2% of the cell width in height. Centred on the cell,
+     never stretched. */
+  /* the scheme's terrain fill is appended after this block and matches on
+     specificity, so it has to be beaten explicitly: with no clip-path the
+     fill would paint the whole rectangle behind the artwork */
+  #hexmap.fl .hx.full{clip-path:none;overflow:visible;
+    background-color:transparent !important;background-image:none !important}
+  #hexmap.fl .hx.full>i.tl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:193.1%;height:192.6%;background-size:100% 100%;background-repeat:no-repeat;
+    background-position:center;pointer-events:none}
+  #hexmap.fl .hx.full.seen>i.tl{opacity:.5}
+  /* the party marker is a difference-blended disc, which was designed for
+     flat colour fills; over painted art it washes the tile out and reads
+     as a slice through anything tall. On a painted tile, halo the artwork
+     itself instead - drop-shadow follows the tile's own alpha. */
+  #hexmap.fl .hx.full.pty::before,#hexmap.fl .hx.full.pty::after{display:none}
+  #hexmap.fl .hx.full.pty>i.tl{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #fff)
+    drop-shadow(0 0 7px rgba(247,247,247,.65))}
+  #hexmap.fl .hx.full.mk{z-index:3000}
+
+  /* unclipped painted tiles, both orientations */
+  #hexmap .hx.full{clip-path:none;overflow:visible;
+    background-color:transparent !important;background-image:none !important}
+  #hexmap .hx.full>i.tl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    background-size:100% 100%;background-repeat:no-repeat;background-position:center;
+    pointer-events:none}
+  /* Pointy-top. The canvas is 150 with the hexagon 123 wide and 140 tall, and
+     the grid steps by 34px while the CSS cell is 33px - a 1px slack that never
+     showed with flat fills but opens a seam between painted tiles. Size the
+     canvas so the drawn hexagon matches the step, not the cell:
+     34 * 150/123 = 41.46px -> 125.6% of 33px wide, 109.1% of 38px tall. */
+  #hexmap .hx.full>i.tl{width:125.6%;height:109.1%}
+  /* flat-top (2MT): 224x194 canvas / 116 hexagon */
+  #hexmap.fl .hx.full>i.tl{width:193.1%;height:192.6%}
+  #hexmap .hx.full.seen>i.tl{opacity:.5}
+  #hexmap .hx.full.mk{z-index:3000}
+  #hexmap .hx.full.pty::before,#hexmap .hx.full.pty::after{display:none}
+  #hexmap .hx.full.pty>i.tl{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #fff)
+    drop-shadow(0 0 7px rgba(247,247,247,.65))}
+
+  #hexmap .hx.full>i.tl.bs{z-index:0}
+  #hexmap .hx.full>i.tl:not(.bs){z-index:1}
+  .tiles .tile>i{position:absolute;inset:0;background-position:center;background-repeat:no-repeat}
+
+  #hexmap .hx.full>i.tl.ov{z-index:2}
+
+  #hexmap .hx.full>i.tl.ic{z-index:3}
+
+  .lyrs{border:1px dashed #343434;margin:.25rem 0 .5rem}
+  .lyr{display:flex;align-items:center;gap:.2rem;padding:.1rem .2rem;border-bottom:1px dashed #262626}
+  .lyr:last-child{border-bottom:0}
+  .lyr.on{background:#262626}
+  .lyr .ln{flex:1;text-align:left;background:none;border:0;color:var(--text);font:inherit;
+    font-size:.82rem;cursor:pointer;padding:.15rem .2rem;min-height:26px}
+  .lyr.on .ln{color:var(--white)}
+  .lyr .lv,.lyr .lb{background:none;border:0;color:var(--muted);font:inherit;font-size:.8rem;
+    cursor:pointer;padding:.1rem .25rem;min-height:26px}
+  .lyr .lv:hover,.lyr .lb:hover{color:var(--white)}
+  .lyr .lv{width:1.4em}
+  @media (max-width:720px){ .lyrs,.lyrs+.hxrow{display:none} }
+
+  .tiles .tile{background-color:#c4c4c4}
+  .artg{max-height:4.2rem}
+
+  /* blank paper rim: no border, no glyph, under everything that is painted */
+  #hexmap .hx.ghost.blank{background:transparent !important;color:transparent;
+    border:0;z-index:1}
+  #hexmap .hx.ghost.blank>i.tl{opacity:.82;transition:opacity .12s}
+  #hexmap .hx.ghost.blank:hover>i.tl{opacity:1;filter:brightness(1.12)}
+  #hexmap .hx.ghost.blank.aim>i.tl{filter:brightness(1.2)}
+
+  #hexmap .hx.pty::before,#hexmap .hx.pty::after,
+  #hexmap.fl .hx.pty::before,#hexmap.fl .hx.pty::after{display:none !important}
+  #hexmap .hx.full.pty>i.tl,#hexmap.fl .hx.full.pty>i.tl{filter:none}
+
+  /* Wuggy's roads: 168 canvas, 131 hexagon -> 168/131 = 1.2824 of the 34px
+     step = 43.60px, against Hex Kit's 150/123 = 1.2195 -> 41.46px. */
+  #hexmap .hx.full>i.tl.f-road{width:132.1%;height:114.7%}
+
+  .maptabs{display:flex;gap:.4rem;margin:.1rem 0 .5rem}
+  /* the GM map has to be unmistakable at a glance, or the wrong map gets drawn
+     on. A brighter rail on the map frame is enough on a greyscale page. */
+  #hexmap.gmmap{box-shadow:inset 0 0 0 2px #e6e6e6}
+
+  .rotprev{display:inline-flex;width:2.1rem;height:2.1rem;align-items:center;justify-content:center;
+    background:#c4c4c4;border:1px solid var(--line);overflow:hidden}
+  .rotprev>i{display:block;width:100%;height:100%;background-size:100% 100%;
+    background-repeat:no-repeat;background-position:center}
+
+  pre.bn{opacity:0;overflow:hidden;animation:bnshow .2s ease-out 1.4s forwards}
+  pre.bn-d{aspect-ratio:612/655}
+  pre.bn-m{aspect-ratio:359/515}
+  /* art.js sets data-done; the attribute wins over the backstop animation */
+  pre.bn[data-done]{opacity:1;animation:none;transition:opacity .16s ease-out}
+  /* if art.js never runs - a stale cache, a blocked file - show it anyway
+     rather than leaving the page looking broken */
+  @keyframes bnshow{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){
+    pre.bn[data-done]{transition:none}
+    pre.bn{animation-duration:.01s}
+  }
+
+  .savebar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between;
+    padding:.4rem .55rem;margin:.1rem 0 .5rem;border:1px dashed var(--line);font-size:.86rem}
+  .savebar.dirty{border-style:solid;border-color:#e6e6e6;background:#262626}
+  .savebar .warn{color:#e6e6e6}
+  .maphist{border:1px dashed var(--line);margin:0 0 .5rem}
+  .maphist .hrow{display:flex;gap:.5rem;align-items:center;justify-content:space-between;
+    padding:.3rem .55rem;font-size:.84rem;border-bottom:1px dashed var(--line)}
+  .maphist .hrow:last-child{border-bottom:0}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}
@@ -389,6 +512,169 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 .hx.pty::before{content:'';position:absolute;left:50%;top:50%;width:74%;height:68%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none}
 .hx.pty::after{content:'';position:absolute;left:50%;top:50%;width:74%;height:68%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none;filter:blur(1.5px);opacity:.55}
 .hx.uns::after{color:#f7f7f7}
+
+/* the ink symbol layer */
+.hx>i.sym{position:absolute;inset:15%;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
+.hx.symbig>i.sym{inset:1%}
+.hx.inked{font-size:.72rem}
+.hx.inked.mk{text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000}
+
+/* dark terrain fills */
+#hexmap.sc-dark .hx.t-coast{background-color:#bfb489;color:#15110c}
+#hexmap.sc-dark .hx.t-desert{background-color:#dccfac;color:#15110c}
+#hexmap.sc-dark .hx.t-forest{background-color:#1a3319;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-forest>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-hills{background-color:#72643e;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-hills>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-ice{background-color:#e1e8eb;color:#15110c}
+#hexmap.sc-dark .hx.t-jungle{background-color:#204828;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-jungle>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-lava{background-color:#8f3b21;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-lava>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-mountains{background-color:#ccc3bc;color:#15110c}
+#hexmap.sc-dark .hx.t-ocean{background-color:#0e1c26;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-ocean>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-path{background-color:#a68d68;color:#15110c}
+#hexmap.sc-dark .hx.t-plains{background-color:#848f4d;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-plains>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-river{background-color:#275363;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-river>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-salt{background-color:#f8f7f6;color:#15110c}
+#hexmap.sc-dark .hx.t-swamp{background-color:#29301c;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-swamp>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-tunnels{background-color:#120f0c;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-tunnels>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-unk{background-color:#1a1a1a;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-unk>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.t-water{background-color:#1e3d4a;color:#f4f2ee}
+#hexmap.sc-dark .hx.t-water>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-dark .hx.seen{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.22) 0 1.5px,rgba(0,0,0,.44) 1.5px 2.5px,rgba(255,255,255,.07) 2.5px 5px)}
+
+/* parchment terrain fills */
+#hexmap.sc-parch .hx.t-coast{background-color:#d2ccb6;color:#15110c}
+#hexmap.sc-parch .hx.t-desert{background-color:#e2dbc8;color:#15110c}
+#hexmap.sc-parch .hx.t-forest{background-color:#60a15e;color:#15110c}
+#hexmap.sc-parch .hx.t-hills{background-color:#b2a683;color:#15110c}
+#hexmap.sc-parch .hx.t-ice{background-color:#e4e9eb;color:#15110c}
+#hexmap.sc-parch .hx.t-jungle{background-color:#64ab72;color:#15110c}
+#hexmap.sc-parch .hx.t-lava{background-color:#cb816a;color:#15110c}
+#hexmap.sc-parch .hx.t-mountains{background-color:#dad5d0;color:#15110c}
+#hexmap.sc-parch .hx.t-ocean{background-color:#4e80a5;color:#f4f2ee}
+#hexmap.sc-parch .hx.t-ocean>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-parch .hx.t-path{background-color:#c3b7a5;color:#15110c}
+#hexmap.sc-parch .hx.t-plains{background-color:#b4bb92;color:#15110c}
+#hexmap.sc-parch .hx.t-river{background-color:#6aa2b6;color:#15110c}
+#hexmap.sc-parch .hx.t-salt{background-color:#f1f1f0;color:#15110c}
+#hexmap.sc-parch .hx.t-swamp{background-color:#879966;color:#15110c}
+#hexmap.sc-parch .hx.t-tunnels{background-color:#87725f;color:#f4f2ee}
+#hexmap.sc-parch .hx.t-tunnels>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-parch .hx.t-unk{background-color:#797979;color:#f4f2ee}
+#hexmap.sc-parch .hx.t-unk>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-parch .hx.t-water{background-color:#6097ae;color:#15110c}
+#hexmap.sc-parch .hx.seen{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.30) 0 1.5px,rgba(255,255,255,.26) 1.5px 2.5px,rgba(0,0,0,.10) 2.5px 5px)}
+
+/* greyscale ink */
+#hexmap.sc-grey .hx.t-coast>i.sym{filter:grayscale(1)}
+#hexmap.sc-grey .hx.t-desert>i.sym{filter:grayscale(1)}
+#hexmap.sc-grey .hx.t-forest>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-hills>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-ice>i.sym{filter:grayscale(1)}
+#hexmap.sc-grey .hx.t-jungle>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-lava>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-mountains>i.sym{filter:grayscale(1)}
+#hexmap.sc-grey .hx.t-ocean>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-path>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-plains>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-river>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-salt>i.sym{filter:grayscale(1)}
+#hexmap.sc-grey .hx.t-swamp>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-tunnels>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-unk>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+#hexmap.sc-grey .hx.t-water>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
+
+/* hatch background for the map plate */
+#hexmap.bg-bold-dk-faint-lg{background-image:url(/hexbg/hatch-bold-d-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-bold-dk-faint-md{background-image:url(/hexbg/hatch-bold-d-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-bold-dk-faint-sm{background-image:url(/hexbg/hatch-bold-d-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-bold-dk-soft-lg{background-image:url(/hexbg/hatch-bold-d-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-bold-dk-soft-md{background-image:url(/hexbg/hatch-bold-d-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-bold-dk-soft-sm{background-image:url(/hexbg/hatch-bold-d-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-bold-dk-strong-lg{background-image:url(/hexbg/hatch-bold-d-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-bold-dk-strong-md{background-image:url(/hexbg/hatch-bold-d-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-bold-dk-strong-sm{background-image:url(/hexbg/hatch-bold-d-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-bold-lt-faint-lg{background-image:url(/hexbg/hatch-bold-l-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-bold-lt-faint-md{background-image:url(/hexbg/hatch-bold-l-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-bold-lt-faint-sm{background-image:url(/hexbg/hatch-bold-l-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-bold-lt-soft-lg{background-image:url(/hexbg/hatch-bold-l-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-bold-lt-soft-md{background-image:url(/hexbg/hatch-bold-l-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-bold-lt-soft-sm{background-image:url(/hexbg/hatch-bold-l-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-bold-lt-strong-lg{background-image:url(/hexbg/hatch-bold-l-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-bold-lt-strong-md{background-image:url(/hexbg/hatch-bold-l-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-bold-lt-strong-sm{background-image:url(/hexbg/hatch-bold-l-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-fine-dk-faint-lg{background-image:url(/hexbg/hatch-fine-d-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-fine-dk-faint-md{background-image:url(/hexbg/hatch-fine-d-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-fine-dk-faint-sm{background-image:url(/hexbg/hatch-fine-d-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-fine-dk-soft-lg{background-image:url(/hexbg/hatch-fine-d-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-fine-dk-soft-md{background-image:url(/hexbg/hatch-fine-d-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-fine-dk-soft-sm{background-image:url(/hexbg/hatch-fine-d-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-fine-dk-strong-lg{background-image:url(/hexbg/hatch-fine-d-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-fine-dk-strong-md{background-image:url(/hexbg/hatch-fine-d-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-fine-dk-strong-sm{background-image:url(/hexbg/hatch-fine-d-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-fine-lt-faint-lg{background-image:url(/hexbg/hatch-fine-l-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-fine-lt-faint-md{background-image:url(/hexbg/hatch-fine-l-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-fine-lt-faint-sm{background-image:url(/hexbg/hatch-fine-l-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-fine-lt-soft-lg{background-image:url(/hexbg/hatch-fine-l-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-fine-lt-soft-md{background-image:url(/hexbg/hatch-fine-l-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-fine-lt-soft-sm{background-image:url(/hexbg/hatch-fine-l-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-fine-lt-strong-lg{background-image:url(/hexbg/hatch-fine-l-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-fine-lt-strong-md{background-image:url(/hexbg/hatch-fine-l-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-fine-lt-strong-sm{background-image:url(/hexbg/hatch-fine-l-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-marks-dk-faint-lg{background-image:url(/hexbg/marks-d-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-marks-dk-faint-md{background-image:url(/hexbg/marks-d-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-marks-dk-faint-sm{background-image:url(/hexbg/marks-d-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-marks-dk-soft-lg{background-image:url(/hexbg/marks-d-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-marks-dk-soft-md{background-image:url(/hexbg/marks-d-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-marks-dk-soft-sm{background-image:url(/hexbg/marks-d-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-marks-dk-strong-lg{background-image:url(/hexbg/marks-d-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-marks-dk-strong-md{background-image:url(/hexbg/marks-d-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-marks-dk-strong-sm{background-image:url(/hexbg/marks-d-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-marks-lt-faint-lg{background-image:url(/hexbg/marks-l-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-marks-lt-faint-md{background-image:url(/hexbg/marks-l-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-marks-lt-faint-sm{background-image:url(/hexbg/marks-l-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-marks-lt-soft-lg{background-image:url(/hexbg/marks-l-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-marks-lt-soft-md{background-image:url(/hexbg/marks-l-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-marks-lt-soft-sm{background-image:url(/hexbg/marks-l-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-marks-lt-strong-lg{background-image:url(/hexbg/marks-l-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-marks-lt-strong-md{background-image:url(/hexbg/marks-l-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-marks-lt-strong-sm{background-image:url(/hexbg/marks-l-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-faint-lg{background-image:url(/hexbg/marks-sparse-d-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-faint-md{background-image:url(/hexbg/marks-sparse-d-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-faint-sm{background-image:url(/hexbg/marks-sparse-d-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-soft-lg{background-image:url(/hexbg/marks-sparse-d-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-soft-md{background-image:url(/hexbg/marks-sparse-d-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-soft-sm{background-image:url(/hexbg/marks-sparse-d-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-strong-lg{background-image:url(/hexbg/marks-sparse-d-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-strong-md{background-image:url(/hexbg/marks-sparse-d-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-sparse-dk-strong-sm{background-image:url(/hexbg/marks-sparse-d-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-faint-lg{background-image:url(/hexbg/marks-sparse-l-faint.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-faint-md{background-image:url(/hexbg/marks-sparse-l-faint.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-faint-sm{background-image:url(/hexbg/marks-sparse-l-faint.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-soft-lg{background-image:url(/hexbg/marks-sparse-l-soft.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-soft-md{background-image:url(/hexbg/marks-sparse-l-soft.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-soft-sm{background-image:url(/hexbg/marks-sparse-l-soft.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-strong-lg{background-image:url(/hexbg/marks-sparse-l-strong.png);background-size:300px 300px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-strong-md{background-image:url(/hexbg/marks-sparse-l-strong.png);background-size:170px 170px;background-repeat:repeat}
+#hexmap.bg-sparse-lt-strong-sm{background-image:url(/hexbg/marks-sparse-l-strong.png);background-size:95px 95px;background-repeat:repeat}
+#hexmap.bg-off{background-image:none}
+#hexmap{background-color:#0b0b0b}
+
+/* the parchment plate */
+#hexmap.sc-parch{background:#cdbf9e;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+#hexmap.sc-parch .hx.ghost{background:#b6a888;color:#6b5f49}
+#hexmap.sc-parch .hx.ghost:hover{background:#c8bb9c;color:#2d2518}
+#hexmap.sc-parch .hx.sel{background:#fffdf5 !important;color:#15110c !important}
+#hexmap.sc-dark .hx.ghost{background:#141414;color:#5e5e5e}
+#hexmap.sc-dark .hx.ghost:hover{background:#2b2b2b;color:#c4c4c4}
 
 /* the frame: large white dashes the whole way round */
 .box .bt,.box .bb,.box .bl,.box .br{color:#f7f7f7;font-size:1.16em;letter-spacing:-.01em}
