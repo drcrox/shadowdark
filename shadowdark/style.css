@@ -533,6 +533,24 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
 
   .artpick{margin-top:0;margin-bottom:.6rem}
 
+  /* the map was capped at 560px, which is small once hexes carry artwork.
+     width:100% already keeps it inside a narrow window, and it stays
+     drag-resizable, so a plain cap is enough - min() did not survive the
+     stylesheet minifier and was dropped as invalid. */
+  #hexmap{max-width:880px}
+
+  .hxtip{position:fixed;z-index:9000;pointer-events:none;max-width:16rem;
+    background:#111;border:1px solid #e6e6e6;padding:.42rem .55rem;
+    font-size:.8rem;line-height:1.35;box-shadow:0 2px 10px rgba(15,15,15,.6)}
+  .hxtip .tk{font-weight:700;letter-spacing:.08em;margin-bottom:.15rem}
+  .hxtip .tq{color:var(--muted);font-size:.72rem;letter-spacing:.06em;
+    text-transform:uppercase;margin-bottom:.25rem}
+  .hxtip .tr{display:flex;justify-content:space-between;gap:.9rem}
+  .hxtip .tr span{color:var(--muted)}
+  .hxtip .tn{margin-top:.3rem;padding-top:.3rem;border-top:1px dashed var(--line);
+    white-space:pre-wrap}
+  @media (hover:none){ .hxtip{display:none} }
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}

@@ -74,8 +74,34 @@ function merge(R, L, me){
 }
 let saveTimer = null;
 function setStatus(t){ net.status = t; const el = document.getElementById('netstat'); if(el) el.textContent = t; }
+const UNDO_MAX = 60;
+function undoNote(){
+  if(ui.undoBusy || !ui.draft || (typeof onGMMap === 'function' && onGMMap())) return;
+  const cur = JSON.stringify(ui.draft);
+  if(ui.undoLast == null){ ui.undoLast = cur; return; }
+  if(cur === ui.undoLast) return;
+  (ui.undoStack = ui.undoStack || []).push(ui.undoLast);
+  while(ui.undoStack.length > UNDO_MAX) ui.undoStack.shift();
+  ui.redoStack = [];
+  ui.undoLast = cur;
+}
+function undoStep(back){
+  if(!ui.draft || (typeof onGMMap === 'function' && onGMMap())) return false;
+  const from = back ? (ui.undoStack = ui.undoStack || []) : (ui.redoStack = ui.redoStack || []);
+  const to   = back ? (ui.redoStack = ui.redoStack || []) : (ui.undoStack = ui.undoStack || []);
+  if(!from.length) return false;
+  to.push(JSON.stringify(ui.draft));
+  const prev = from.pop();
+  ui.draft = JSON.parse(prev);
+  ui.undoLast = prev;
+  if(ui.mapSel && !(ui.draft.hexes && ui.draft.hexes[ui.mapSel])) ui.mapSel = null;
+  ui.undoBusy = 1; save(); ui.undoBusy = 0;   // persist without recording it
+  ui.msg = back ? 'Undone.' : 'Redone.';
+  return true;
+}
 function save(){
   if(typeof onGMMap === 'function' && onGMMap()){ gmSave(); return; }
+  undoNote();
   clearTimeout(saveTimer); saveTimer = setTimeout(push, 250); }
 async function go(url){ clearTimeout(saveTimer); const idle = async () => { for(let i=0;i<50&&net.busy;i++) await new Promise(r=>setTimeout(r,100)); }; await idle(); try{ await push(); await idle(); }catch(e){} location.href = url; }
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.menu nav a[href]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); go(a.getAttribute('href')); });
@@ -1260,12 +1286,16 @@ function mapDraft(){
     ui.draft = mapNorm(JSON.parse(JSON.stringify(db.map || {})));
     ui.draftBase = JSON.stringify(ui.draft);
     ui.draftVer = net.version;
+    // baseline the undo history here too, or the very first edit has nothing
+    // to go back to and the map cannot be undone to how it started
+    ui.undoLast = ui.draftBase; ui.undoStack = []; ui.redoStack = [];
   }
   return ui.draft;
 }
 function mapDirty(){ return !!(ui.draft && JSON.stringify(ui.draft) !== ui.draftBase); }
 function mapStale(){ return !!(ui.draft && net.version !== ui.draftVer); }
-function mapDiscard(){ ui.draft = null; ui.draftBase = ''; ui.mapSel = null; }
+function mapDiscard(){ ui.draft = null; ui.draftBase = ''; ui.mapSel = null;
+  ui.undoStack = []; ui.redoStack = []; ui.undoLast = null; }
 function mapHist(){ if(!Array.isArray(db.maphist)) db.maphist = []; return db.maphist; }
 function mapFile(snap, note){
   const H = mapHist();
@@ -1277,6 +1307,7 @@ function mapCommit(){
   if(!mapDirty()) { mapDiscard(); return; }
   mapFile(ui.draftBase, mapStale() ? 'saved over a newer map' : '');
   db.map = ui.draft; ui.draft = null; ui.draftBase = '';
+  ui.undoStack = []; ui.redoStack = []; ui.undoLast = null;
   save();
   ui.msg = 'Map saved. ' + mapHist().length + ' version' + (mapHist().length===1?'':'s') + ' kept.';
 }
@@ -1547,6 +1578,71 @@ document.addEventListener('submit', e => {
   save(); render();
 });
 boot();
+
+let _tipT = 0, _tipEl = null, _tipK = null;
+const TIP_DELAY = 450;
+function tipHide(){ clearTimeout(_tipT); _tipT = 0; _tipK = null;
+  if(_tipEl){ _tipEl.remove(); _tipEl = null; } }
+function tipHTML(k){
+  const h = MAP().hexes[k];
+  const rows = [];
+  if(!h) {
+    rows.push('<div class="tq">Unexplored</div>');
+    rows.push('<div class="tr"><span>Click</span><b>explore this hex</b></div>');
+  } else {
+    const tn = TERRAIN[h.t] ? TERRAIN[h.t][1] : '&mdash;';
+    rows.push(`<div class="tq">${h.s ? 'Scouted, not entered' : 'Entered'}</div>`);
+    rows.push(`<div class="tr"><span>Terrain</span><b>${esc(tn)}</b></div>`);
+    rows.push(`<div class="tr"><span>Move cost</span><b>${esc(TCOST[h.t] || '&mdash;')}</b></div>`);
+    if(h.m && MARKERS[h.m]) rows.push(`<div class="tr"><span>Marker</span><b>${esc(MARKERS[h.m][1])}</b></div>`);
+    if(h.by) rows.push(`<div class="tr"><span>Found by</span><b>${esc(userName(h.by) || 'someone')}</b></div>`);
+    if(h.n) rows.push(`<div class="tn">${esc(h.n)}</div>`);
+  }
+  return `<div class="tk">${esc(k.replace(',', ', '))}</div>` + rows.join('');
+}
+function tipShow(k, x, y){
+  tipHide(); _tipK = k;
+  const d = document.createElement('div');
+  d.className = 'hxtip'; d.innerHTML = tipHTML(k);
+  document.body.appendChild(d); _tipEl = d;
+  const b = d.getBoundingClientRect();
+  // flip to the other side of the cursor rather than letting it leave the window
+  let L = x + 14, T = y + 16;
+  if(L + b.width  > innerWidth  - 8) L = x - b.width  - 14;
+  if(T + b.height > innerHeight - 8) T = y - b.height - 16;
+  d.style.left = Math.max(8, L) + 'px';
+  d.style.top  = Math.max(8, T) + 'px';
+}
+let _ptr = null, _overMap = false;
+addEventListener('mousemove', e => {
+  _ptr = { x: e.clientX, y: e.clientY };
+  _overMap = !!(e.target && e.target.closest && e.target.closest('#hexmap'));
+  const cell = e.target && e.target.closest && e.target.closest('#hexmap .hx[data-k]');
+  if(!cell){ tipHide(); return; }
+  const k = cell.dataset.k;
+  if(k === _tipK) return;                     // already showing this one
+  clearTimeout(_tipT);
+  if(_tipEl){ _tipEl.remove(); _tipEl = null; _tipK = null; }
+  const x = e.clientX, y = e.clientY;
+  _tipT = setTimeout(() => tipShow(k, x, y), TIP_DELAY);
+}, { passive: true });
+addEventListener('mousedown', tipHide, true);
+addEventListener('wheel', tipHide, { passive: true, capture: true });
+addEventListener('scroll', tipHide, { passive: true, capture: true });
+
+addEventListener('keydown', e => {
+  if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = (e.key || '').toLowerCase();
+  if(k !== 'z' && k !== 'y') return;
+  const el = e.target;
+  if(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || '')) return;
+  // Latched on real pointer movement rather than hit-tested here: an undo
+  // re-renders, which moves the map under a stationary cursor, and a held
+  // ctrl+z would then stop after the first step.
+  if(!_overMap) return;
+  e.preventDefault();
+  if(undoStep(k === 'z' && !e.shiftKey)) render();
+}, true);
 
 let _wzRAF = 0, _wzAnchor = null;
 addEventListener('wheel', e => {
