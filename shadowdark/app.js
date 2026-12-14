@@ -1110,7 +1110,7 @@ function mapView(){
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
     : '<p class="small muted">Tap a hex to edit it. Tap a <b>+</b> next to explored land to add the hex you just discovered. Drag the map to pan; drag its bottom-right corner to resize.</p>';
   return `<div class="card">${artTitle('Map')}
-    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. A pink ring is the party; faded hexes were seen but not entered; a small yellow ? means unsure.</p>
+    <p class="small muted">Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. The party sits inside a ring that inverts its hex, so it shows on any terrain. Faded hexes were seen but not entered; a small ? means unsure.</p>
     <div id="hexmap" data-s="${S}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${S}px;height:${S}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}
     <div class="hxrow" style="margin-top:.5rem"><button class="btn ghost sm" data-a="mapZoomOut" title="Zoom out">&minus;</button><button class="btn ghost sm" data-a="mapZoomFit" title="Fit the map to the window">${Math.round((ui.mapZoom||1)*100)}%</button><button class="btn ghost sm" data-a="mapZoomIn" title="Zoom in">+</button><button class="btn ghost sm" data-a="mapFit">Recentre</button>${isGM()?`<button class="btn ghost sm" data-a="mapClear">Clear map</button>`:``}</div>

@@ -364,7 +364,10 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 .hx.mk{color:#f7f7f7;font-weight:700;text-shadow:0 0 2px #000}
 .hx.sel{background:#f7f7f7 !important;color:#000 !important;outline:2px solid #f7f7f7;outline-offset:-2px}
 .hx.seen{opacity:1;filter:brightness(.55)}
-.hx.pty{background-image:radial-gradient(circle,transparent 52%,#f7f7f7 54%,#f7f7f7 70%,transparent 72%)}
+.hx{overflow:visible}
+.hx.pty{background-image:none}
+.hx.pty::before{content:'';position:absolute;left:50%;top:50%;width:74%;height:68%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none}
+.hx.pty::after{content:'';position:absolute;left:50%;top:50%;width:74%;height:68%;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none;filter:blur(1.5px);opacity:.55}
 .hx.uns::after{color:#f7f7f7}
 
 /* the artwork banner */
