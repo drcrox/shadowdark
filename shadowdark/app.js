@@ -703,7 +703,9 @@ function rosterRow(u){
   </div>`;
 }
 function charsView(){
-  const players = db.users.filter(u=>u.email!==CFG.gmEmail);
+  const allow = new Set((db.allowed || []).map(e => String(e).toLowerCase()));
+  const players = db.users.filter(u => u.email !== CFG.gmEmail
+    && (u.test || allow.has(String(u.email || '').toLowerCase())));
   const mine = players.filter(u=>u.email===db.session);
   const rest = players.filter(u=>u.email!==db.session)
     .sort((a,b)=>(!!a.test - !!b.test) || String(a.name).localeCompare(String(b.name)));
@@ -1317,7 +1319,9 @@ document.addEventListener('click', e => {
       else if(a==='addKit'){ CRAWLING_KIT.forEach(([n,s])=>c.gear.push({name:n,slots:s})); } }
     const y = scrollY; render(); scrollTo(0,y); return; }
   if(a==='nav'){ ui.view = t.dataset.v; ui.editing = null; ui.mapScroll = null; }
-  else if(a==='hexAdd'){ ui.hexNew = t.dataset.k; ui.hexPop = null; ui.mapSel = null; }
+  else if(a==='hexAdd'){ const k = t.dataset.k;
+    if(k && !MAP().hexes[k]) MAP().hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
+    ui.hexNew = null; ui.hexPop = null; ui.mapSel = k; save(); }
   else if(a==='hexScout' || a==='hexEnter'){ const k = ui.hexNew; if(!k) return;
     MAP().hexes[k] = {t:ui.lastTerrain||'plains', m:'', n:'', by:db.session, at:Date.now()};
     if(a==='hexScout') MAP().hexes[k].s = 1;

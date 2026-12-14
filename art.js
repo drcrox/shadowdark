@@ -26,7 +26,7 @@
   var btnTop = btns.map(function(b){ return parseFloat(getComputedStyle(b).top); });
   function rep(s,n){ var o=''; while(n-- > 0) o += s; return o; }
   var need = Math.round(W * cw / ASPECT / ch);          // whole picture, full width
-  var lap  = 2;      // rows of lettering that ride on the art
+  var lap  = -8;     // blank rows between the art and the lettering, so the wordmark clears the bone pile
   var tail = parts.slice(r1 + TRIM);
   var over = lap + 1;           // tail rows that land on the art
   for(var k=0;k<tail.length;k++){
