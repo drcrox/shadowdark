@@ -573,6 +573,21 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
     background-size:420px 420px !important;background-repeat:repeat !important;
     background-position:center !important}
 
+  .tsearch{gap:.4rem;margin:.1rem 0 .35rem}
+  .tsearch input{flex:1;min-width:0;background:#1a1a1a;color:var(--fg);
+    border:1px solid var(--line);padding:.32rem .5rem;font:inherit;font-size:.85rem}
+  .tsearch input:focus{outline:none;border-color:#e6e6e6}
+  /* a grid, not a strip: three rows visible and scroll for the rest, so a
+     group of seventy is browsable instead of something you scrub through */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.1rem,1fr));
+    gap:.3rem;max-height:11.2rem;overflow-y:auto;padding:.1rem}
+  .tiles .tile{width:100%;aspect-ratio:1/1;height:auto}
+  .tiles.recent{max-height:none;grid-template-columns:repeat(auto-fill,minmax(2.5rem,1fr))}
+  .artg{max-height:4.6rem;overflow-y:auto}
+  @media (max-width:560px){
+    .tiles{grid-template-columns:repeat(auto-fill,minmax(2.6rem,1fr));max-height:8.6rem}
+  }
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}

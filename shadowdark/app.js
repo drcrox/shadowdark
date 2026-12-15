@@ -334,6 +334,14 @@ function render(){
     else if(ui.mapScroll){ hmEl.scrollLeft = ui.mapScroll.l; hmEl.scrollTop = ui.mapScroll.t; }
     else { hmEl.scrollLeft = SW*sc/2 - hmEl.clientWidth/2; hmEl.scrollTop = SH*sc/2 - hmEl.clientHeight/2; }
     mapPan(hmEl); hexPopFollow(hmEl); placeHexPop(hmEl); }
+  const _tq = document.getElementById('tileq');
+  if(_tq){
+    _tq.addEventListener('input', e => {
+      ui.tileQ = e.target.value; ui.tileFocus = 1;
+      clearTimeout(_tq._t); _tq._t = setTimeout(render, 140);   // one render per pause, not per key
+    });
+    if(ui.tileFocus){ _tq.focus(); const n = _tq.value.length; try{ _tq.setSelectionRange(n, n); }catch(e){} }
+  }
   if(_pageY && !ui.scrollDay){ keepY.hold = Date.now() + 500;
     const _restore = () => { if(Math.abs((window.scrollY||0) - _pageY) > 1) window.scrollTo(0, _pageY); };
     _restore(); requestAnimationFrame(_restore); setTimeout(_restore, 60); setTimeout(_restore, 180); }
@@ -1402,7 +1410,11 @@ document.addEventListener('click', e => {
     if(i > 0){ const x = L.splice(i,1)[0]; L.splice(i-1,0,x); if(ui.layer===i) ui.layer = i-1; } }
   else if(a==='paintToggle'){ ui.paint = !ui.paint; if(ui.paint) ui.paintErase = false; }
   else if(a==='paintErase'){ ui.paintErase = !ui.paintErase; if(ui.paintErase) ui.paint = true; }
-  else if(a==='paintPick'){ ui.paintTile = t.dataset.v; ui.paint = true; ui.paintErase = false; }
+  else if(a==='paintPick'){ ui.paintTile = t.dataset.v; ui.paint = true; ui.paintErase = false;
+    const R = (ui.recent || []).filter(x => x !== t.dataset.v);
+    R.unshift(t.dataset.v); ui.recent = R.slice(0, 10); }
+  else if(a==='tileCat'){ ui.tileCat = t.dataset.v; ui.artGrp = null; }
+  else if(a==='tileClear'){ ui.tileQ = ''; }
   else if(a==='paintRot'){ ui.paintRot = ((ui.paintRot|0) + (t.dataset.v==='-'?300:60)) % 360; }
   else if(a==='paintMir'){ ui.paintMir = !ui.paintMir; }
   else if(a==='paintReset'){ ui.paintRot = 0; ui.paintMir = false; }
@@ -1855,6 +1867,23 @@ function activeLayer(){ const L = mapLayers();
   if(typeof ui.layer !== 'number' || ui.layer < 0 || ui.layer >= L.length) ui.layer = Math.min(1, L.length-1);
   return ui.layer; }
 /* a placed tile is either an id or {s:id, r:rotation, m:mirrored} */
+const CATS = [['land','Land'],['water','Water'],['paths','Paths & rivers'],
+              ['icons','Icons'],['paper','Paper'],['fog','Fog']];
+const CAT_OF = {
+  'blank paper':'paper', 'water stained paper':'paper', 'blank places':'paper',
+  'fog':'fog',
+  'water':'water', 'dark water':'water', 'where water touches land':'water',
+  'water lines':'paths', 'winding river':'paths', 'two paths':'paths',
+  'travelin lines':'paths', 'roads':'paths',
+  'fantasyland icons':'icons', 'dangerous icons':'icons',
+  'markers and notes':'icons', 'unsafe places':'icons'
+};
+function niceGroup(g){
+  // strip the three-letter pack prefix the extractor left on the folder name
+  const s = String(g || '').replace(/^(spt|dgr|fan|wug)\s+/i, '').replace(/\s+/g, ' ').trim();
+  return s.replace(/\b([a-z])/g, m => m.toUpperCase());
+}
+function catOf(g){ return CAT_OF[niceGroup(g).toLowerCase()] || 'land'; }
 function paperTiles(){
   if(!window.__PAPER){ window.__PAPER = (typeof HEXART!=='undefined'?HEXART:[]).filter(h=>h.fam==='paint' && /blank paper/i.test(h.g||'')); }
   return window.__PAPER; }
@@ -1943,10 +1972,22 @@ function hexStyleView(){
   const cur = hexArt()[t] || {};
   const PAL = h => h.fam==='paint' || h.fam==='road';
   const groups = [...new Set(HEXART.filter(PAL).map(h=>h.g))].sort();
-  const grp = groups.includes(ui.artGrp) ? ui.artGrp : groups[0];
-  const grow = groups.map(g=>`<button class="btn ghost sm${g===grp?' on':''}" data-a="artGrp" data-v="${esc(g)}">${esc(g)}</button>`).join('');
-  const paintTiles = HEXART.filter(h=>(h.fam==='paint'||h.fam==='road') && h.g===grp).map(h=>
-      `<button class="tile${ui.paintTile===h.id?' on':''}" data-a="paintPick" data-v="${h.id}" title="${esc(h.n)}"><i style="background-image:url(${h.img||''});background-size:cover"></i></button>`).join('');
+  const cat = CATS.some(c=>c[0]===ui.tileCat) ? ui.tileCat : CATS[0][0];
+  const q = (ui.tileQ || '').trim().toLowerCase();
+  const inCat = groups.filter(g => catOf(g) === cat);
+  const hits  = q ? groups.filter(g => niceGroup(g).toLowerCase().includes(q) || g.toLowerCase().includes(q)) : [];
+  const grp = q ? null : (inCat.includes(ui.artGrp) ? ui.artGrp : inCat[0]);
+  const crow = CATS.map(([k,l])=>`<button class="btn ghost sm${k===cat&&!q?' on':''}" data-a="tileCat" data-v="${k}">${l}</button>`).join('');
+  const grow = q
+    ? `<span class="small muted">${hits.length} group${hits.length===1?'':'s'} match &ldquo;${esc(q)}&rdquo;</span>`
+    : inCat.map(g=>`<button class="btn ghost sm${g===grp?' on':''}" data-a="artGrp" data-v="${esc(g)}">${esc(niceGroup(g))}</button>`).join('');
+  const shown = q ? HEXART.filter(h=>PAL(h) && hits.includes(h.g)).slice(0,160)
+                  : HEXART.filter(h=>PAL(h) && h.g===grp);
+  const swatch = h => `<button class="tile${ui.paintTile===h.id?' on':''}" data-a="paintPick" data-v="${h.id}" title="${esc(niceGroup(h.g))}"><i style="background-image:url(${h.img||''});background-size:cover"></i></button>`;
+  const paintTiles = shown.map(swatch).join('');
+  const recentIds = (ui.recent || []).filter(id => artEntry(id));
+  const recentRow = recentIds.length
+    ? `<div class="cap">Recent</div><div class="tiles recent">${recentIds.map(id=>swatch(artEntry(id))).join('')}</div>` : '';
   const tiles = HEXART.filter(h=>(h.fam==='paint'||h.fam==='road') && h.g===grp).map(h=> h.fam==='ink'
       ? `<button class="tile ink${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"><i style="background-image:url(${h.img})"></i></button>`
       : `<button class="tile${cur.id===h.id?' on':''}" data-a="artPick" data-v="${h.id}" title="${esc(h.n)}"
@@ -1955,9 +1996,14 @@ function hexStyleView(){
     <div class="hxrow" style="justify-content:space-between"><b>Hex style</b><button class="btn ghost sm" data-a="artOpen">Close</button></div>
     <div class="small muted">Pick a layer, pick a tile, then click hexes. ${onGMMap()?'This is your private map.':'Everyone sees the same map.'}</div>
     ${layerList}
-    <div class="cap">Tile group</div>
+    <div class="hxrow tsearch">
+      <input id="tileq" type="search" placeholder="Search tiles &mdash; mountain, water, road&hellip;" value="${esc(ui.tileQ||'')}" autocomplete="off">
+      ${q?`<button class="btn ghost sm" data-a="tileClear">Clear</button>`:''}
+    </div>
+    ${q?'':`<div class="hxrow">${crow}</div>`}
     <div class="hxrow artg">${grow}</div>
+    ${recentRow}
 
-    <div class="cap">Tiles \u2014 click one, then click hexes to paint</div>
+    <div class="cap">Tiles \u2014 click one, then click hexes to paint${q?` &mdash; matching &ldquo;${esc(q)}&rdquo;`:''}</div>
     <div class="tiles">${paintTiles}</div>${credit}</div>`;
 }
