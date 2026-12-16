@@ -43,7 +43,7 @@ const KEY = 'wm-gauntlet-v1';
 const sget = () => { try{ return JSON.parse(sessionStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
 const sset = v => { try{ sessionStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} };
 const st = { step:'form', exp:'new', busy:false, err:'', done:false,
-             email:'', name:'', phone:'', rec:{} };
+             email:'', name:'', phone:'', pw:'', pw2:'', rec:{} };
 if(st.chars) st.exp = 'new';
 
 function frame(root){ /* ASCII card frames retired - ui.css draws .card */ }
@@ -63,6 +63,20 @@ const AV_BLOCKS=[570,660,750,840,930,1020,1110,1200];
 const avHHMM=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
 const avH12 =m=>{let h=Math.floor(m/60),x=m%60,ap=h>=12?"pm":"am";
                  h=h%12||12;return h+":"+String(x).padStart(2,"0")+ap;};
+
+
+const PW_RULES = [
+  ['8 characters or more', p => p.length >= 8],
+  ['a letter',             p => /[A-Za-z]/.test(p)],
+  ['a number',             p => /[0-9]/.test(p)],
+  ['a symbol',             p => /[^A-Za-z0-9]/.test(p)]
+];
+const pwOk = p => PW_RULES.every(r => r[1](p || ''));
+function pwChecklist(p){
+  return '<ul class="pwrules">' + PW_RULES.map(r =>
+    '<li class="' + (r[1](p||'') ? 'yes' : '') + '">'
+    + (r[1](p||'') ? '&#10003;' : '&middot;') + ' ' + r[0] + '</li>').join('') + '</ul>';
+}
 
 function availGrid(){
   let h='<table class="avgrid"><tr><th></th>';
@@ -85,7 +99,7 @@ function view(){
   if(st.done) return `<div class="card">
     <h2 class="ptitle">Request sent</h2>
     <p>The GM has your request for <b>${esc(st.email)}</b>. Once it is approved you
-       can log in with that username and the shared password.</p>
+       can log in with that email and the password you just chose.</p>
     <p class="small muted">Your phone number and availability go to the GM with
        this request, and onto your profile when you are approved.</p>
     <p><a class="btn" href="index.html">Back to login</a></p></div>`;
@@ -97,6 +111,7 @@ function view(){
       <dt>Username (your email)</dt><dd>${esc(st.email)}</dd>
       <dt>Display name</dt><dd>${esc(st.name)}</dd>
       <dt>Phone number</dt><dd>${st.phone?esc(st.phone):'<span class="muted">not given</span>'}</dd>
+      <dt>Password</dt><dd>set</dd>
       <dt>Played Shadowdark before</dt><dd>${st.exp==='new'?'No &mdash; run me through the gauntlet':'Yes'}</dd>
       <dt>Availability</dt><dd>${avCount()?avCount()+' slot'+(avCount()===1?'':'s')+' a week':'<span class="muted">none set</span>'}</dd>
     </dl>
@@ -120,6 +135,14 @@ function view(){
              placeholder="555-123-4567" value="${esc(st.phone)}">
       <p class="small muted rq-priv">Only the GM can see your phone number and your email.
          Other players never see either one unless you turn that on yourself later.</p>
+      <label>Choose a password</label>
+      <input name="pw" type="password" autocomplete="new-password" maxlength="72"
+             value="${esc(st.pw)}">
+      <div id="pwrules">${pwChecklist(st.pw)}</div>
+      <label>Type it again</label>
+      <input name="pw2" type="password" autocomplete="new-password" maxlength="72"
+             value="${esc(st.pw2)}">
+      <p class="small muted">Passwords are case sensitive.</p>
       <label>Have you played Shadowdark before?</label>
       <div class="rq-opts">
         <label class="rq-o"><input type="radio" name="exp" value="veteran" ${nw?'':'checked'}> Yes</label>
@@ -139,8 +162,17 @@ function render(){ document.getElementById('app').innerHTML = `<main>${view()}</
 function grab(){
   const f=document.querySelector('form[data-f=req]'); if(!f) return;
   st.email=f.email.value; st.name=f.name.value; st.phone=f.phone.value;
+  if(f.pw) st.pw=f.pw.value; if(f.pw2) st.pw2=f.pw2.value;
   const e=f.querySelector('input[name=exp]:checked'); if(e) st.exp=e.value;
 }
+document.addEventListener('input', e => {
+  if(e.target.name==='pw'){
+    st.pw = e.target.value;
+    const box = document.getElementById('pwrules');
+    if(box) box.innerHTML = pwChecklist(st.pw);
+  }
+  if(e.target.name==='pw2') st.pw2 = e.target.value;
+});
 document.addEventListener('change', e => {
   if(e.target.name==='exp'){ grab(); st.err=''; render(); }
 });
@@ -156,6 +188,8 @@ document.addEventListener('submit', e => {
   grab(); st.email=st.email.trim(); st.name=st.name.trim(); st.phone=st.phone.trim(); st.err='';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email)){ st.err='Please enter a valid email address.'; render(); return; }
   if(!st.name){ st.err='Please enter a display name.'; render(); return; }
+  if(!pwOk(st.pw)){ st.err='That password does not meet all four rules yet.'; render(); return; }
+  if(st.pw !== st.pw2){ st.err='The two passwords do not match.'; render(); return; }
   st.step='verify'; render();
 });
 async function submit(){
@@ -170,10 +204,14 @@ async function submit(){
                    p_gauntlet: st.exp==='new', p_chars: [] };
     let r;
     try{
-      r = await rpc('wm_request_access',
-        Object.assign({}, base, { p_phone: st.phone, p_avail: st.rec }));
+      r = await rpc('wm_request_access', Object.assign({}, base,
+            { p_phone: st.phone, p_avail: st.rec, p_password: st.pw }));
     }catch(sigErr){
-      r = await rpc('wm_request_access', base);
+      /* server without migration 02: fall back so signup still works */
+      try{
+        r = await rpc('wm_request_access',
+              Object.assign({}, base, { p_phone: st.phone, p_avail: st.rec }));
+      }catch(e2){ r = await rpc('wm_request_access', base); }
     }
     st.busy=false;
     if(r && r.ok){
@@ -183,8 +221,10 @@ async function submit(){
       try{ localStorage.setItem(SIGNUP, JSON.stringify(
         { email: st.email, phone: st.phone, rec: st.rec })); }catch(_){}
       st.done=true;
-    } else st.err = r && r.error==='full'
-      ? 'The GM has too many open requests right now. Try again later.'
+    } else st.err =
+        r && r.error==='full'   ? 'The GM has too many open requests right now. Try again later.'
+      : r && r.error==='weak'   ? 'That password does not meet all four rules.'
+      : r && r.error==='exists' ? 'There is already an account for that email. Try logging in.'
       : 'Something was not valid. Check your email and name.';
   }catch(err){ st.busy=false; st.err='Could not reach the server. Try again in a moment.'; }
   render();

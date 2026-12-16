@@ -139,7 +139,8 @@ async function pull(){
 }
 async function boot(){
   if(net.token){
-    try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } if(claimSignup()) save(); { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
+    try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } if(claimSignup()) save();
+  if(r && r.must_change) db.mustChange = true; { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
     catch(e){ ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
     net.token = ''; localStorage.removeItem(TOKEN_KEY);
   }
@@ -221,7 +222,7 @@ const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
 const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'calendar.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
-const ui = { avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
+const ui = { pwMsg:'', avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -285,6 +286,18 @@ function claimSignup(){
   }
   try{ localStorage.removeItem('wm-signup-v1'); }catch(e){}
   return touched;
+}
+const PW_RULES = [
+  ['8 characters or more', p => p.length >= 8],
+  ['a letter',             p => /[A-Za-z]/.test(p)],
+  ['a number',             p => /[0-9]/.test(p)],
+  ['a symbol',             p => /[^A-Za-z0-9]/.test(p)]
+];
+const pwOk = p => PW_RULES.every(r => r[1](p || ''));
+function pwChecklist(p){
+  return '<ul class="pwrules">' + PW_RULES.map(r =>
+    '<li class="' + (r[1](p||'') ? 'yes' : '') + '">'
+    + (r[1](p||'') ? '\u2713' : '\u00b7') + ' ' + r[0] + '</li>').join('') + '</ul>';
 }
 const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
 function frame(root){ /* ASCII card frames retired - ui.css draws .card */ }
@@ -470,9 +483,16 @@ function profileCard(){
       <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other users (on crawl sign-ups and the member list)</label>
       <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
     </form>
-    ${isGM()?`<form data-f="setpw" style="margin-top:1.5rem"><label>Change the shared login password (GM only)</label>
-      <input name="pw" type="text" autocomplete="off" placeholder="new password (6+ characters)" required minlength="6">
-      <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
+    <form data-f="ownpw" style="margin-top:1.5rem" autocomplete="off">
+      <label>Change your password</label>
+      ${db.mustChange ? '<p class="small">Your password was reset for you. Pick a new one.</p>'
+        : '<input name="old" type="password" autocomplete="current-password" placeholder="current password" required>'}
+      <input name="pw" type="password" autocomplete="new-password" placeholder="new password" maxlength="72" required>
+      <div id="pwrules">${pwChecklist('')}</div>
+      <input name="pw2" type="password" autocomplete="new-password" placeholder="type it again" maxlength="72" required>
+      <p><button class="btn" type="submit">Change password</button>
+        ${ui.pwMsg?' <span class="small">'+esc(ui.pwMsg)+'</span>':''}</p>
+    </form></div>`;
 }
 
 /* ============ AVAILABILITY EDITOR (Profile) ============
@@ -722,7 +742,7 @@ function actBar(){
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
     return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
-      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
+      ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn sm" data-a="resetPw" data-e="${esc(em)}">Reset password</button> <button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
     ${artTitle('Users')}
     <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove users.'}</p>
@@ -1499,6 +1519,21 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
+  if(a==='resetPw'){
+    const em=t.dataset.e;
+    const pw=prompt('New temporary password for '+em+'\n\n'
+      +'8+ characters, with a letter, a number and a symbol.\n'
+      +'They will be made to change it when they next sign in.');
+    if(pw===null) return;
+    if(!pwOk(pw)){ alert('That does not meet all four rules.'); return; }
+    rpc('wm_gm_reset_password',{p_token:net.token,p_email:em,p_new:pw}).then(r=>{
+      alert(r && r.ok ? 'Done. Give '+em+' that password; they will be asked to change it.'
+        : r && r.error==='nouser' ? 'That person has no password set yet.'
+        : r && r.error==='weak'   ? 'That does not meet all four rules.'
+        : 'Could not reset it.');
+    });
+    return;
+  }
   if(a==='avMode'){ ui.avMode = t.dataset.v; ui.avWeek = 0; const y=scrollY; render(); scrollTo(0,y); return; }
   if(a==='avNav'){ ui.avWeek = (ui.avWeek|0) + (+t.dataset.v); const y=scrollY; render(); scrollTo(0,y); return; }
   if(a==='avCell'){ avSet(+t.dataset.d, +t.dataset.b, avWeekDates());
@@ -1698,6 +1733,12 @@ document.addEventListener('click', e => {
   else if(a==='add'){ ctxSet(k,'',''); }
   else if(a==='t' || a==='m'){ ctxSet(k, a, b.dataset.v); }
 }, true);
+document.addEventListener('input', e => {
+  if(e.target && e.target.name==='pw'){
+    const box=document.getElementById('pwrules');
+    if(box) box.innerHTML = pwChecklist(e.target.value);
+  }
+});
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
@@ -1725,6 +1766,18 @@ document.addEventListener('submit', e => {
   else if(kind==='signup'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
     if(ev.signups.length<ev.max && !ev.signups.some(s=>s.owner===db.session))ev.signups.push({charId:v.char, owner:db.session});
+  }
+  else if(kind==='ownpw'){
+    const pw=String(v.pw||''), pw2=String(v.pw2||'');
+    if(!pwOk(pw)){ ui.pwMsg='that does not meet all four rules'; render(); return; }
+    if(pw!==pw2){ ui.pwMsg='the two do not match'; render(); return; }
+    rpc('wm_set_own_password',{p_token:net.token,p_old:String(v.old||''),p_new:pw}).then(r=>{
+      if(r && r.ok){ db.mustChange=false; ui.pwMsg='done.'; }
+      else ui.pwMsg = r && r.error==='wrong' ? 'current password is wrong'
+                    : r && r.error==='weak'  ? 'that does not meet all four rules'
+                    : 'could not change it';
+      render();
+    });
   }
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
