@@ -491,7 +491,8 @@ function profileCard(){
       <input name="pw2" type="password" autocomplete="new-password" placeholder="type it again" maxlength="72" required>
       <p><button class="btn" type="submit">Change password</button>
         ${ui.pwMsg?' <span class="small">'+esc(ui.pwMsg)+'</span>':''}</p>
-    </form></div>`;
+    </form>
+    <label style="display:flex;gap:.6rem;align-items:center;margin:1.5rem 0 0"><input type="checkbox" style="width:auto;min-height:0" ${localStorage.getItem('sd-crt')==='off'?'':'checked'} onchange="try{localStorage.setItem('sd-crt',this.checked?'on':'off')}catch(e){};document.documentElement.classList.toggle('nocrt',!this.checked)"> CRT screen effect (scanlines and glow, this device only)</label></div>`;
 }
 
 /* ============ AVAILABILITY EDITOR (Profile) ============
