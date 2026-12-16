@@ -1,0 +1,228 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Availability prototype</title>
+<style>
+html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
+  font-family:'DejaVu Sans Mono','Courier New',monospace;color:#c8c8c8}
+.wrap{max-width:430px;margin:0 auto;padding:10px}
+.note{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
+  padding:10px 12px;font-size:11px;color:#8a8a8a;line-height:1.6;
+  margin-bottom:12px;background:rgba(7,7,7,.9)}
+.note b{color:#fff;font-weight:400}
+.panel{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
+  background:rgba(7,7,7,.92);padding:10px 12px 14px;margin:0 0 14px}
+.row{display:flex;gap:6px;margin:2px 0 9px}
+.btn{flex:1;padding:9px 2px;text-align:center;font-size:12px;cursor:pointer;
+  border:5px solid transparent;border-image:url(v_sm.png) 10 round;
+  color:#8a8a8a;background:transparent;opacity:.5;font-family:inherit;
+  -webkit-appearance:none;border-radius:0}
+.btn.on{color:#fff;opacity:1}
+.who{font-size:11px;color:#6e6e6e;letter-spacing:.05em;padding:0 2px 5px}
+.wk{display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;color:#9a9a9a;padding:0 2px 9px}
+.wk button{background:none;color:#bbb;font-family:inherit;font-size:14px;
+  padding:6px 12px;cursor:pointer;
+  border:5px solid transparent;border-image:url(v_sm.png) 10 round}
+table{border-collapse:separate;border-spacing:0;margin:0 auto}
+th{font-size:12px;color:#8e8e8e;font-weight:400;padding:0 0 4px}
+td{position:relative;padding:0}
+td.t{font-size:12px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;white-space:nowrap}
+.c{width:34px;height:34px;display:block;padding:0;cursor:pointer;
+  border:1px solid transparent;box-sizing:border-box;
+  transition:background-color .16s ease}
+.c.e{background-color:#0d0d0d;border-color:transparent}
+.c.crawl,.c.short{border-width:2px}
+.c.ovr::after{content:"";position:absolute;top:4px;right:4px;
+  width:4px;height:4px;background:#fff;display:block}
+.c.me::before{content:"";position:absolute;top:1px;left:1px;width:0;height:0;
+  display:block;border-left:7px solid #fff;border-bottom:7px solid transparent}
+.sum{font-size:12px;color:#aaa;padding:9px 2px 0;line-height:1.6}
+.key{font-size:11px;color:#777;line-height:1.75;padding:2px 2px 0}
+.key b{color:#ddd;font-weight:400}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+  background:#141414;border:1px solid #cfc9bd;color:#eee;font-size:12px;
+  padding:8px 14px;display:none;z-index:9}
+</style></head><body>
+<div class="wrap">
+<div class="note"><b>PROTOTYPE</b><br>
+Switch between the GM and four test players. Everything is in the page &mdash;
+reload and it is gone. Nothing talks to the database yet.</div>
+
+<div class="panel">
+  <div class="who">VIEWING AS</div>
+  <div class="row" id="whobar"></div>
+  <div class="row" id="modebar"></div>
+  <div class="wk" id="wkbar"><button id="prev">&lsaquo;</button>
+    <span id="wklab"></span><button id="next">&rsaquo;</button></div>
+  <div id="grid"></div>
+  <div class="sum" id="sum"></div>
+</div>
+
+<div class="panel"><div class="key" id="key"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const RAMP=["#1c1c1c","#3a3a3a","#585858","#787878","#9c9c9c","#c6c6c6","#f2f2f2"];
+const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
+const BLOCKS=[570,660,750,840,930,1020,1110,1200];
+const PLAYERS=["A","B","C","D"], MAX=6, MIN=2;
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
+const h12=m=>{let h=Math.floor(m/60),x=m%60,a=h>=12?"pm":"am";h=h%12||12;
+  return h+":"+String(x).padStart(2,"0")+a;};
+
+let who="A", mode="week", gmMode="avail", weekOff=0;
+const S={};
+["GM"].concat(PLAYERS).forEach(p=>S[p]={rec:new Set(), ovr:new Map()});
+S.GM.rec=new Set(["3,6","4,6","4,7","5,6","5,7","6,6"]);
+S.A.rec=new Set(["4,6","5,6"]); S.B.rec=new Set(["4,6","5,7"]);
+S.C.rec=new Set(["3,6","5,6"]); S.D.rec=new Set(["6,6"]);
+const CRAWLS={}, SEATS={};
+
+function mondayOf(d){const x=new Date(d);const w=(x.getDay()+6)%7;
+  x.setDate(x.getDate()-w);x.setHours(0,0,0,0);return x;}
+const iso=d=>d.toISOString().slice(0,10);
+function weekDates(){const m=mondayOf(new Date());m.setDate(m.getDate()+weekOff*7);
+  return [...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);return d;});}
+function free(p,d,b,dates){
+  if(mode==="usual") return S[p].rec.has(d+","+b);
+  const k=iso(dates[d])+","+b;
+  if(S[p].ovr.has(k)) return S[p].ovr.get(k);
+  return S[p].rec.has(d+","+b);
+}
+function overridden(p,d,b,dates){
+  if(mode==="usual") return false;
+  const k=iso(dates[d])+","+b;
+  return S[p].ovr.has(k) && S[p].ovr.get(k)!==S[p].rec.has(d+","+b);
+}
+const count=(d,b,dates)=>PLAYERS.filter(p=>free(p,d,b,dates)).length;
+function toggle(p,d,b,dates){
+  if(mode==="usual"){const k=d+","+b;
+    S[p].rec.has(k)?S[p].rec.delete(k):S[p].rec.add(k); return;}
+  const k=iso(dates[d])+","+b, want=!free(p,d,b,dates);
+  if(want===S[p].rec.has(d+","+b)) S[p].ovr.delete(k); else S[p].ovr.set(k,want);
+}
+function toast(t){const e=document.getElementById("toast");e.textContent=t;
+  e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",2000);}
+
+function chips(){
+  document.getElementById("whobar").innerHTML =
+    ["GM"].concat(PLAYERS).map(p=>
+      `<button class="btn${who===p?" on":""}" data-who="${p}">${p}</button>`).join("");
+  const m = who==="GM"
+    ? [["avail","My availability"],["crawl","Schedule a crawl"]].map(([v,t])=>
+        `<button class="btn${gmMode===v?" on":""}" data-gm="${v}">${t}</button>`).join("")
+    : [["week","This week"],["usual","My usual week"]].map(([v,t])=>
+        `<button class="btn${mode===v?" on":""}" data-mode="${v}">${t}</button>`).join("");
+  document.getElementById("modebar").innerHTML=m;
+}
+function draw(){
+  chips();
+  const dates=weekDates();
+  document.getElementById("wkbar").style.display = mode==="week"?"flex":"none";
+  if(mode==="week"){const f=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+    document.getElementById("wklab").textContent=f(dates[0])+" – "+f(dates[6])
+      +(weekOff===0?"  (this week)":"");}
+  let h="<table><tr><th></th>";
+  for(let d=0;d<7;d++) h+="<th>"+DAYS[d]+(mode==="week"
+    ?"<br><span style='color:#666;font-size:10px'>"+dates[d].getDate()+"</span>":"")+"</th>";
+  h+="</tr>";
+  const gmSel = who==="GM" && gmMode==="avail";
+  for(let b=0;b<8;b++){
+    h+="<tr><td class='t'>"+hhmm(BLOCKS[b])+"</td>";
+    for(let d=0;d<7;d++){
+      const key=iso(dates[d])+","+b;
+      const crawl = mode==="week" ? CRAWLS[key] : undefined;
+      const seats = SEATS[key] ? SEATS[key].size : 0;
+      const n = gmSel ? (free("GM",d,b,dates)?MAX:0) : count(d,b,dates);
+      const gmOK = free("GM",d,b,dates);
+      const filled = n>0 || crawl!==undefined;
+      const lvl = Math.min(n,MAX);
+      let cls="c";
+      if(!filled) cls+=" e";
+      if(crawl!==undefined) cls += (seats>=MIN?" crawl":" short");
+      if(who!=="GM" && free(who,d,b,dates)) cls+=" me";
+      if(who!=="GM" && overridden(who,d,b,dates)) cls+=" ovr";
+      if(who==="GM" && gmSel && overridden("GM",d,b,dates)) cls+=" ovr";
+      const bg = filled ? RAMP[lvl] : "#0d0d0d";
+      const g = filled ? lvl/MAX : 0;
+      let fill="background-color:"+bg+";";
+      if(g>0) fill+="background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,"
+        +(g*g*0.30).toFixed(3)+") 0%,rgba(255,255,255,0) 72%);";
+      const solo = crawl!==undefined;
+      const same=(dd,bb)=>{
+        if(dd<0||dd>6||bb<0||bb>7) return false;
+        if(mode==="week" && CRAWLS[iso(dates[dd])+","+bb]!==undefined) return false;
+        const n2 = gmSel ? (free("GM",dd,bb,dates)?MAX:0) : count(dd,bb,dates);
+        return n2>0;
+      };
+      const st = (crawl!==undefined && seats>=MIN) ? "solid" : "dashed";
+      const col = (crawl!==undefined && seats>=MIN) ? "#ffffff"
+                : (crawl!==undefined) ? "#a8a8a8" : (gmOK ? "#7d7d7d" : "#4a4a4a");
+      let bs="";
+      if(filled){
+        bs+="border-top-style:"   +((solo||!same(d,b-1))?st:"none")+";";
+        bs+="border-bottom-style:"+((solo||!same(d,b+1))?st:"none")+";";
+        bs+="border-left-style:"  +((solo||!same(d-1,b))?st:"none")+";";
+        bs+="border-right-style:" +((solo||!same(d+1,b))?st:"none")+";";
+        bs+="border-color:"+col+";";
+      }
+      h+="<td><button class='"+cls+"' data-d='"+d+"' data-b='"+b+"' style=\""
+         +fill+bs+"\" aria-label='"+DAYS[d]+" "+h12(BLOCKS[b])+"'></button></td>";
+    }
+    h+="</tr>";
+  }
+  document.getElementById("grid").innerHTML=h+"</table>";
+
+  let mine=0, seats=0, crawls=0;
+  for(let d=0;d<7;d++) for(let b=0;b<8;b++){
+    const k=iso(dates[d])+","+b;
+    if(who!=="GM" && free(who,d,b,dates)) mine++;
+    if(who==="GM" && free("GM",d,b,dates)) mine++;
+    if(SEATS[k] && SEATS[k].has(who)) seats++;
+    if(CRAWLS[k]!==undefined) crawls++;
+  }
+  document.getElementById("sum").textContent = who==="GM"
+    ? (gmMode==="avail" ? mine+" slots you are free this week"
+                        : crawls+" crawl"+(crawls===1?"":"s")+" scheduled this week")
+    : mine+(mode==="usual"?" slots in your usual week":" free this week")
+      +(seats?"  ·  on "+seats+" crawl"+(seats>1?"s":""):"");
+  document.getElementById("key").innerHTML = who==="GM"
+    ? (gmMode==="avail"
+      ? "<b>Tap</b> to set when you are free. Players can only be counted on slots you have open."
+      : "<b>Tap</b> any slot to put a crawl on it. Tap it again to take it away.<br>"
+       +"A crawl is <b>dashed</b> until two have signed up, then <b>solid</b>.")
+    : "<b>Tap</b> to say you are free. The corner flag marks your own slots.<br>"
+     +"<b>My usual week</b> sets a recurring pattern. Changing a slot in "
+     +"<b>This week</b> leaves every other week alone and gets a white dot.<br>"
+     +"<b>Tap a crawl</b> to take a seat or give it up.";
+}
+document.addEventListener("click", e=>{
+  const w=e.target.closest("[data-who]");
+  if(w){ who=w.dataset.who; if(who!=="GM") mode="week"; draw(); return; }
+  const g=e.target.closest("[data-gm]");
+  if(g){ gmMode=g.dataset.gm; draw(); return; }
+  const m=e.target.closest("[data-mode]");
+  if(m){ mode=m.dataset.mode; draw(); return; }
+  const c=e.target.closest(".c"); if(!c) return;
+  const d=+c.dataset.d, b=+c.dataset.b, dates=weekDates(), key=iso(dates[d])+","+b;
+  if(who==="GM"){
+    if(gmMode==="crawl" && mode==="week"){
+      if(CRAWLS[key]!==undefined){ delete CRAWLS[key]; delete SEATS[key]; toast("Crawl removed"); }
+      else if(!free("GM",d,b,dates)) toast("You are not free then");
+      else { CRAWLS[key]=1; SEATS[key]=new Set(); toast("Crawl scheduled"); }
+    } else toggle("GM",d,b,dates);
+    draw(); return;
+  }
+  if(mode==="week" && CRAWLS[key]!==undefined){
+    SEATS[key]=SEATS[key]||new Set();
+    if(SEATS[key].has(who)){ SEATS[key].delete(who); toast(who+" gave up the seat"); }
+    else if(SEATS[key].size>=MAX) toast("That crawl is full");
+    else { SEATS[key].add(who); toast(who+" is on the crawl"); }
+    draw(); return;
+  }
+  toggle(who,d,b,dates); draw();
+});
+document.getElementById("prev").onclick=()=>{weekOff--;draw();};
+document.getElementById("next").onclick=()=>{weekOff++;draw();};
+draw();
+</script></body></html>
