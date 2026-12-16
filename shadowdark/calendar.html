@@ -121,7 +121,7 @@ table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
-</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="forms.css?v=1"><link rel="stylesheet" href="nav.css?v=1"><link rel="stylesheet" href="sel.css?v=1"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
+</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=3"><link rel="stylesheet" href="sel.css?v=2"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
 <div class="who" id="navwho"></div>
@@ -412,7 +412,7 @@ function render(){
   if(mySeats) h+=line(mySeats,'crawl'+(mySeats===1?'':'s')+' you are signed up for');
   h+='</div>';
   if(isGM()) h+='<div class="row" style="margin-top:11px">'
-    +'<button class="btn on" style="opacity:.8" data-act="test">Add 6 test players</button></div>';
+    +'<button class="btn" data-act="test">Add 6 test players</button></div>';
   { const up=Object.keys(EV()).filter(k=>k.split(',')[0]>=todayIso).sort()[0];
     let nx='NO CRAWL BOOKED';
     if(up){ const dd=new Date(up.split(',')[0]+'T00:00'); nx='NEXT '+DAYS[dow(dd)].toUpperCase()+' '+dd.getDate()+' '+hhmm(BLOCKS[+up.split(',')[1]]); }
