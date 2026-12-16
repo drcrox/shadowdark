@@ -33,6 +33,21 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .pbtop b{font-weight:400;padding:3px 10px;background:#ded6c5;color:#0b0b0b}
 .pbtop s{text-decoration:none;padding:3px 8px;border:1px solid #514e48;white-space:nowrap}
 .pbtop span{white-space:nowrap}
+.wkh td{padding:14px 0 6px}
+.wkh:first-of-type td{padding-top:4px}
+.wkb{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#6c6860}
+.wkb span{padding:2px 8px;border:1px solid #514e48;white-space:nowrap}
+.wkb i{flex:1;border-top:1px solid #3a3833;height:0}
+.wkb em{font-style:normal;color:#ded6c5;white-space:nowrap}
+.wkb.cur span{background:#ded6c5;color:#0b0b0b;border-color:#ded6c5}
+.wkb.cur i{border-top-color:#ded6c5}
+.wkb.past span{color:#58554d;border-color:#3a3833}
+.meter{flex:1;display:flex;gap:3px;align-items:center}
+.meter u{flex:1;height:8px;border:1px solid #514e48;text-decoration:none}
+.meter u.on{background:#ded6c5;border-color:#ded6c5}
+table.mv td.dh{letter-spacing:.08em}
+table.mv td.dr{letter-spacing:.08em}
+table.mv tr.today td.dr{color:#ded6c5}
 .pbbot{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#8a857b;margin:16px 0 0}
 .pbbot i{flex:1;border-top:1px solid #514e48;height:0}
 .pbbot b{font-weight:400;padding:3px 10px;background:#ded6c5;color:#0b0b0b;white-space:nowrap}
@@ -82,6 +97,8 @@ td.t{font-size:13px;color:#8a857b;text-align:right;padding:0 5px 0 0;width:40px;
   white-space:nowrap;font-family:'DejaVu Sans Mono','Courier New',monospace}
 .c{width:100%;height:26px;display:block;padding:0;cursor:pointer;
   border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
+table.mv .c{height:auto;aspect-ratio:1/1}
+table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .c.e{background-color:#0d0d0d;border-color:transparent}
 .c.crawl,.c.short{border-width:2px}
 .n{position:absolute;right:3px;bottom:0;font-size:13px;line-height:1;
@@ -247,8 +264,12 @@ function render(){
     +'</span></div>';
   h+='<div class="panel grid">';
   { const sj = isGM() ? (who ? ((DB.users||[]).find(u=>u.email===who)||{}) : {name:'GM'}) : ((DB.users||[]).find(u=>u.email===ME)||{});
+    const nowIso=iso(new Date()), onScreen=nowIso>=iso(dates[0])&&nowIso<=iso(dates[dates.length-1]);
+    const gwk=(dow(new Date())-4+7)%7; let meter='<i></i>';
+    if(onScreen){ meter='<div class="meter" title="game week, Friday to Thursday">';
+      for(let k=0;k<7;k++) meter+='<u'+(k<=gwk?' class="on"':'')+'></u>'; meter+='</div>'; }
     const mo = dates[0].toLocaleDateString(undefined,{month:'short',year:'numeric'}).toUpperCase();
-    h+='<div class="pbtop"><b>CALENDAR</b><s>'+esc(mo)+'</s><i></i><span>'
+    h+='<div class="pbtop"><b>CALENDAR</b><s>'+esc(mo)+'</s>'+meter+'<span>'
       +esc((sj.name||String(sj.email||'').split('@')[0]||'').toUpperCase().slice(0,10))+'</span></div>'; }
   if(isGM()){
     h+='<div class="lab">VIEWING AS</div><div class="row">';
@@ -277,10 +298,19 @@ function render(){
   for(let b=0;b<8;b++) h+='<th title="'+h12(BLOCKS[b])+'">'+hhmm(BLOCKS[b])+'</th>';
   h+='<th class="dh"></th></tr>';
   const todayIso=iso(new Date());
+  /* The game week runs Friday to Thursday and advances at midnight, Thursday night. */
+  const WK0=4, sinceFri=(dow(new Date())-WK0+7)%7, adv=7-sinceFri;
   for(let d=0;d<dates.length;d++){
     const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
+    if(d===0||wd===WK0){
+      const wEnd=Math.min(d+6,dates.length-1), cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[wEnd]);
+      const past=todayIso>iso(dates[wEnd]);
+      h+='<tr class="wkh"><td colspan="10"><div class="wkb'+(cur?' cur':past?' past':'')+'"><span>WEEK OF '
+        +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
+        +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
+    }
     h+='<tr'+(isToday?' class="today"':'')+'><td class="dh'+(wknd?' we':'')+'">'
-      +DAYS[wd]+' '+dates[d].getDate()+'</td>';
+      +DAYS[wd].toUpperCase()+'</td>';
     for(let b=0;b<8;b++){
       const key=iso(dates[d])+','+b;
       const ev = EV()[key];
@@ -415,7 +445,7 @@ document.addEventListener('click',async e=>{
   const rt=e.target.closest('[data-ret]'); if(rt){ who=null; syncAct(); render(); return; }
   const g=e.target.closest('[data-gm]'); if(g){ if(ME!==CFG.gm) return; gmMode=g.dataset.gm; render(); return; }
   const m=e.target.closest('[data-mode]'); if(m){ mode=m.dataset.mode; render(); return; }
-  const nv=e.target.closest('[data-nav]'); if(nv){ weekOff+=+nv.dataset.nav; render(); return; }
+  const nv=e.target.closest('[data-nav]'); if(nv){ monthOff+=+nv.dataset.nav; render(); return; }
   const a=e.target.closest('[data-act]');
   if(a){
     const dates=weekDates(), target=isGM()?(who||CFG.gm):ME;
