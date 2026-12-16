@@ -14,24 +14,26 @@ body{margin:0;background:#070707;color:#c8c8c8;font-family:'Courier Prime',monos
   gap:46px;padding:24px}
 .presents{font-size:13px;color:#878787;letter-spacing:.42em;
   text-indent:.42em;white-space:nowrap}
-nav{font-size:17px;display:flex;flex-direction:column;align-items:center;
-  gap:1.6em;width:410px;max-width:100%}
-a.go{width:100%}
-/* secondary: smaller, dimmer, no drawn frame */
-a.ask{font-size:.68em;color:#5f5f5f;letter-spacing:.06em;padding:.2em}
+nav{display:flex;flex-direction:column;align-items:center;
+  gap:1.1em;max-width:100%}
+/* Courier is monospace, so width is just characters x size. "[ LOGIN ]" is 9
+   characters and "[ REQUEST ACCESS ]" is 18, so LOGIN needs more than twice
+   the size for the smaller one to sit inside its width. */
+a.go{font-size:34px;letter-spacing:.06em}
+a.ask{font-size:13px;letter-spacing:.06em;color:#5a5a5a}
 a.ask:hover,a.ask:focus-visible{color:#b4b4b4;text-shadow:none}
 a{display:block;text-align:center;text-decoration:none;color:#8a8a8a;
   line-height:1.1;transition:color .16s,text-shadow .16s}
 a:hover,a:focus-visible{color:#fff;outline:0;
   text-shadow:0 0 7px rgba(196,196,196,.65)}
-a{padding:.5em .4em}
+a{padding:.18em .3em;white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="presents">D&#183;R&#183;C&#183;R&#183;O&#183;X&#183;presents</div>
 <nav>
   <a class="go"  href="shadowdark/index.html">[ LOGIN ]</a>
-  <a class="ask" href="shadowdark/request.html">request access</a>
+  <a class="ask" href="shadowdark/request.html">[ REQUEST ACCESS ]</a>
 </nav>
 </body>
 </html>
