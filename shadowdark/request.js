@@ -9,54 +9,11 @@ async function rpc(fn, body){
   if(!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
-/* ---------- level 0 character rolling ---------- */
-const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
-const BACKGROUNDS = ['Urchin','Wanted','Cult Initiate',"Thieves' Guild",'Banished','Orphaned',"Wizard's Apprentice",'Jeweler','Herbalist','Barbarian','Mercenary','Sailor','Acolyte','Soldier','Ranger','Scout','Minstrel','Scholar','Noble','Chirurgeon'];
-const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
-/* Shadowdark core rules, Random Characters (pg 40-41), Character Names (pg 38), Starting Gear (pg 33) */
-const ANC_D12 = ['Human','Human','Human','Human','Elf','Elf','Dwarf','Dwarf','Halfling','Halfling','Half-Orc','Goblin'];
-const GEAR_D12 = ['Torch','Dagger','Pole','Shortbow and 5 arrows','Rope, 60\'','Oil, flask','Crowbar','Iron spikes (10)','Flint and steel','Grappling hook','Club','Caltrops (one bag)'];
-const NAMES = {
-  'Dwarf': 'Hilde Torbin Marga Bruno Karina Naugrim Brenna Darvin Elga Alric Isolde Gendry Bruga Junnor Vidrid Torson Brielle Ulfgar Sarna Grimm'.split(' '),
-  'Elf': 'Eliara Ryarn Sariel Tirolas Galira Varos Daeniel Axidor Hiralia Cyrwin Lothiel Zaphiel Nayra Ithior Amriel Elyon Jirwyn Natinel Fiora Ruhiel'.split(' '),
-  'Goblin': 'Iggs Tark Nix Lenk Roke Fitz Tila Riggs Prim Zeb Finn Borg Yark Deeg Nibs Brak Fink Rizzo Squib Grix'.split(' '),
-  'Halfling': 'Willow Benny Annie Tucker Marie Hobb Cora Gordie Rose Ardo Alma Norbert Jennie Barvin Tilly Pike Lydia Marlow Astrid Jasper'.split(' '),
-  'Half-Orc': 'Vara Gralk Ranna Korv Zasha Hrogar Klara Tragan Brolga Drago Yelena Krull Ulara Tulk Shiraal Wulf Ivara Hirok Aja Zoraan'.split(' '),
-  'Human': 'Zali Bram Clara Nattias Rina Denton Mirena Aran Morgan Giralt Tamra Oscar Ishana Rogar Jasmin Tarin Yuri Malchor Lienna Godfrey'.split(' '),
-};
-const dN = n => 1 + Math.floor(Math.random()*n);
-const pick = a => a[Math.floor(Math.random()*a.length)];
-const roll3d6 = () => dN(6)+dN(6)+dN(6);
-const modOf = v => v<=3?-4 : v<=5?-3 : v<=7?-2 : v<=9?-1 : v<=11?0 : v<=13?1 : v<=15?2 : v<=17?3 : 4;
-const fmt = m => (m>=0?'+':'')+m;
-function rollChar(){
-  const ancestry = ANC_D12[dN(12)-1], base = {};
-  STATS.forEach(k => base[k] = roll3d6());
-  const hp = Math.max(1, modOf(base.CON)) + (ancestry==='Dwarf'?2:0);
-  const gear = []; for(let i = dN(4); i > 0; i--) gear.push(GEAR_D12[dN(12)-1]);
-  const al = dN(6);
-  return { name: pick(NAMES[ancestry]), ancestry, class:'None', level:0, alignment: al<=3?'Lawful':al<=5?'Neutral':'Chaotic', base, background:BACKGROUNDS[dN(20)-1], hp, ac:10+modOf(base.DEX), gear };
-}
-function rollFour(){ const out = []; while(out.length < 4){ const c = rollChar(); if(!out.some(x => x.name === c.name)) out.push(c); } return out; }
 /* ---------- page ---------- */
-const KEY = 'wm-gauntlet-v1';
-const sget = () => { try{ return JSON.parse(sessionStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
-const sset = v => { try{ sessionStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} };
-const st = { step:'form', exp:'new', busy:false, err:'', done:false,
-             email:'', name:'', phone:'', pw:'', pw2:'', rec:{} };
-if(st.chars) st.exp = 'new';
+const st = { step:'form', busy:false, err:'', done:false,
+             email:'', name:'', phone:'', pw:'', pw2:'', code:'', rec:{} };
 
-function frame(root){ /* ASCII card frames retired - ui.css draws .card */ }
-(function(){ const s=document.createElement('style'); s.textContent=`.bl:before,.br:before{content:"${'|\\A'.repeat(300)}"}`; document.head.appendChild(s); })();
 
-function charCard(c, i){
-  const sts = STATS.map(k=>`${k} ${c.base[k]} (${fmt(modOf(c.base[k]))})`);
-  return `<div class="rq-char"><div class="rq-cn">${i+1}. ${esc(c.name)} <span class="muted">the ${esc(c.ancestry)}</span></div>
-    <div class="small muted">${esc(c.background)} · ${esc(c.alignment)} · level 0</div>
-    <div class="small">Gear: ${esc((c.gear||[]).join(', '))}</div>
-    <div class="rq-st">${sts.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
-    <div class="small">HP <b>${c.hp}</b> · AC <b>${c.ac}</b></div></div>`;
-}
 const SIGNUP='wm-signup-v1';
 const AV_DAYS=["mon","tue","wed","thu","fri","sat","sun"];
 const AV_BLOCKS=[570,660,750,840,930,1020,1110,1200];
@@ -96,7 +53,12 @@ function availGrid(){
 const avCount=()=>Object.keys(st.rec).length;
 
 function view(){
-  if(st.done) return `<div class="card">
+  if(st.done) return st.joined ? `<div class="card">
+    <h2 class="ptitle">You are in</h2>
+    <p>Your account for <b>${esc(st.email)}</b> is ready. Log in with that email
+       and the password you just chose.</p>
+    <p class="small muted">Your phone number is visible only to the GM.</p>
+    <p><a class="btn" href="index.html">Go to login</a></p></div>` : `<div class="card">
     <h2 class="ptitle">Request sent</h2>
     <p>The GM has your request for <b>${esc(st.email)}</b>. Once it is approved you
        can log in with that email and the password you just chose.</p>
@@ -112,14 +74,13 @@ function view(){
       <dt>Display name</dt><dd>${esc(st.name)}</dd>
       <dt>Phone number</dt><dd>${st.phone?esc(st.phone):'<span class="muted">not given</span>'}</dd>
       <dt>Password</dt><dd>set</dd>
-      <dt>Played Shadowdark before</dt><dd>${st.exp==='new'?'No &mdash; run me through the gauntlet':'Yes'}</dd>
+      <dt>Join code</dt><dd>${st.code?'entered':'<span class="muted">none &mdash; the GM will approve you</span>'}</dd>
       <dt>Availability</dt><dd>${avCount()?avCount()+' slot'+(avCount()===1?'':'s')+' a week':'<span class="muted">none set</span>'}</dd>
     </dl>
     ${st.err?`<p class="err">${esc(st.err)}</p>`:''}
     <p><button class="btn" data-a="send" ${st.busy?'disabled':''}>${st.busy?'Sending...':'Send request'}</button>
        <button class="btn ghost" data-a="back">Go back and edit</button></p></div>`;
 
-  const nw = st.exp==='new';
   return `<div class="card">
     <h2 class="ptitle">Request access</h2>
     <p class="small">Ask the GM for a seat in the Western Reaches. You will be able to
@@ -143,11 +104,11 @@ function view(){
       <input name="pw2" type="password" autocomplete="new-password" maxlength="72"
              value="${esc(st.pw2)}">
       <p class="small muted">Passwords are case sensitive.</p>
-      <label>Have you played Shadowdark before?</label>
-      <div class="rq-opts">
-        <label class="rq-o"><input type="radio" name="exp" value="veteran" ${nw?'':'checked'}> Yes</label>
-        <label class="rq-o"><input type="radio" name="exp" value="new" ${nw?'checked':''}> No, I am new: run me through the gauntlet</label>
-      </div>
+      <label>Join code <span class="muted">(optional)</span></label>
+      <input name="code" autocapitalize="none" autocorrect="off" spellcheck="false"
+             maxlength="40" value="${esc(st.code)}" placeholder="if the GM gave you one">
+      <p class="small muted">With a join code you are in straight away. Without one your
+         request waits for the GM to approve it.</p>
       <label>When are you usually free to play?</label>
       <p class="small muted">Tap the times that normally work. You can change this any
          time on your profile.</p>
@@ -163,7 +124,7 @@ function grab(){
   const f=document.querySelector('form[data-f=req]'); if(!f) return;
   st.email=f.email.value; st.name=f.name.value; st.phone=f.phone.value;
   if(f.pw) st.pw=f.pw.value; if(f.pw2) st.pw2=f.pw2.value;
-  const e=f.querySelector('input[name=exp]:checked'); if(e) st.exp=e.value;
+  if(f.code) st.code=f.code.value;
 }
 document.addEventListener('input', e => {
   if(e.target.name==='pw'){
@@ -172,9 +133,6 @@ document.addEventListener('input', e => {
     if(box) box.innerHTML = pwChecklist(st.pw);
   }
   if(e.target.name==='pw2') st.pw2 = e.target.value;
-});
-document.addEventListener('change', e => {
-  if(e.target.name==='exp'){ grab(); st.err=''; render(); }
 });
 document.addEventListener('click', e => {
   const av=e.target.closest('[data-av]');
@@ -201,17 +159,22 @@ async function submit(){
        one rather than failing the request. The device stash still carries the
        phone and availability in that case. */
     const base = { p_email: st.email, p_name: st.name,
-                   p_gauntlet: st.exp==='new', p_chars: [] };
+                   p_gauntlet: false, p_chars: [] };
     let r;
     try{
       r = await rpc('wm_request_access', Object.assign({}, base,
-            { p_phone: st.phone, p_avail: st.rec, p_password: st.pw }));
+            { p_phone: st.phone, p_avail: st.rec, p_password: st.pw, p_code: st.code }));
     }catch(sigErr){
+     try{
+      r = await rpc('wm_request_access', Object.assign({}, base,
+            { p_phone: st.phone, p_avail: st.rec, p_password: st.pw }));
+     }catch(sigErr2){
       /* server without migration 02: fall back so signup still works */
       try{
         r = await rpc('wm_request_access',
               Object.assign({}, base, { p_phone: st.phone, p_avail: st.rec }));
       }catch(e2){ r = await rpc('wm_request_access', base); }
+     }
     }
     st.busy=false;
     if(r && r.ok){
@@ -220,12 +183,14 @@ async function submit(){
          fields only, so it quietly stops mattering. */
       try{ localStorage.setItem(SIGNUP, JSON.stringify(
         { email: st.email, phone: st.phone, rec: st.rec })); }catch(_){}
+      st.joined = !!(r && r.joined);
       st.done=true;
     } else st.err =
         r && r.error==='full'    ? 'The GM has too many open requests right now. Try again later.'
       : r && r.error==='weak'    ? 'That password does not meet all four rules.'
       : r && r.error==='exists'  ? 'There is already an account for that email. Try logging in instead.'
       : r && r.error==='invalid' ? 'Check the email address and display name.'
+      : r && r.error==='badcode' ? 'That join code is not right. Leave it blank to ask the GM instead.'
       : r && r.error           ? 'The server refused that (' + r.error + '). Tell the GM.'
       : 'Could not send that. Try again, and tell the GM if it keeps failing.';
   }catch(err){ st.busy=false; st.err='Could not reach the server. Try again in a moment.'; }
