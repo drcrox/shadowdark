@@ -168,6 +168,7 @@ function keyBlock(){
     + '</div>';
 }
 
+const nPlZero=()=>roster().length===0;
 function roster(){
   const al=DB.allowed||[];
   return (DB.users||[]).filter(u=>u.email!==CFG.gm&&(al.includes(u.email)||u.test));
@@ -296,44 +297,60 @@ function render(){
     h+='</tr>';
   }
   h+='</table>';
-  /* Campaign figures. "Could happen" is counted in DAYS, not slots: three
-     free blocks on one evening is one crawl, not three.
-     todayIso is already defined above, for the today marker. */
+  /* Campaign figures. c.lost is already a timestamp, not a flag, so the
+     accident counter needs no new data. */
+  const DAY=86400000, now=Date.now();
   let mySeats=0, booked=0, short=0, played=0, seatsToFill=0;
   Object.keys(EV()).forEach(k=>{
     const ev=EV()[k]||{}, n=(ev.seats||[]).length, day=k.split(',')[0];
     if((ev.seats||[]).includes(target)) mySeats++;
-    if(day < todayIso){ played++; }
+    if(day < todayIso) played++;
     else { booked++; if(n<MIN) short++; seatsToFill+=Math.max(0,(ev.max||MAX)-n); }
   });
-  const openDays=new Set();
+  let openSlots=0;
   for(let d=0;d<dates.length;d++){
     if(iso(dates[d]) < todayIso) continue;
     for(let b=0;b<8;b++){
       if(EV()[iso(dates[d])+','+b]!==undefined) continue;
-      if(freeOf(CFG.gm,d,b,dates) && countFree(d,b,dates)>=MIN){ openDays.add(d); break; }
+      if(freeOf(CFG.gm,d,b,dates) && countFree(d,b,dates)>=MIN) openSlots++;
     }
   }
   const chars=(DB.chars||[]).filter(c=>c.owner!==CFG.gm);
-  const alive=chars.filter(c=>!c.lost).length, fallen=chars.filter(c=>c.lost).length;
-  const nPl=roster().length;
+  const deaths=chars.filter(c=>c.lost).map(c=>+c.lost).sort((x,y)=>x-y);
+  const starts=chars.map(c=>+c.at||0).filter(Boolean);
+  const began=starts.length?Math.min.apply(null,starts):0;
+  /* streaks: campaign start -> first death -> ... -> last death -> now.
+     The run we are on counts, so a record can be set without anyone dying. */
+  let sinceDays=null, bestDays=null;
+  if(began || deaths.length){
+    const marks=[began||deaths[0]].concat(deaths);
+    let best=0;
+    for(let i=1;i<marks.length;i++) best=Math.max(best, marks[i]-marks[i-1]);
+    const run=now-(deaths.length?deaths[deaths.length-1]:(began||now));
+    best=Math.max(best, run);
+    sinceDays=Math.floor(run/DAY); bestDays=Math.floor(best/DAY);
+  }
 
   const line=(n,txt,sub)=>'<div class="srow"><b>'+n+'</b><span>'+txt
     +(sub?' <i>'+sub+'</i>':'')+'</span></div>';
   h+='<div class="cstat">';
-  h+=line(booked,'crawl'+(booked===1?'':'s')+' booked ahead',
+  h+=line(booked,'session'+(booked===1?'':'s')+' booked',
           booked? (short? short+' still short of players'
                         : seatsToFill? seatsToFill+' seat'+(seatsToFill===1?'':'s')+' free'
                                      : 'all full') : '');
-  if(nPl===0){
-    h+='<div class="srow"><b>&mdash;</b><span>days a crawl could happen '
-      +'<i>nobody on the roster yet</i></span></div>';
-  } else {
-    h+=line(openDays.size,'more day'+(openDays.size===1?'':'s')+' this month a crawl could happen',
-            'you and '+MIN+'+ players free, nothing booked');
-  }
-  h+=line(played,'crawl'+(played===1?'':'s')+' played');
-  h+=line(alive,'crawler'+(alive===1?'':'s')+' in the field', fallen?fallen+' lost':'');
+  h+= nPlZero()
+    ? '<div class="srow"><b>&mdash;</b><span>open time slots '
+        +'<i>nobody on the roster yet</i></span></div>'
+    : line(openSlots,'open time slot'+(openSlots===1?'':'s'),
+           'you and '+MIN+'+ players free, nothing booked');
+  h+=line(played,'crawl'+(played===1?'':'s')+' completed');
+  h+=line(deaths.length,'crawler'+(deaths.length===1?'':'s')+' lost');
+  if(sinceDays===null)
+    h+='<div class="srow"><b>&mdash;</b><span>days since our last accident</span></div>';
+  else
+    h+=line(sinceDays,'day'+(sinceDays===1?'':'s')+' since our last accident',
+            (bestDays>sinceDays? 'longest streak: '+bestDays+' days'
+                               : deaths.length? 'a new record' : ''));
   if(mySeats) h+=line(mySeats,'crawl'+(mySeats===1?'':'s')+' you are signed up for');
   h+='</div>';
   if(isGM()) h+='<div class="row" style="margin-top:11px">'
