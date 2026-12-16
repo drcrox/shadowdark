@@ -117,7 +117,7 @@ const testee=em=>(DB&&DB.users||[]).find(u=>u.email===em&&u.test);
 const syncAct=()=>ssSet(ACT_KEY, who&&testee(who)?who:null);
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
 const BLOCKS=[570,660,750,840,930,1020,1110,1200];
-const RAMP=["#1c1c1c","#3a3a3a","#585858","#787878","#9c9c9c","#c6c6c6","#f2f2f2"];
+const RAMP=["#1d1c1a","#3c3a35","#56534d","#736e66","#928d82","#b7b1a3","#ded6c5"];
 const MAX=6,MIN=2;
 const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
 const h12=m=>{let h=Math.floor(m/60),x=m%60,a=h>=12?"pm":"am";h=h%12||12;
@@ -145,7 +145,7 @@ function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   const boxed = gm || ev, filled = n>0, lvl = Math.min(n,MAX);
   let s = 'background-color:'+(filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d'))+';';
   const g = filled ? lvl/MAX : 0;
-  if(g>0) s += 'background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
+  if(g>0) s += 'background-image:radial-gradient(circle at 50% 45%,rgba(222,214,197,'
     +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
   if(boxed||filled){
     s += 'border-style:'+((ev&&seats>=MIN)?'solid':'dashed')+';';
@@ -281,7 +281,7 @@ function render(){
       const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
       const g = filled?lvl/MAX:0;
       let fill='background-color:'+bg+';';
-      if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
+      if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(222,214,197,'
         +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
       const solo = ev!==undefined;
       const same=(dd,bb)=>{ if(dd<0||dd>=dates.length||bb<0||bb>7) return false;
