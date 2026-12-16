@@ -1,0 +1,156 @@
+/* ===================================================================
+   ui.css - the calendar's visual language, applied site-wide.
+   Loads AFTER style.css and overrides its decorative layer only.
+   style.css still carries all the structural/layout rules for the
+   map, roster, rules and spells pages; this sheet restyles them.
+   =================================================================== */
+
+@font-face{font-family:'Courier Prime';src:url(CourierPrime.woff2) format('woff2');
+  font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Courier Prime';src:url(CourierPrime-Bold.woff2) format('woff2');
+  font-weight:700;font-style:normal;font-display:swap}
+
+/* ---- page ---- */
+html{background:#070707}
+body{margin:0;padding:0;background:#070707;background-image:none;
+  color:#c8c8c8;font:14px/1.55 'Courier Prime',monospace;font-weight:400;
+  letter-spacing:.2px;-webkit-text-size-adjust:100%}
+
+/* the column is a FIXED width - same on a phone and on a 1440p monitor, so
+   line lengths, the grid and every frame look identical everywhere. */
+#app,.wrap{width:430px;max-width:100%;margin:0 auto;padding:10px}
+
+/* ---- kill the ANSI/BBS decoration ---- */
+.bar{display:none}
+.bar:before{content:none}
+button.btn:before,button.btn:after{content:none}
+h3:before,h3:after{content:none}
+h3{text-transform:none;color:#fff;font-weight:400;font-size:1.05rem;letter-spacing:0}
+button.btn,.btn{text-transform:none}
+#sitebg{display:none}
+
+/* ---- panels: the hand-drawn frame ---- */
+.card,.note,.panel,.menu{border:9px solid transparent;
+  border-image:url(v_b4.png) 18 round;
+  background-color:rgba(7,7,7,.92);background-image:none;
+  padding:10px 12px 14px;margin:0 0 14px;box-shadow:none}
+.menu{padding:7px 9px;margin:0 0 12px}
+.note{padding:10px 12px;font-size:11px;color:#8a8a8a;line-height:1.6;margin-bottom:12px}
+.note b{color:#fff;font-weight:400}
+
+/* ---- buttons: the smaller frame ---- */
+button.btn,.btn,.wk button{
+  border:5px solid transparent;border-image:url(v_sm.png) 10 round;
+  background:transparent;background-image:none;border-radius:0;box-shadow:none;
+  color:#8a8a8a;font:inherit;padding:8px 10px;cursor:pointer;
+  -webkit-appearance:none;text-decoration:none}
+button.btn:hover,.btn:hover{color:#fff;text-decoration:none}
+button.btn.on,.btn.on{color:#fff;opacity:1}
+button.btn.ghost{color:#777}
+button.btn.danger,button.btn.warn{color:#bbb}
+button.btn.danger:hover,button.btn.warn:hover{color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+
+/* ---- nav ----
+   style.css uses `.menu nav :is(a,button)` (0,1,2) and a mobile media query
+   that turns the nav into a 2-col grid. Both are matched here, or the
+   buttons keep the old BBS look while the links get the drawn frame. */
+.menu nav{display:flex!important;flex-wrap:wrap;gap:4px!important;
+  grid-template-columns:none!important;padding:0!important;width:auto}
+.menu nav :is(a,button){flex:1 1 auto;min-width:58px;text-align:center!important;
+  padding:7px 3px!important;font-size:13px!important;
+  color:#8a8a8a;text-decoration:none;background:none;
+  border:5px solid transparent!important;
+  border-image:url(v_sm.png) 10 round!important;
+  border-radius:0;opacity:.55;text-transform:none!important;
+  font-family:inherit;cursor:pointer;min-height:0!important;
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.menu nav :is(a,button):before,.menu nav :is(a,button):after{content:none!important;margin:0!important}
+.menu nav :is(a,button).on,.menu nav :is(a,button):hover{
+  color:#fff;opacity:1;text-decoration:none}
+.menu .who{margin:0;border-top:0}
+
+/* ---- odds and ends ---- */
+.who{color:#6e6e6e;font-size:.8rem;margin:0 0 .4rem;padding:0 0 0 .2rem}
+.who .badge{color:#fff}
+a{color:#aaa}
+.muted,.small{color:#8a8a8a}
+input,select,textarea{font-family:inherit;background:#0d0d0d;color:#ddd;
+  border:5px solid transparent;border-image:url(v_sm.png) 10 round;
+  padding:8px 10px;border-radius:0}
+
+/* character art is a grid - it collapses in a proportional face */
+pre.bn,pre.bn-d,pre.bn-m,pre.asc,#sitebg{
+  font-family:'DejaVu Sans Mono','Noto Sans Mono',Menlo,Consolas,
+    'Liberation Mono','Courier New',monospace !important}
+
+/* ---- section headers ---- */
+h2.ptitle{font-size:1.25rem;letter-spacing:0;text-transform:none;color:#fff;
+  font-weight:400;border-bottom:0;margin:0 0 .5rem;padding:0}
+.sec,h3{text-transform:none;letter-spacing:0}
+
+/* ---- the last of the BBS decoration ---- */
+label,.spaced,.rstats i,.rules h4,.rules h3.rh2,.dow,.upnx,.spm,
+.hexpop .hpt,.hexpop .cap,.spfind .cap,.artpick .cap,.cs-f label{
+  text-transform:none;letter-spacing:0}
+label,.cs-f label{color:#9a9a9a}
+/* dashed rules everywhere read as noise next to a drawn frame */
+.mrow,.prow,.event,.pill,.tal,.stats div,.info div,.gearbar,
+.menu .who,.actbar,.rq-g,.upr,.banner{border-style:solid;border-color:#2a2a2a}
+.rstats{border:0}
+h2.ptitle{border-bottom:0}
+
+/* Courier Prime sets a wider cell than a proportional face. Nav items size
+   to their own text so a long label can never overlap its neighbour. */
+.menu nav :is(a,button){flex:1 1 auto;min-width:max-content;font-size:12px!important;
+  padding:7px 8px!important}
+
+/* ---- login / forms ---- */
+.login{margin-top:0}
+.f2{display:block;margin:0 0 12px}
+.f2 span{display:block;color:#9a9a9a;font-size:12px;margin:0 0 5px}
+.f2 input{display:block;width:100%;font-size:16px}
+.login form button.btn{width:100%;margin-top:2px}
+.login .alt{margin-top:12px;text-align:center;font-size:12px}
+.login .alt a{color:#8a8a8a}
+.login .err{margin-top:10px;color:#ddd;font-size:12px}
+/* the stray "]" belonged to the old bracket-styled button */
+.login .lrow .btn::before,.login .lrow .btn::after{content:none!important}
+
+/* ---- headers are all caps ---- */
+h2.ptitle,h3,.sec{text-transform:uppercase;letter-spacing:.06em}
+
+/* ---- availability editor (Profile) ---- */
+.card.av .avsub{font-size:12px;color:#8a8a8a;line-height:1.55;margin:0 0 10px}
+.card.av .avrow{display:flex;gap:5px;margin:0 0 10px;flex-wrap:wrap}
+.card.av .avrow .btn{flex:1 1 auto;opacity:.55}
+.card.av .avrow .btn.on{opacity:1;color:#fff}
+.card.av .avwk{display:flex;align-items:center;justify-content:space-between;
+  gap:6px;font-size:12px;color:#9a9a9a;margin:0 0 9px;white-space:nowrap}
+table.avgrid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px}
+table.avgrid th{font-size:12px;color:#8e8e8e;font-weight:400;padding:0 0 3px}
+table.avgrid th i{display:block;font-style:normal;font-size:10px;color:#6e6e6e}
+table.avgrid td{padding:0}
+table.avgrid td.avt{width:40px;font-size:12px;color:#9a9a9a;text-align:right;
+  padding-right:5px;white-space:nowrap}
+.avc{display:block;width:100%;aspect-ratio:1;padding:0;cursor:pointer;
+  background:#0d0d0d;border:1px solid #262626;border-radius:0;
+  transition:background-color .14s,border-color .14s}
+.avc:hover{border-color:#5a5a5a}
+.avc.on{background:#d8d8d8;border-color:#d8d8d8}
+.avc.ovr{position:relative}
+.avc.ovr::after{content:"";position:absolute;top:3px;right:3px;
+  width:4px;height:4px;background:#070707;display:block}
+.avc.on.ovr::after{background:#070707}
+.avc:not(.on).ovr::after{background:#cfcfcf}
+.card.av .avsum{font-size:13px;color:#aaa;padding:9px 0 10px}
+
+/* ---- request access: verify step + signup availability ---- */
+dl.vfy{margin:0 0 14px}
+dl.vfy dt{font-size:11px;color:#8a8a8a;margin:10px 0 2px}
+dl.vfy dd{margin:0;font-size:14px;color:#ddd}
+.rq-priv{border-left:2px solid #3a3a3a;padding-left:9px;margin:6px 0 14px;
+  color:#9a9a9a;line-height:1.55}
+.rq-opts{margin:0 0 14px}
+.rq-o{display:flex;align-items:flex-start;gap:8px;margin:0 0 7px;font-size:13px}
+form[data-f=req] table.avgrid{margin:0 0 6px}

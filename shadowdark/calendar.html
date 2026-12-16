@@ -1,11 +1,12 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Calendar</title><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ui.css?v=1">
 <style>
-@font-face{font-family:'Kalam';src:url(Kalam.woff2) format('woff2');
+@font-face{font-family:'Courier Prime';src:url(CourierPrime.woff2) format('woff2');
   font-weight:400;font-style:normal;font-display:swap}
 html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
-  font-family:'Kalam','Segoe UI',sans-serif;color:#c8c8c8;
+  font-family:'Courier Prime',monospace;color:#c8c8c8;
   font-size:15px;letter-spacing:.2px}
 /* the site stylesheet styles every <button>, and wins on specificity.
    this page draws its own frames, so override it here only. */
@@ -21,12 +22,12 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .wk button{border:5px solid transparent!important;
   border-image:url(v_sm.png) 10 round!important;
   background:transparent!important;border-radius:0!important;box-shadow:none!important}
-.wrap{max-width:430px;margin:0 auto;padding:10px}
 .note,.panel{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
   background:rgba(7,7,7,.92)}
 .note{padding:10px 12px;font-size:11px;color:#8a8a8a;line-height:1.6;margin-bottom:12px}
 .note b{color:#fff;font-weight:400}
 .panel{padding:10px 12px 14px;margin:0 0 14px}
+.panel.grid{padding-left:4px;padding-right:4px}
 .row{display:flex;gap:5px;margin:2px 0 9px;flex-wrap:wrap}
 .btn{flex:1 1 auto;min-width:46px;padding:8px 4px;text-align:center;font-size:13px;
   cursor:pointer;border:5px solid transparent;border-image:url(v_sm.png) 10 round;
@@ -35,16 +36,35 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .btn.on{color:#fff;opacity:1}
 .lab{font-size:12px;color:#6e6e6e;letter-spacing:.05em;padding:0 2px 5px}
 .wk{display:flex;align-items:center;justify-content:space-between;
-  font-size:14px;color:#9a9a9a;padding:0 2px 9px}
-.wk button{background:none;color:#bbb;font-family:inherit;font-size:14px;
+  font-size:12px;color:#9a9a9a;padding:0 2px 9px;white-space:nowrap;gap:4px}
+.wk button{background:none;color:#bbb;font-family:inherit;font-size:12px;
   padding:6px 12px;cursor:pointer;border:5px solid transparent;
   border-image:url(v_sm.png) 10 round}
-table{border-collapse:separate;border-spacing:0;margin:0 auto}
-th{font-size:14px;color:#8e8e8e;font-weight:400;padding:0 0 4px}
+table{border-collapse:separate;border-spacing:0;margin:0 auto;
+  width:100%;table-layout:fixed}
+table.mv th{font-size:11px;letter-spacing:-.02em}
+table.mv td.dh{width:54px;font-size:11px;color:#8e8e8e;text-align:right;
+  padding:0 5px 0 0;white-space:nowrap}
+table.mv td.dh.we{color:#d8d8d8}
+table.mv th.dh{width:54px}
+table.mv tr.today td.dh{color:#fff}
+table.mv tr.today td.dh::after{content:' \2039';color:#fff}
+table.mv .n{font-size:10px;right:2px}
+.keyrow.wide{display:block}
+.keyrow.wide .kws{display:flex;gap:4px;margin:0 0 4px}
+.keyrow.wide>span:last-child{display:block}
+.keyrow{display:flex;align-items:center;gap:9px;margin:0 0 7px;
+  font-size:11px;color:#9a9a9a;line-height:1.35}
+.keyrow>span:last-child{flex:1;min-width:0}
+.kwrap{position:relative;display:inline-block;flex:none}
+.c.kw{width:26px;height:22px;flex:none}
+.kwrap .n{position:absolute;right:2px;bottom:0;font-size:10px;
+  line-height:1;font-style:normal;pointer-events:none}
+th{font-size:13px;color:#8e8e8e;font-weight:400;padding:0 0 4px}
 td{position:relative;padding:0}
-td.t{font-size:14px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;
+td.t{font-size:13px;color:#9a9a9a;text-align:right;padding:0 5px 0 0;width:40px;
   white-space:nowrap;font-family:'DejaVu Sans Mono','Courier New',monospace}
-.c{width:34px;height:34px;display:block;padding:0;cursor:pointer;
+.c{width:100%;height:26px;display:block;padding:0;cursor:pointer;
   border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
 .c.e{background-color:#0d0d0d;border-color:transparent}
 .c.crawl,.c.short{border-width:2px}
@@ -60,18 +80,10 @@ td.t{font-size:14px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;
 .st{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#141414;
   border:1px solid #cfc9bd;color:#eee;font-size:12px;padding:8px 14px;display:none;z-index:9}
 a.back{color:#8a8a8a;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
-.menu{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
-  background:rgba(7,7,7,.92);padding:7px 9px;margin:0 0 12px}
-.menu nav{display:flex;flex-wrap:wrap;gap:4px}
-.menu nav a{flex:1;min-width:58px;text-align:center;padding:7px 3px;font-size:13px;
-  color:#8a8a8a;text-decoration:none;border:5px solid transparent;
-  border-image:url(v_sm.png) 10 round;opacity:.55}
-.menu nav a.on{color:#fff;opacity:1}
 </style></head><body>
 <div class="wrap">
 <div class="menu"><nav>
 <a href="calendar.html" class="on">Calendar</a>
-<a href="map.html">Map</a>
 <a href="crawlers.html">Crawlers</a>
 <a href="rules.html">Rules</a>
 <a href="spells.html">Spells</a>
@@ -101,7 +113,7 @@ function st(t,ms){const e=document.getElementById('st');e.textContent=t;
   if(ms!==0) e._t=setTimeout(()=>e.style.display='none',ms||1800);}
 
 let DB=null, VER=null, ME=null, token=localStorage.getItem(TOKEN);
-let who=null, mode='week', gmMode='avail', weekOff=0, saving=false;
+let who=null, mode='week', gmMode='crawl', monthOff=0, saving=false;
 
 /* --- new keys only. the old calendar never reads these. --- */
 const REC=()=>DB.rec=DB.rec||{};
@@ -110,32 +122,78 @@ const EV =()=>DB.ev2=DB.ev2||{};
 const recOf=e=>(REC()[e]=REC()[e]||{});
 const ovrOf=e=>(OVR()[e]=OVR()[e]||{});
 const isGM=()=>ME===CFG.gm;
+function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
+  const ev = o.ev===true, seats = o.seats||0, n = o.n||0, gm = !!o.gm;
+  const boxed = gm || ev, filled = n>0, lvl = Math.min(n,MAX);
+  let s = 'background-color:'+(filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d'))+';';
+  const g = filled ? lvl/MAX : 0;
+  if(g>0) s += 'background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
+    +(g*g*0.30).toFixed(3)+') 0%,rgba(255,255,255,0) 72%);';
+  if(boxed||filled){
+    s += 'border-style:'+((ev&&seats>=MIN)?'solid':'dashed')+';';
+    s += 'border-color:'+((ev&&seats>=MIN)?'#ffffff':ev?'#a8a8a8':gm?'#8c8c8c':'#5a5a5a')+';';
+  }
+  return s;
+}
+function keyBlock(){
+  const sw=(o,extra)=>{
+    const n=o.n||0, lvl=Math.min(n,MAX);
+    const tag = o.num&&n>0 ? '<i class="n" style="color:'
+      +(lvl>=4?'rgba(0,0,0,.62)':'rgba(255,255,255,.62)')+'">'+n+'</i>' : '';
+    return '<span class="kwrap"><span class="c kw'+(extra||'')+'" style="'
+      +cellLook(o)+'"></span>'+tag+'</span>';
+  };
+  const row=(sws,txt)=>'<div class="keyrow">'+sws+'<span>'+txt+'</span></div>';
+  let ramp=''; for(let n=1;n<=MAX;n++) ramp+=sw({n:n,num:true});
+  const wrow=(sws,txt)=>'<div class="keyrow wide"><span class="kws">'+sws
+    +'</span><span>'+txt+'</span></div>';
+  return '<div class="panel"><div class="lab">KEY</div>'
+    + row(sw({}), 'nobody free')
+    + row(sw({gm:true}), 'GM free, no players yet')
+    + wrow(ramp, '1 to 6 players free &mdash; the more free, the brighter')
+    + row(sw({gm:true,ev:true,seats:1,n:1,num:true}),
+          'crawl booked, still short &mdash; needs ' + MIN + ' to run')
+    + row(sw({gm:true,ev:true,seats:MIN,n:MIN,num:true}),
+          'crawl is on &mdash; ' + MIN + '+ signed up')
+    + row(sw({gm:true,ev:true,seats:MAX,n:MAX,num:true}),
+          'crawl is full &mdash; ' + MAX + ' seats taken')
+    + row(sw({gm:true,n:2},' me'), 'corner mark: you are free then')
+    + row(sw({gm:true,n:2},' ovr'), 'dot: you changed just that date')
+    + '</div>';
+}
+
 function roster(){
   const al=DB.allowed||[];
   return (DB.users||[]).filter(u=>u.email!==CFG.gm&&(al.includes(u.email)||u.test));
 }
 function mondayOf(d){const x=new Date(d);const w=(x.getDay()+6)%7;
   x.setDate(x.getDate()-w);x.setHours(0,0,0,0);return x;}
-const iso=d=>d.toISOString().slice(0,10);
-function weekDates(){const m=mondayOf(new Date());m.setDate(m.getDate()+weekOff*7);
-  return [...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);return d;});}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
+  +'-'+String(d.getDate()).padStart(2,'0');
+const dow=d=>(d.getDay()+6)%7;   /* monday-first index into the recurring week */
+function weekDates(){   /* every day of the shown month */
+  const n=new Date(), f=new Date(n.getFullYear(), n.getMonth()+monthOff, 1);
+  const last=new Date(f.getFullYear(), f.getMonth()+1, 0).getDate();
+  return [...Array(last)].map((_,i)=>new Date(f.getFullYear(),f.getMonth(),i+1));}
 function freeOf(email,d,b,dates){
-  if(mode==='usual') return !!recOf(email)[d+','+b];
+  const w=dow(dates[d]);
+  if(mode==='usual') return !!recOf(email)[w+','+b];
   const k=iso(dates[d])+','+b, o=ovrOf(email);
   if(k in o) return !!o[k];
-  return !!recOf(email)[d+','+b];
+  return !!recOf(email)[w+','+b];
 }
 function overridden(email,d,b,dates){
   if(mode==='usual') return false;
   const k=iso(dates[d])+','+b, o=ovrOf(email);
-  return (k in o) && !!o[k]!==!!recOf(email)[d+','+b];
+  return (k in o) && !!o[k]!==!!recOf(email)[dow(dates[d])+','+b];
 }
 const countFree=(d,b,dates)=>roster().filter(u=>freeOf(u.email,d,b,dates)).length;
 function toggleFor(email,d,b,dates){
-  if(mode==='usual'){const r=recOf(email),k=d+','+b;
+  const w=dow(dates[d]);
+  if(mode==='usual'){const r=recOf(email),k=w+','+b;
     if(r[k]) delete r[k]; else r[k]=true; return;}
   const k=iso(dates[d])+','+b, o=ovrOf(email), want=!freeOf(email,d,b,dates);
-  if(want===!!recOf(email)[d+','+b]) delete o[k]; else o[k]=want;
+  if(want===!!recOf(email)[w+','+b]) delete o[k]; else o[k]=want;
 }
 async function persist(){
   if(saving) return; saving=true; st('saving…',0);
@@ -156,7 +214,7 @@ function render(){
   let h='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
     +'</span><br>Live data. Availability writes to its '
     +'own keys, so nothing else on the site is touched.</div>';
-  h+='<div class="panel">';
+  h+='<div class="panel grid">';
   if(isGM()){
     h+='<div class="lab">VIEWING AS</div><div class="row">';
     h+='<button class="btn'+(who===null?' on':'')+'" data-who="">GM</button>';
@@ -168,27 +226,29 @@ function render(){
   }
   h+='<div class="row">';
   if(isGM() && who===null){
-    h+='<button class="btn'+(gmMode==='avail'?' on':'')+'" data-gm="avail">My availability</button>'
-      +'<button class="btn'+(gmMode==='crawl'?' on':'')+'" data-gm="crawl">Schedule a crawl</button>';
+    h+='<div class="lab">Click a cell to schedule or remove a crawl.</div>';
   } else {
-    h+='<button class="btn'+(mode==='week'?' on':'')+'" data-mode="week">This week</button>'
-      +'<button class="btn'+(mode==='usual'?' on':'')+'" data-mode="usual">My usual week</button>';
+
   }
   h+='</div>';
-  h+='<div class="wk" style="display:'+(mode==='week'?'flex':'none')+'">'
-    +'<button data-nav="-1">&lsaquo;</button><span>'
-    +dates[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '
-    +dates[6].toLocaleDateString(undefined,{month:'short',day:'numeric'})
-    +(weekOff===0?'  (this week)':'')+'</span><button data-nav="1">&rsaquo;</button></div>';
-  h+='<table><tr><th></th>';
-  for(let d=0;d<7;d++) h+='<th>'+DAYS[d]+(mode==='week'
-    ?'<br><span style="color:#666;font-size:10px">'+dates[d].getDate()+'</span>':'')+'</th>';
+  const f=dates[0];
+  h+='<div class="wk"><button data-nav="-1">&lsaquo;</button><span>'
+    +f.toLocaleDateString(undefined,{month:'long',year:'numeric'})
+    +(monthOff===0?'  (this month)':'')+'</span><button data-nav="1">&rsaquo;</button></div>';
+
+  /* days down, time across. the data is still (day, block); only the axes moved,
+     so the merge borders swap: up/down is now the next day, left/right the next block. */
+  h+='<table class="mv"><tr><th class="dh"></th>';
+  for(let b=0;b<8;b++) h+='<th title="'+h12(BLOCKS[b])+'">'+hhmm(BLOCKS[b])+'</th>';
   h+='</tr>';
-  for(let b=0;b<8;b++){
-    h+='<tr><td class="t">'+hhmm(BLOCKS[b])+'</td>';
-    for(let d=0;d<7;d++){
+  const todayIso=iso(new Date());
+  for(let d=0;d<dates.length;d++){
+    const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
+    h+='<tr'+(isToday?' class="today"':'')+'><td class="dh'+(wknd?' we':'')+'">'
+      +DAYS[wd]+' '+dates[d].getDate()+'</td>';
+    for(let b=0;b<8;b++){
       const key=iso(dates[d])+','+b;
-      const ev = mode==='week' ? EV()[key] : undefined;
+      const ev = EV()[key];
       const seats = ev ? (ev.seats||[]).length : 0;
       const gmOK = freeOf(CFG.gm,d,b,dates);
       const n = countFree(d,b,dates);
@@ -205,18 +265,18 @@ function render(){
       if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
         +(g*g*0.30).toFixed(3)+') 0%,rgba(255,255,255,0) 72%);';
       const solo = ev!==undefined;
-      const same=(dd,bb)=>{ if(dd<0||dd>6||bb<0||bb>7) return false;
-        if(mode==='week'&&EV()[iso(dates[dd])+','+bb]!==undefined) return false;
+      const same=(dd,bb)=>{ if(dd<0||dd>=dates.length||bb<0||bb>7) return false;
+        if(EV()[iso(dates[dd])+','+bb]!==undefined) return false;
         return freeOf(CFG.gm,dd,bb,dates)||countFree(dd,bb,dates)>0; };
       const sty=(ev!==undefined&&seats>=MIN)?'solid':'dashed';
       const col=(ev!==undefined&&seats>=MIN)?'#ffffff':(ev!==undefined)?'#a8a8a8'
                :gmOK?'#8c8c8c':'#5a5a5a';
       let bs='';
       if(boxed||filled){
-        bs+='border-top-style:'   +((solo||!same(d,b-1))?sty:'none')+';';
-        bs+='border-bottom-style:'+((solo||!same(d,b+1))?sty:'none')+';';
-        bs+='border-left-style:'  +((solo||!same(d-1,b))?sty:'none')+';';
-        bs+='border-right-style:' +((solo||!same(d+1,b))?sty:'none')+';';
+        bs+='border-top-style:'   +((solo||!same(d-1,b))?sty:'none')+';';
+        bs+='border-bottom-style:'+((solo||!same(d+1,b))?sty:'none')+';';
+        bs+='border-left-style:'  +((solo||!same(d,b-1))?sty:'none')+';';
+        bs+='border-right-style:' +((solo||!same(d,b+1))?sty:'none')+';';
         bs+='border-color:'+col+';';
       }
       const names=roster().filter(u=>freeOf(u.email,d,b,dates))
@@ -224,33 +284,31 @@ function render(){
       const tag = n>0 ? '<span class="n" style="color:'
         +(lvl>=4?'rgba(0,0,0,.62)':'rgba(255,255,255,.62)')+'">'+n+'</span>' : '';
       h+='<td><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
-        +'" aria-label="'+DAYS[d]+' '+h12(BLOCKS[b])+', '
+        +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
     }
     h+='</tr>';
   }
   h+='</table>';
   let mine=0, seats=0;
-  for(let d=0;d<7;d++) for(let b=0;b<8;b++){
+  for(let d=0;d<dates.length;d++) for(let b=0;b<8;b++){
     if(freeOf(target,d,b,dates)) mine++;
     const e=EV()[iso(dates[d])+','+b];
     if(e&&(e.seats||[]).includes(target)) seats++;
   }
-  h+='<div class="sum">'+mine+(mode==='usual'?' slots in that usual week':' free this week')
+  h+='<div class="sum">'+mine+' free this month'
     +(seats?'  ·  on '+seats+' crawl'+(seats>1?'s':''):'')
     +'  ·  '+roster().length+' player'+(roster().length===1?'':'s')+'</div>';
-  h+='<div class="row" style="margin-top:11px">'
-    +'<button class="btn on" style="opacity:.8" data-act="clear">Clear</button>';
-  if(isGM()) h+='<button class="btn on" style="opacity:.8" data-act="test">Add test players</button>';
-  h+='</div></div>';
+  if(isGM()) h+='<div class="row" style="margin-top:11px">'
+    +'<button class="btn on" style="opacity:.8" data-act="test">Add 6 test players</button></div>';
+  h+='</div>';
   h+='<div class="panel"><div class="key">'
-    +'The <b>outline</b> is when the GM is free. The <b>fill</b> and number are the players.<br>'
-    +'<b>My usual week</b> sets a recurring pattern; changing a slot in <b>This week</b> '
-    +'leaves every other week alone and gets a dot.<br>'
     +(isGM()&&who===null&&gmMode==='crawl'
       ?'<b>Tap</b> a slot you are free on to put a crawl there.'
       :'<b>Tap a crawl</b> to take a seat or give it up.')
+    +'<br>Set your own availability on your <b>Profile</b> page.'
     +'</div></div>';
+  h+=keyBlock();
   app.innerHTML=h;
 }
 document.addEventListener('click',async e=>{
@@ -264,11 +322,11 @@ document.addEventListener('click',async e=>{
     const dates=weekDates(), target=isGM()?(who||CFG.gm):ME;
     if(a.dataset.act==='test'){
       DB.users=DB.users||[];
-      ['Aveline','Bram','Cass','Dorn'].forEach((nm,i)=>{
+      ['Aveline','Bram','Cass','Dorn','Edda','Fenn'].forEach((nm,i)=>{
         const em='test'+(i+1)+'@local';
         if(!DB.users.some(u=>u.email===em)) DB.users.push({email:em,name:nm,test:true});
       });
-      render(); await persist(); st('four test players added'); return;
+      render(); await persist(); st('six test players added'); return;
     }
     if(a.dataset.act==='clear'){
       if(mode==='usual'){ REC()[target]={}; }
@@ -295,7 +353,8 @@ document.addEventListener('click',async e=>{
     else { ev.seats.push(target); st('you are on the crawl'); }
     render(); await persist(); return;
   }
-  toggleFor(target,d,b,dates); render(); await persist();
+  /* availability is read-only here - it is set on the Profile page */
+  if(!isGM()||who!==null||gmMode!=='crawl') st('availability is set on your Profile page', 2400);
 });
 (async()=>{
   if(!token){ document.getElementById('app').innerHTML=

@@ -139,7 +139,7 @@ async function pull(){
 }
 async function boot(){
   if(net.token){
-    try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
+    try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } if(claimSignup()) save(); { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
     catch(e){ ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
     net.token = ''; localStorage.removeItem(TOKEN_KEY);
   }
@@ -221,7 +221,7 @@ const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
 const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'calendar.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
-const ui = { calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
+const ui = { avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -267,24 +267,27 @@ function skullArt(px=8,vh=52){
   const fs=`min(${px}px,calc(${vh}vh / 63.2),calc((100vw - 40px) / 58.2))`;
   return `<pre class="asc skull" style="font-size:${fs}" role="img" aria-label="A skull wearing a crown">${esc(SKULL)}</pre>`;
 }
-function bannerArt(full){
-  if(!full) return `<pre class="bn" style="font-size:min(12px,calc((100vw - 40px) / 46))" role="img" aria-label="Shadowdark - The Western Reaches">${BN_MINI}</pre>`;
-  return `<pre class="bn bn-d" role="img" aria-label="Shadowdark - The Western Reaches">${BN_FULL}</pre><pre class="bn bn-m" role="img" aria-label="Shadowdark - The Western Reaches">${BN_PHONE}</pre>`;
-}
-const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
-const spaced = t => t.toUpperCase().split('').join(' ').replace(/ {1}  /g,'   ');
-const banner = () => '<div id="bnkeep">' + bannerArt(true) + '</div>';
 (function(){ const st=document.createElement('style'); const bars='|\\A'.repeat(300);
   st.textContent=`.bl:before,.br:before{content:"${bars}"}`; document.head.appendChild(st); })();
-function frame(root){
-  root.querySelectorAll('.card').forEach(card=>{
-    const w=document.createElement('div'); w.className='box'+(card.classList.contains('auth')?' auth':'');
-    w.style.cssText=card.style.cssText; card.removeAttribute('style'); card.classList.remove('auth');
-    const dashes='-'.repeat(400);
-    w.innerHTML=`<div class="bt"><i>${dashes}</i></div><div class="bm"><b class="bl"></b><div class="bc"></div><b class="br"></b></div><div class="bb"><i>${dashes}</i></div>`;
-    card.replaceWith(w); w.querySelector('.bc').appendChild(card);
-  });
+/* Signup collects a phone number and availability, but the request row on the
+   server has no column for either, so request.js leaves them here. Claim them
+   the first time that same person signs in on this device. */
+function claimSignup(){
+  let g; try{ g = JSON.parse(localStorage.getItem('wm-signup-v1')||'null'); }catch(e){ return false; }
+  if(!g || !db.session || String(g.email).toLowerCase() !== String(db.session).toLowerCase()) return false;
+  let touched = false;
+  if(g.phone){ const u = db.users.find(x=>x.email===db.session);
+    if(u && !u.phone){ u.phone = g.phone; touched = true; } }
+  if(g.rec && Object.keys(g.rec).length){
+    db.rec = db.rec || {};
+    if(!db.rec[db.session] || !Object.keys(db.rec[db.session]).length){
+      db.rec[db.session] = g.rec; touched = true; }
+  }
+  try{ localStorage.removeItem('wm-signup-v1'); }catch(e){}
+  return touched;
 }
+const artTitle = t => `<h2 class="ptitle">${esc(t)}</h2>`;
+function frame(root){ /* ASCII card frames retired - ui.css draws .card */ }
 
 /* ============ VIEWS ============ */
 function render(){
@@ -301,18 +304,16 @@ function render(){
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
   app.innerHTML = `
     ${actBar()}
-    ${banner()}
     <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     <div class="card menu">
       <nav>
-        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">[1] Calendar</a>
-        <a href="map.html" class="${ui.view==='map'?'on':''}">[2] Map</a>
-        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">[3] Crawlers</a>
-        <a href="rules.html" class="${ui.view==='rules'?'on':''}">[4] Rules</a>
-        <a href="spells.html" class="${ui.view==='spells'?'on':''}">[5] Spells</a>
-        <a href="profile.html" class="${ui.view==='settings'?'on':''}">[6] Profile</a>
-        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">[7] Users</a>`:''}
-        <button data-a="signout">[Q] Sign off</button>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">Calendar</a>
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">Crawlers</a>
+        <a href="rules.html" class="${ui.view==='rules'?'on':''}">Rules</a>
+        <a href="spells.html" class="${ui.view==='spells'?'on':''}">Spells</a>
+        <a href="profile.html" class="${ui.view==='settings'?'on':''}">Profile</a>
+        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">Users</a>`:''}
+        <button data-a="signout" class="btn">Sign off</button>
       </nav>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
@@ -351,19 +352,23 @@ function render(){
 function fitLogin(){ document.querySelectorAll('.login .bw').forEach(bw => { const fs = parseFloat(getComputedStyle(bw).fontSize) || 10; bw.style.setProperty('--k', (fs/16).toFixed(4)); bw.querySelectorAll('.fld input').forEach(i => i.style.setProperty('--k', (fs/16).toFixed(4))); }); }
 window.addEventListener('resize', () => { if(document.querySelector('.login')) fitLogin(); });
 function authView(){
-  const form = (T, WT) => {
-    const W = 30, L = (WT - W) >> 1, pos = n => `top:calc(${T + n} * 1.05em);height:1.05em;left:calc(${L} * .602em);width:calc(${W} * .602em)`;
-    return `<form data-f="login" autocomplete="off">
-      <label class="fld" style="${pos(1)}"><span>user:</span><input name="email" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
-      <label class="fld" style="${pos(2)}"><span>pass:</span><input name="password" type="password" autocomplete="current-password" required></label>
-      <div class="lrow" style="top:calc(${T + 4} * 1.05em);height:1.05em"><button type="submit" class="btn" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button></div>
-    </form>`;
-  };
+  /* The old login form was absolutely positioned onto the banner's character
+     grid. With the splash gone it is a normal panel like every other page. */
   return `<div class="login">
-    <div class="bw bw-d"><pre class="bn">${LOGINBN.d}</pre>${form(LOGINBN.td, LOGINBN.wd)}</div>
-    <div class="bw bw-m"><pre class="bn">${LOGINBN.m}</pre>${form(LOGINBN.tm, LOGINBN.wm)}</div>
-    ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
-    </div>`;
+    <div class="card">
+      <h2 class="ptitle">Login</h2>
+      <form data-f="login" autocomplete="off">
+        <label class="f2"><span>Username (your email)</span>
+          <input name="email" type="text" inputmode="email" autocapitalize="none"
+                 autocorrect="off" spellcheck="false" autocomplete="username" required></label>
+        <label class="f2"><span>Password</span>
+          <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button>
+      </form>
+      ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
+      <div class="alt"><a href="request.html">Request access</a></div>
+    </div>
+  </div>`;
 }
 
 function monthGrid(mode){
@@ -469,8 +474,87 @@ function profileCard(){
       <input name="pw" type="text" autocomplete="off" placeholder="new password (6+ characters)" required minlength="6">
       <p><button class="btn" type="submit">Change password</button>${ui.msg==='Password changed.'?' <span class="small">done. Tell your players the new one.</span>':''}</p></form>`:''}</div>`;
 }
+
+/* ============ AVAILABILITY EDITOR (Profile) ============
+   Writes the same two keys the calendar page reads:
+     db.rec[email]  -> {"d,b": true}            recurring "usual week"
+     db.av2[email]  -> {"YYYY-MM-DD,b": bool}   one-off override for a date
+   The calendar renders these read-only; this is the only place they are set. */
+const AV_DAYS   = ["mon","tue","wed","thu","fri","sat","sun"];
+const AV_BLOCKS = [570,660,750,840,930,1020,1110,1200];
+const avHHMM = m => String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
+const avH12  = m => { let h=Math.floor(m/60), x=m%60, ap=h>=12?"pm":"am";
+                      h=h%12||12; return h+":"+String(x).padStart(2,"0")+ap; };
+const avIso  = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
+                    +"-"+String(d.getDate()).padStart(2,"0");
+function avWeekDates(){
+  const n=new Date(), dow=(n.getDay()+6)%7;           // monday-first
+  const mon=new Date(n.getFullYear(),n.getMonth(),n.getDate()-dow+(ui.avWeek|0)*7);
+  return Array.from({length:7},(_,i)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i));
+}
+const avMe   = () => db.session;
+const avRec  = () => ((db.rec = db.rec || {})[avMe()] = db.rec[avMe()] || {});
+const avOvr  = () => ((db.av2 = db.av2 || {})[avMe()] = db.av2[avMe()] || {});
+function avFree(d,b,dates){
+  if(ui.avMode==='usual') return !!avRec()[d+','+b];
+  const k=avIso(dates[d])+','+b, o=avOvr();
+  if(k in o) return !!o[k];                            // an explicit false matters
+  return !!avRec()[d+','+b];
+}
+function avSet(d,b,dates){
+  if(ui.avMode==='usual'){
+    const r=avRec(), k=d+','+b;
+    if(r[k]) delete r[k]; else r[k]=true;
+  } else {
+    const k = avIso(dates[d])+','+b, o = avOvr();
+    const want = !avFree(d,b,dates);          // what the click asks for
+    const base = !!avRec()[d+','+b];          // what the usual week says
+    if(want === base) delete o[k];            // agrees again: drop the override
+    else o[k] = want;                         // differs: record it for this date
+  }
+}
+function availEditor(){
+  const dates=avWeekDates(), wk=ui.avMode==='week';
+  const ov=avOvr(), rec=avRec();
+  let n=0; for(let d=0;d<7;d++) for(let b=0;b<8;b++) if(avFree(d,b,dates)) n++;
+  let h='<div class="card av">'+artTitle('My availability')
+    +'<div class="avsub">When you are free to play. The GM sees this on the calendar '
+    +'and schedules crawls into it.</div>'
+    +'<div class="row avrow">'
+    +'<button class="btn'+(!wk?' on':'')+'" data-a="avMode" data-v="usual">My usual week</button>'
+    +'<button class="btn'+( wk?' on':'')+'" data-a="avMode" data-v="week">A specific week</button>'
+    +'</div>';
+  if(wk){
+    const f=dates[0], l=dates[6], mn=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    h+='<div class="avwk"><button class="btn sm" data-a="avNav" data-v="-1">&lsaquo;</button>'
+      +'<span>'+mn[f.getMonth()]+' '+f.getDate()+' &ndash; '+mn[l.getMonth()]+' '+l.getDate()
+      +((ui.avWeek|0)===0?' (this week)':'')+'</span>'
+      +'<button class="btn sm" data-a="avNav" data-v="1">&rsaquo;</button></div>';
+  }
+  h+='<table class="avgrid"><tr><th></th>';
+  for(let d=0;d<7;d++) h+='<th>'+AV_DAYS[d]+(wk?'<i>'+dates[d].getDate()+'</i>':'')+'</th>';
+  h+='</tr>';
+  for(let b=0;b<8;b++){
+    h+='<tr><td class="avt" title="'+avH12(AV_BLOCKS[b])+'">'+avHHMM(AV_BLOCKS[b])+'</td>';
+    for(let d=0;d<7;d++){
+      const on=avFree(d,b,dates);
+      const dot = wk && ((avIso(dates[d])+','+b) in ov);
+      h+='<td><button class="avc'+(on?' on':'')+(dot?' ovr':'')+'" data-a="avCell" '
+        +'data-d="'+d+'" data-b="'+b+'" aria-pressed="'+(on?'true':'false')+'"></button></td>';
+    }
+    h+='</tr>';
+  }
+  h+='</table><div class="avsum">'+n+(wk?' free that week':' slots in your usual week')+'</div>'
+    +'<div class="row avrow"><button class="btn" data-a="avClear">Clear '
+    +(wk?'this week':'all')+'</button></div>';
+  if(wk) h+='<div class="avsub">A change here only affects that week. '
+    +'Changed slots get a dot.</div>';
+  return h+'</div>';
+}
+
 function settingsView(){
-  return profileCard() + '<div style="margin-top:1rem">' + availView() + '</div>' + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
+  return profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
+    + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
 function usersPage(){
   return requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
@@ -1415,6 +1499,15 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
+  if(a==='avMode'){ ui.avMode = t.dataset.v; ui.avWeek = 0; const y=scrollY; render(); scrollTo(0,y); return; }
+  if(a==='avNav'){ ui.avWeek = (ui.avWeek|0) + (+t.dataset.v); const y=scrollY; render(); scrollTo(0,y); return; }
+  if(a==='avCell'){ avSet(+t.dataset.d, +t.dataset.b, avWeekDates());
+    const y=scrollY; render(); scrollTo(0,y); save(); return; }
+  if(a==='avClear'){ if(ui.avMode==='usual'){ db.rec = db.rec||{}; db.rec[avMe()] = {}; }
+    else { const dates=avWeekDates(), o=avOvr();
+      for(let d=0;d<7;d++) for(let b=0;b<8;b++){ const k=avIso(dates[d])+','+b;
+        if(avFree(d,b,dates)) o[k]=false; else delete o[k]; } }
+    const y=scrollY; render(); scrollTo(0,y); save(); return; }
   if(['levelUp','rollHp','rollStats','addGear','addKit'].includes(a)){ const f = document.querySelector('form[data-f=char]'); if(f && ui.editing){ syncEdit(f); const c = ui.editing;
       if(a==='levelUp'){ if(c.class==='None'){ ui.msg = 'Pick a class first: level 1 needs a class.'; } else { c.level = Math.min(10, c.level+1); c.xp = 0; while(c.hpRolls.length<c.level) c.hpRolls.push(rollHd(c)); normTalents(c); ui.msg = 'Level '+c.level+'! Choose your new talent and spells below.'; } }
       else if(a==='rollHp'){ c.hpRolls[+t.dataset.i] = rollHd(c); }

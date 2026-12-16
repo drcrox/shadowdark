@@ -850,13 +850,16 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 pre.bn{z-index:0}
 pre.bn span{text-shadow:0 0 3px #000,0 0 7px #000,0 0 12px rgba(0,0,0,.85)}
 
-/* ---- site font: Kalam (OFL) ---- */
-@font-face{font-family:'Kalam';src:url(Kalam.woff2) format('woff2');
+/* ---- site font: Courier Prime (OFL) ---- */
+@font-face{font-family:'Courier Prime';src:url(CourierPrime.woff2) format('woff2');
   font-weight:400;font-style:normal;font-display:swap}
-body{font-family:'Kalam','Segoe UI',sans-serif}
-/* Character art is a grid: it collapses in a proportional face. pre.asc was
-   font-family:inherit, so it would have followed the body font. */
-pre.bn,pre.bn-d,pre.bn-m,pre.asc,#sitebg,
-.login .fld,.login .lrow{
+@font-face{font-family:'Courier Prime';src:url(CourierPrime-Bold.woff2) format('woff2');
+  font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Courier Prime';src:url(CourierPrime-Italic.woff2) format('woff2');
+  font-weight:400;font-style:italic;font-display:swap}
+body{font-family:'Courier Prime',monospace}
+/* The ASCII art was drawn against DejaVu's character cell. Courier Prime is
+   monospace too but a different cell ratio, so the art stays pinned. */
+pre.bn,pre.bn-d,pre.bn-m,pre.asc,#sitebg{
   font-family:'DejaVu Sans Mono','Noto Sans Mono',Menlo,Consolas,
     'Liberation Mono','Courier New',monospace !important}

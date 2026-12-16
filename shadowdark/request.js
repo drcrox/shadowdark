@@ -42,17 +42,11 @@ function rollFour(){ const out = []; while(out.length < 4){ const c = rollChar()
 const KEY = 'wm-gauntlet-v1';
 const sget = () => { try{ return JSON.parse(sessionStorage.getItem(KEY)||'null'); }catch(e){ return null; } };
 const sset = v => { try{ sessionStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} };
-const st = { exp:'new', chars: sget(), busy:false, err:'', done:false, email:'', name:'' };
+const st = { step:'form', exp:'new', busy:false, err:'', done:false,
+             email:'', name:'', phone:'', rec:{} };
 if(st.chars) st.exp = 'new';
 
-function frame(root){
-  root.querySelectorAll('.card').forEach(card=>{
-    const w=document.createElement('div'); w.className='box'; w.style.cssText=card.style.cssText; card.removeAttribute('style');
-    const dashes='-'.repeat(400);
-    w.innerHTML=`<div class="bt"><i>${dashes}</i></div><div class="bm"><b class="bl"></b><div class="bc"></div><b class="br"></b></div><div class="bb"><i>${dashes}</i></div>`;
-    card.replaceWith(w); w.querySelector('.bc').appendChild(card);
-  });
-}
+function frame(root){ /* ASCII card frames retired - ui.css draws .card */ }
 (function(){ const s=document.createElement('style'); s.textContent=`.bl:before,.br:before{content:"${'|\\A'.repeat(300)}"}`; document.head.appendChild(s); })();
 
 function charCard(c, i){
@@ -63,62 +57,124 @@ function charCard(c, i){
     <div class="rq-st">${sts.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     <div class="small">HP <b>${c.hp}</b> · AC <b>${c.ac}</b></div></div>`;
 }
+const SIGNUP='wm-signup-v1';
+const AV_DAYS=["mon","tue","wed","thu","fri","sat","sun"];
+const AV_BLOCKS=[570,660,750,840,930,1020,1110,1200];
+const avHHMM=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
+const avH12 =m=>{let h=Math.floor(m/60),x=m%60,ap=h>=12?"pm":"am";
+                 h=h%12||12;return h+":"+String(x).padStart(2,"0")+ap;};
+
+function availGrid(){
+  let h='<table class="avgrid"><tr><th></th>';
+  for(let d=0;d<7;d++) h+='<th>'+AV_DAYS[d]+'</th>';
+  h+='</tr>';
+  for(let b=0;b<8;b++){
+    h+='<tr><td class="avt" title="'+avH12(AV_BLOCKS[b])+'">'+avHHMM(AV_BLOCKS[b])+'</td>';
+    for(let d=0;d<7;d++){
+      const on=!!st.rec[d+','+b];
+      h+='<td><button type="button" class="avc'+(on?' on':'')+'" data-av="'+d+','+b
+        +'" aria-pressed="'+(on?'true':'false')+'"></button></td>';
+    }
+    h+='</tr>';
+  }
+  return h+'</table>';
+}
+const avCount=()=>Object.keys(st.rec).length;
+
 function view(){
-  if(st.done) return `<div class="card" style="max-width:640px;margin:0 auto">
+  if(st.done) return `<div class="card">
     <h2 class="ptitle">Request sent</h2>
-    <p>The GM has your request for <b>${esc(st.email)}</b>. Once it is approved you can log in with that username and the shared password.</p>
-    ${st.chars?`<p class="small muted">Your four level 0 crawlers are saved with your request and will be waiting on your account.</p>`:''}
+    <p>The GM has your request for <b>${esc(st.email)}</b>. Once it is approved you
+       can log in with that username and the shared password.</p>
+    <p class="small muted">Your phone number and availability are saved on this device
+       and go onto your profile the first time you log in here.</p>
     <p><a class="btn" href="index.html">Back to login</a></p></div>`;
+
+  if(st.step==='verify') return `<div class="card">
+    <h2 class="ptitle">Check your details</h2>
+    <p class="small">Make sure this is right, then send it to the GM.</p>
+    <dl class="vfy">
+      <dt>Username (your email)</dt><dd>${esc(st.email)}</dd>
+      <dt>Display name</dt><dd>${esc(st.name)}</dd>
+      <dt>Phone number</dt><dd>${st.phone?esc(st.phone):'<span class="muted">not given</span>'}</dd>
+      <dt>Played Shadowdark before</dt><dd>${st.exp==='new'?'No &mdash; run me through the gauntlet':'Yes'}</dd>
+      <dt>Availability</dt><dd>${avCount()?avCount()+' slot'+(avCount()===1?'':'s')+' a week':'<span class="muted">none set</span>'}</dd>
+    </dl>
+    ${st.err?`<p class="err">${esc(st.err)}</p>`:''}
+    <p><button class="btn" data-a="send" ${st.busy?'disabled':''}>${st.busy?'Sending...':'Send request'}</button>
+       <button class="btn ghost" data-a="back">Go back and edit</button></p></div>`;
+
   const nw = st.exp==='new';
-  return `<div class="card" style="max-width:640px;margin:0 auto">
+  return `<div class="card">
     <h2 class="ptitle">Request access</h2>
-    <p class="small">Ask the GM for a seat in the Western Reaches. You will be able to log in once the GM approves you.</p>
+    <p class="small">Ask the GM for a seat in the Western Reaches. You will be able to
+       log in once the GM approves you.</p>
     <form data-f="req" autocomplete="off">
       <label>Username (your email)</label>
-      <input name="email" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" maxlength="120" required value="${esc(st.email)}">
+      <input name="email" type="text" inputmode="email" autocapitalize="none" autocorrect="off"
+             spellcheck="false" autocomplete="email" maxlength="120" required value="${esc(st.email)}">
       <label>Display name</label>
       <input name="name" maxlength="40" required value="${esc(st.name)}" placeholder="What should we call you?">
+      <label>Phone number</label>
+      <input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"
+             placeholder="555-123-4567" value="${esc(st.phone)}">
+      <p class="small muted rq-priv">Only the GM can see your phone number and your email.
+         Other players never see either one unless you turn that on yourself later.</p>
       <label>Have you played Shadowdark before?</label>
       <div class="rq-opts">
-        <label class="rq-o"><input type="radio" name="exp" value="veteran" ${nw?'':'checked'}> Yes, I will make my own crawler</label>
+        <label class="rq-o"><input type="radio" name="exp" value="veteran" ${nw?'':'checked'}> Yes</label>
         <label class="rq-o"><input type="radio" name="exp" value="new" ${nw?'checked':''}> No, I am new: run me through the gauntlet</label>
       </div>
-      ${nw?`<div class="rq-g">
-        <p class="small">New crawlers start the gauntlet with <b>four level 0 characters</b>. You play one at a time and replace them from your pool as they die. Survivors who bring home treasure graduate to level 1.</p>
-        ${st.chars ? st.chars.map(charCard).join('') + `<p class="small muted">Rolled once and kept with your request. Roll high and don't die.</p>`
-                   : `<p><button type="button" class="btn" data-a="roll">Roll my 4 crawlers</button></p>`}
-      </div>`:''}
+      <label>When are you usually free to play?</label>
+      <p class="small muted">Tap the times that normally work. You can change this any
+         time on your profile.</p>
+      ${availGrid()}
+      <p class="small muted">${avCount()} slot${avCount()===1?'':'s'} selected</p>
       ${st.err?`<p class="err">${esc(st.err)}</p>`:''}
-      <p><button class="btn" type="submit" ${st.busy?'disabled':''}>${st.busy?'Sending...':'Send request'}</button> <a class="btn ghost" href="../">Cancel</a></p>
+      <p><button class="btn" type="submit">Review</button>
+         <a class="btn ghost" href="../">Cancel</a></p>
     </form></div>`;
 }
-function render(){
-  const app = document.getElementById('app');
-  app.innerHTML = `<div class="rq-ban"><pre class="bn bn-d" role="img" aria-label="Shadowdark - The Western Reaches">${BN_FULL}</pre><pre class="bn bn-m" role="img" aria-label="Shadowdark - The Western Reaches">${BN_PHONE}</pre></div><main>${view()}</main>`;
-  frame(app);
+function render(){ document.getElementById('app').innerHTML = `<main>${view()}</main>`; }
+function grab(){
+  const f=document.querySelector('form[data-f=req]'); if(!f) return;
+  st.email=f.email.value; st.name=f.name.value; st.phone=f.phone.value;
+  const e=f.querySelector('input[name=exp]:checked'); if(e) st.exp=e.value;
 }
 document.addEventListener('change', e => {
-  if(e.target.name==='exp'){ const f=e.target.form; st.email=f.email.value; st.name=f.name.value; st.exp=e.target.value; st.err=''; render(); }
+  if(e.target.name==='exp'){ grab(); st.err=''; render(); }
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-a=roll]'); if(!b) return;
-  const f = document.querySelector('form[data-f=req]'); st.email=f.email.value; st.name=f.name.value;
-  if(!st.chars){ st.chars = rollFour(); sset(st.chars); } render();
+  const av=e.target.closest('[data-av]');
+  if(av){ grab(); const k=av.dataset.av;
+    if(st.rec[k]) delete st.rec[k]; else st.rec[k]=true; render(); return; }
+  if(e.target.closest('[data-a=back]')){ st.step='form'; st.err=''; render(); return; }
+  const snd=e.target.closest('[data-a=send]'); if(snd) submit();
 });
-document.addEventListener('submit', async e => {
-  const f = e.target.closest('form[data-f=req]'); if(!f) return; e.preventDefault();
-  if(st.busy) return;
-  st.email = f.email.value.trim(); st.name = f.name.value.trim(); st.err='';
+document.addEventListener('submit', e => {
+  const f=e.target.closest('form[data-f=req]'); if(!f) return; e.preventDefault();
+  grab(); st.email=st.email.trim(); st.name=st.name.trim(); st.phone=st.phone.trim(); st.err='';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email)){ st.err='Please enter a valid email address.'; render(); return; }
-  const g = st.exp==='new';
-  if(g && !st.chars){ st.err='Roll your four crawlers first.'; render(); return; }
-  st.busy = true; render();
-  try{
-    const r = await rpc('wm_request_access', { p_email: st.email, p_name: st.name, p_gauntlet: g, p_chars: g ? st.chars : [] });
-    st.busy = false;
-    if(r && r.ok){ st.done = true; if(!g) st.chars = null; try{ sessionStorage.removeItem(KEY); }catch(_){} }
-    else st.err = r && r.error==='full' ? 'The GM has too many open requests right now. Try again later.' : 'Something was not valid. Check your email and name.';
-  }catch(err){ st.busy = false; st.err = 'Could not reach the server. Try again in a moment.'; }
-  render();
+  if(!st.name){ st.err='Please enter a display name.'; render(); return; }
+  st.step='verify'; render();
 });
+async function submit(){
+  if(st.busy) return;
+  st.busy=true; st.err=''; render();
+  try{
+    const r = await rpc('wm_request_access',
+      { p_email: st.email, p_name: st.name, p_gauntlet: st.exp==='new', p_chars: [] });
+    st.busy=false;
+    if(r && r.ok){
+      /* the request row has no column for these, so they ride along on this device
+         and are written onto the profile at first sign-in. */
+      try{ localStorage.setItem(SIGNUP, JSON.stringify(
+        { email: st.email, phone: st.phone, rec: st.rec })); }catch(_){}
+      st.done=true;
+    } else st.err = r && r.error==='full'
+      ? 'The GM has too many open requests right now. Try again later.'
+      : 'Something was not valid. Check your email and name.';
+  }catch(err){ st.busy=false; st.err='Could not reach the server. Try again in a moment.'; }
+  render();
+}
 render();
