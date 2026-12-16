@@ -374,7 +374,7 @@ function authView(){
                  autocorrect="off" spellcheck="false" autocomplete="username" required></label>
         <label class="f2"><span>Password</span>
           <input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit" class="btn" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Login'}</button>
+        <button type="submit" class="btn" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Log in'}</button>
       </form>
       ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
       <div class="alt"><a href="request.html">Request access</a></div>
