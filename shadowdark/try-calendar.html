@@ -58,6 +58,10 @@ reload and it is gone. Nothing talks to the database yet.</div>
     <span id="wklab"></span><button id="next">&rsaquo;</button></div>
   <div id="grid"></div>
   <div class="sum" id="sum"></div>
+  <div class="row" style="margin:11px 0 0">
+    <button class="btn on" id="clear" style="opacity:.8">Clear</button>
+    <button class="btn on" id="reset" style="opacity:.8">Reset all</button>
+  </div>
 </div>
 
 <div class="panel"><div class="key" id="key"></div></div>
@@ -79,6 +83,35 @@ S.GM.rec=new Set(["3,6","4,6","4,7","5,6","5,7","6,6"]);
 S.A.rec=new Set(["4,6","5,6"]); S.B.rec=new Set(["4,6","5,7"]);
 S.C.rec=new Set(["3,6","5,6"]); S.D.rec=new Set(["6,6"]);
 const CRAWLS={}, SEATS={};
+const SEED=JSON.stringify(["GM"].concat(PLAYERS).map(p=>[...S[p].rec]));
+function resetAll(){
+  const seed=JSON.parse(SEED);
+  ["GM"].concat(PLAYERS).forEach((p,i)=>{
+    S[p].rec=new Set(seed[i]); S[p].ovr=new Map(); });
+  for(const k in CRAWLS) delete CRAWLS[k];
+  for(const k in SEATS) delete SEATS[k];
+}
+function clearView(dates){
+  // clears only what you are looking at, for whoever you are
+  if(who==="GM" && gmMode==="crawl"){
+    let n=0;
+    for(let d=0;d<7;d++) for(let b=0;b<8;b++){
+      const k=iso(dates[d])+","+b;
+      if(CRAWLS[k]!==undefined){ delete CRAWLS[k]; delete SEATS[k]; n++; }
+    }
+    return n+" crawl"+(n===1?"":"s")+" removed";
+  }
+  const p=who;
+  if(mode==="usual"){ const n=S[p].rec.size; S[p].rec=new Set();
+    return n+" slots cleared from "+p+"'s usual week"; }
+  let n=0;
+  for(let d=0;d<7;d++) for(let b=0;b<8;b++){
+    if(free(p,d,b,dates)){ toggle(p,d,b,dates); n++; }
+    const k=iso(dates[d])+","+b;
+    if(SEATS[k] && SEATS[k].has(p)) SEATS[k].delete(p);
+  }
+  return n+" slots cleared for "+p+" this week";
+}
 
 function mondayOf(d){const x=new Date(d);const w=(x.getDay()+6)%7;
   x.setDate(x.getDate()-w);x.setHours(0,0,0,0);return x;}
@@ -237,6 +270,15 @@ document.addEventListener("click", e=>{
   }
   toggle(who,d,b,dates); draw();
 });
+document.getElementById("clear").onclick=()=>{
+  toast(clearView(weekDates())); draw(); };
+let armed=false;
+document.getElementById("reset").onclick=e=>{
+  if(!armed){ armed=true; e.target.textContent="Tap again";
+    toast("This wipes every profile and crawl");
+    setTimeout(()=>{armed=false; e.target.textContent="Reset all";},3000); return; }
+  armed=false; e.target.textContent="Reset all";
+  resetAll(); weekOff=0; toast("Back to how it started"); draw(); };
 document.getElementById("prev").onclick=()=>{weekOff--;draw();};
 document.getElementById("next").onclick=()=>{weekOff++;draw();};
 draw();
