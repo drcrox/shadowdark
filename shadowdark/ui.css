@@ -13,7 +13,7 @@
 /* ---- page ---- */
 html{background:#070707}
 body{margin:0;padding:0;background:#070707;background-image:none;
-  color:#c8c8c8;font:14px/1.55 'Courier Prime',monospace;font-weight:400;
+  color:#b4ada0;font:14px/1.55 'Courier Prime',monospace;font-weight:400;
   letter-spacing:.2px;-webkit-text-size-adjust:100%}
 
 /* the column is a FIXED width - same on a phone and on a 1440p monitor, so
@@ -25,7 +25,7 @@ body{margin:0;padding:0;background:#070707;background-image:none;
 .bar:before{content:none}
 button.btn:before,button.btn:after{content:none}
 h3:before,h3:after{content:none}
-h3{text-transform:none;color:#fff;font-weight:400;font-size:1.05rem;letter-spacing:0}
+h3{text-transform:none;color:#ded6c5;font-weight:400;font-size:1.05rem;letter-spacing:0}
 button.btn,.btn{text-transform:none}
 #sitebg{display:none}
 
@@ -35,20 +35,20 @@ button.btn,.btn{text-transform:none}
   background-color:rgba(7,7,7,.92);background-image:none;
   padding:10px 12px 14px;margin:0 0 14px;box-shadow:none}
 .menu{padding:7px 9px;margin:0 0 12px}
-.note{padding:10px 12px;font-size:11px;color:#8a8a8a;line-height:1.6;margin-bottom:12px}
-.note b{color:#fff;font-weight:400}
+.note{padding:10px 12px;font-size:11px;color:#7c786e;line-height:1.6;margin-bottom:12px}
+.note b{color:#ded6c5;font-weight:400}
 
 /* ---- buttons: the smaller frame ---- */
 button.btn,.btn,.wk button{
   border:5px solid transparent;border-image:url(v_sm.png) 10 round;
   background:transparent;background-image:none;border-radius:0;box-shadow:none;
-  color:#8a8a8a;font:inherit;padding:8px 10px;cursor:pointer;
+  color:#7c786e;font:inherit;padding:8px 10px;cursor:pointer;
   -webkit-appearance:none;text-decoration:none}
-button.btn:hover,.btn:hover{color:#fff;text-decoration:none}
-button.btn.on,.btn.on{color:#fff;opacity:1}
-button.btn.ghost{color:#777}
-button.btn.danger,button.btn.warn{color:#bbb}
-button.btn.danger:hover,button.btn.warn:hover{color:#fff}
+button.btn:hover,.btn:hover{color:#ded6c5;text-decoration:none}
+button.btn.on,.btn.on{color:#ded6c5;opacity:1}
+button.btn.ghost{color:#6b675f}
+button.btn.danger,button.btn.warn{color:#a8a295}
+button.btn.danger:hover,button.btn.warn:hover{color:#ded6c5}
 button:disabled{opacity:.4;cursor:not-allowed}
 
 /* ---- nav ----
@@ -59,7 +59,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   grid-template-columns:none!important;padding:0!important;width:auto}
 .menu nav :is(a,button){flex:1 1 auto;min-width:58px;text-align:center!important;
   padding:7px 3px!important;font-size:13px!important;
-  color:#8a8a8a;text-decoration:none;background:none;
+  color:#7c786e;text-decoration:none;background:none;
   border:5px solid transparent!important;
   border-image:url(v_sm.png) 10 round!important;
   border-radius:0;opacity:.55;text-transform:none!important;
@@ -67,15 +67,15 @@ button:disabled{opacity:.4;cursor:not-allowed}
   display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .menu nav :is(a,button):before,.menu nav :is(a,button):after{content:none!important;margin:0!important}
 .menu nav :is(a,button).on,.menu nav :is(a,button):hover{
-  color:#fff;opacity:1;text-decoration:none}
+  color:#ded6c5;opacity:1;text-decoration:none}
 .menu .who{margin:0;border-top:0}
 
 /* ---- odds and ends ---- */
-.who{color:#6e6e6e;font-size:.8rem;margin:0 0 .4rem;padding:0 0 0 .2rem}
-.who .badge{color:#fff}
-a{color:#aaa}
-.muted,.small{color:#8a8a8a}
-input,select,textarea{font-family:inherit;background:#0d0d0d;color:#ddd;
+.who{color:#635f58;font-size:.8rem;margin:0 0 .4rem;padding:0 0 0 .2rem}
+.who .badge{color:#ded6c5}
+a{color:#999388}
+.muted,.small{color:#7c786e}
+input,select,textarea{font-family:inherit;background:#0d0d0d;color:#c7bfb0;
   border:5px solid transparent;border-image:url(v_sm.png) 10 round;
   padding:8px 10px;border-radius:0}
 
@@ -85,7 +85,7 @@ pre.bn,pre.bn-d,pre.bn-m,pre.asc,#sitebg{
     'Liberation Mono','Courier New',monospace !important}
 
 /* ---- section headers ---- */
-h2.ptitle{font-size:1.25rem;letter-spacing:0;text-transform:none;color:#fff;
+h2.ptitle{font-size:1.25rem;letter-spacing:0;text-transform:none;color:#ded6c5;
   font-weight:400;border-bottom:0;margin:0 0 .5rem;padding:0}
 .sec,h3{text-transform:none;letter-spacing:0}
 
@@ -93,7 +93,7 @@ h2.ptitle{font-size:1.25rem;letter-spacing:0;text-transform:none;color:#fff;
 label,.spaced,.rstats i,.rules h4,.rules h3.rh2,.dow,.upnx,.spm,
 .hexpop .hpt,.hexpop .cap,.spfind .cap,.artpick .cap,.cs-f label{
   text-transform:none;letter-spacing:0}
-label,.cs-f label{color:#9a9a9a}
+label,.cs-f label{color:#8a857b}
 /* dashed rules everywhere read as noise next to a drawn frame */
 .mrow,.prow,.event,.pill,.tal,.stats div,.info div,.gearbar,
 .menu .who,.actbar,.rq-g,.upr,.banner{border-style:solid;border-color:#2a2a2a}
@@ -108,12 +108,12 @@ h2.ptitle{border-bottom:0}
 /* ---- login / forms ---- */
 .login{margin-top:0}
 .f2{display:block;margin:0 0 12px}
-.f2 span{display:block;color:#9a9a9a;font-size:12px;margin:0 0 5px}
+.f2 span{display:block;color:#8a857b;font-size:12px;margin:0 0 5px}
 .f2 input{display:block;width:100%;font-size:16px}
 .login form button.btn{width:100%;margin-top:2px}
 .login .alt{margin-top:12px;text-align:center;font-size:12px}
-.login .alt a{color:#8a8a8a}
-.login .err{margin-top:10px;color:#ddd;font-size:12px}
+.login .alt a{color:#7c786e}
+.login .err{margin-top:10px;color:#c7bfb0;font-size:12px}
 /* the stray "]" belonged to the old bracket-styled button */
 .login .lrow .btn::before,.login .lrow .btn::after{content:none!important}
 
@@ -121,36 +121,36 @@ h2.ptitle{border-bottom:0}
 h2.ptitle,h3,.sec{text-transform:uppercase;letter-spacing:.06em}
 
 /* ---- availability editor (Profile) ---- */
-.card.av .avsub{font-size:12px;color:#8a8a8a;line-height:1.55;margin:0 0 10px}
+.card.av .avsub{font-size:12px;color:#7c786e;line-height:1.55;margin:0 0 10px}
 .card.av .avrow{display:flex;gap:5px;margin:0 0 10px;flex-wrap:wrap}
 .card.av .avrow .btn{flex:1 1 auto;opacity:.55}
-.card.av .avrow .btn.on{opacity:1;color:#fff}
+.card.av .avrow .btn.on{opacity:1;color:#ded6c5}
 .card.av .avwk{display:flex;align-items:center;justify-content:space-between;
-  gap:6px;font-size:12px;color:#9a9a9a;margin:0 0 9px;white-space:nowrap}
+  gap:6px;font-size:12px;color:#8a857b;margin:0 0 9px;white-space:nowrap}
 table.avgrid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px}
-table.avgrid th{font-size:12px;color:#8e8e8e;font-weight:400;padding:0 0 3px}
-table.avgrid th i{display:block;font-style:normal;font-size:10px;color:#6e6e6e}
+table.avgrid th{font-size:12px;color:#807b71;font-weight:400;padding:0 0 3px}
+table.avgrid th i{display:block;font-style:normal;font-size:10px;color:#635f58}
 table.avgrid td{padding:0}
-table.avgrid td.avt{width:40px;font-size:12px;color:#9a9a9a;text-align:right;
+table.avgrid td.avt{width:40px;font-size:12px;color:#8a857b;text-align:right;
   padding-right:5px;white-space:nowrap}
 .avc{display:block;width:100%;aspect-ratio:1;padding:0;cursor:pointer;
   background:#0d0d0d;border:1px solid #262626;border-radius:0;
   transition:background-color .14s,border-color .14s}
-.avc:hover{border-color:#5a5a5a}
-.avc.on{background:#d8d8d8;border-color:#d8d8d8}
+.avc:hover{border-color:#514e48}
+.avc.on{background:#c2bbac;border-color:#c2bbac}
 .avc.ovr{position:relative}
 .avc.ovr::after{content:"";position:absolute;top:3px;right:3px;
   width:4px;height:4px;background:#070707;display:block}
 .avc.on.ovr::after{background:#070707}
-.avc:not(.on).ovr::after{background:#cfcfcf}
-.card.av .avsum{font-size:13px;color:#aaa;padding:9px 0 10px}
+.avc:not(.on).ovr::after{background:#bab3a5}
+.card.av .avsum{font-size:13px;color:#999388;padding:9px 0 10px}
 
 /* ---- request access: verify step + signup availability ---- */
 dl.vfy{margin:0 0 14px}
-dl.vfy dt{font-size:11px;color:#8a8a8a;margin:10px 0 2px}
-dl.vfy dd{margin:0;font-size:14px;color:#ddd}
+dl.vfy dt{font-size:11px;color:#7c786e;margin:10px 0 2px}
+dl.vfy dd{margin:0;font-size:14px;color:#c7bfb0}
 .rq-priv{border-left:2px solid #3a3a3a;padding-left:9px;margin:6px 0 14px;
-  color:#9a9a9a;line-height:1.55}
+  color:#8a857b;line-height:1.55}
 .rq-opts{margin:0 0 14px}
 .rq-o{display:flex;align-items:flex-start;gap:8px;margin:0 0 7px;font-size:13px}
 form[data-f=req] table.avgrid{margin:0 0 6px}
@@ -158,5 +158,5 @@ form[data-f=req] table.avgrid{margin:0 0 6px}
 /* ---- password rules checklist ---- */
 ul.pwrules{list-style:none;margin:6px 0 12px;padding:0;
   display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
-ul.pwrules li{font-size:11px;color:#6e6e6e;line-height:1.5}
-ul.pwrules li.yes{color:#d8d8d8}
+ul.pwrules li{font-size:11px;color:#635f58;line-height:1.5}
+ul.pwrules li.yes{color:#c2bbac}
