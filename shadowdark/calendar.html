@@ -2,42 +2,60 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Calendar</title><link rel="stylesheet" href="style.css">
 <style>
+@font-face{font-family:'Kalam';src:url(Kalam.woff2) format('woff2');
+  font-weight:400;font-style:normal;font-display:swap}
 html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
-  font-family:'DejaVu Sans Mono','Courier New',monospace;color:#c8c8c8}
+  font-family:'Kalam','Segoe UI',sans-serif;color:#c8c8c8;
+  font-size:15px;letter-spacing:.2px}
+/* the site stylesheet styles every <button>, and wins on specificity.
+   this page draws its own frames, so override it here only. */
+.wrap .btn::before,.wrap .btn::after,
+.menu nav a::before,.menu nav a::after{content:none!important}
+.wrap .btn,.menu nav a{text-transform:none!important}
+.wrap button.btn{
+  border:5px solid transparent!important;
+  border-image:url(v_sm.png) 10 round!important;
+  background:transparent!important;border-radius:0!important;
+  box-shadow:none!important;color:#8a8a8a!important}
+.wrap button.btn.on{color:#fff!important}
+.wk button{border:5px solid transparent!important;
+  border-image:url(v_sm.png) 10 round!important;
+  background:transparent!important;border-radius:0!important;box-shadow:none!important}
 .wrap{max-width:430px;margin:0 auto;padding:10px}
 .note,.panel{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
   background:rgba(7,7,7,.92)}
 .note{padding:10px 12px;font-size:11px;color:#8a8a8a;line-height:1.6;margin-bottom:12px}
 .note b{color:#fff;font-weight:400}
 .panel{padding:10px 12px 14px;margin:0 0 14px}
-.row{display:flex;gap:6px;margin:2px 0 9px;flex-wrap:wrap}
-.btn{flex:1;min-width:52px;padding:9px 2px;text-align:center;font-size:12px;
+.row{display:flex;gap:5px;margin:2px 0 9px;flex-wrap:wrap}
+.btn{flex:1 1 auto;min-width:46px;padding:8px 4px;text-align:center;font-size:13px;
   cursor:pointer;border:5px solid transparent;border-image:url(v_sm.png) 10 round;
   color:#8a8a8a;background:transparent;opacity:.5;font-family:inherit;
   -webkit-appearance:none;border-radius:0}
 .btn.on{color:#fff;opacity:1}
-.lab{font-size:11px;color:#6e6e6e;letter-spacing:.05em;padding:0 2px 5px}
+.lab{font-size:12px;color:#6e6e6e;letter-spacing:.05em;padding:0 2px 5px}
 .wk{display:flex;align-items:center;justify-content:space-between;
-  font-size:12px;color:#9a9a9a;padding:0 2px 9px}
+  font-size:14px;color:#9a9a9a;padding:0 2px 9px}
 .wk button{background:none;color:#bbb;font-family:inherit;font-size:14px;
   padding:6px 12px;cursor:pointer;border:5px solid transparent;
   border-image:url(v_sm.png) 10 round}
 table{border-collapse:separate;border-spacing:0;margin:0 auto}
-th{font-size:12px;color:#8e8e8e;font-weight:400;padding:0 0 4px}
+th{font-size:14px;color:#8e8e8e;font-weight:400;padding:0 0 4px}
 td{position:relative;padding:0}
-td.t{font-size:12px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;white-space:nowrap}
+td.t{font-size:14px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;
+  white-space:nowrap;font-family:'DejaVu Sans Mono','Courier New',monospace}
 .c{width:34px;height:34px;display:block;padding:0;cursor:pointer;
   border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
 .c.e{background-color:#0d0d0d;border-color:transparent}
 .c.crawl,.c.short{border-width:2px}
-.n{position:absolute;right:3px;bottom:1px;font-size:10px;line-height:1;
-  pointer-events:none;font-family:inherit}
+.n{position:absolute;right:3px;bottom:0;font-size:13px;line-height:1;
+  pointer-events:none}
 .c.ovr::after{content:"";position:absolute;top:4px;right:4px;width:4px;height:4px;
   background:#fff;display:block}
 .c.me::before{content:"";position:absolute;top:1px;left:1px;width:0;height:0;
   display:block;border-left:7px solid #fff;border-bottom:7px solid transparent}
-.sum{font-size:12px;color:#aaa;padding:9px 2px 0;line-height:1.6}
-.key{font-size:11px;color:#777;line-height:1.75}
+.sum{font-size:14px;color:#aaa;padding:9px 2px 0;line-height:1.5}
+.key{font-size:14px;color:#8a8a8a;line-height:1.6}
 .key b{color:#ddd;font-weight:400}
 .st{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#141414;
   border:1px solid #cfc9bd;color:#eee;font-size:12px;padding:8px 14px;display:none;z-index:9}
@@ -45,7 +63,7 @@ a.back{color:#8a8a8a;font-size:11px;text-decoration:none;border-bottom:1px dotte
 .menu{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
   background:rgba(7,7,7,.92);padding:7px 9px;margin:0 0 12px}
 .menu nav{display:flex;flex-wrap:wrap;gap:4px}
-.menu nav a{flex:1;min-width:62px;text-align:center;padding:8px 3px;font-size:11px;
+.menu nav a{flex:1;min-width:58px;text-align:center;padding:7px 3px;font-size:13px;
   color:#8a8a8a;text-decoration:none;border:5px solid transparent;
   border-image:url(v_sm.png) 10 round;opacity:.55}
 .menu nav a.on{color:#fff;opacity:1}
@@ -66,7 +84,7 @@ a.back{color:#8a8a8a;font-size:11px;text-decoration:none;border-bottom:1px dotte
 const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   key:'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',
   gm:'dr.crox.gm@gmail.com'};
-const TOKEN='wm-token-v1', BUILD='23:56 5f963d7';
+const TOKEN='wm-token-v1', BUILD='00:07 8cfac54';
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
 const BLOCKS=[570,660,750,840,930,1020,1110,1200];
 const RAMP=["#1c1c1c","#3a3a3a","#585858","#787878","#9c9c9c","#c6c6c6","#f2f2f2"];
