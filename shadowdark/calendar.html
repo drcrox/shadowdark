@@ -91,8 +91,6 @@ a.back{color:#8a8a8a;font-size:11px;text-decoration:none;border-bottom:1px dotte
 <div class="menu"><nav>
 <a href="calendar.html" class="on">Calendar</a>
 <a href="crawlers.html">Crawlers</a>
-<a href="rules.html">Rules</a>
-<a href="spells.html">Spells</a>
 <a href="profile.html">Profile</a>
 <a href="users.html" id="navusers" style="display:none">Users</a>
 </nav></div></div>
@@ -219,8 +217,7 @@ function render(){
   const gmSel = isGM() && who===null && gmMode==='avail';
   const target = isGM() ? (who||CFG.gm) : ME;
   let h='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
-    +'</span><br>Live data. Availability writes to its '
-    +'own keys, so nothing else on the site is touched.</div>';
+    +'</span></div>';
   h+='<div class="panel grid">';
   if(isGM()){
     h+='<div class="lab">VIEWING AS</div><div class="row">';

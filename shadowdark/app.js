@@ -322,8 +322,6 @@ function render(){
       <nav>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">Calendar</a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">Crawlers</a>
-        <a href="rules.html" class="${ui.view==='rules'?'on':''}">Rules</a>
-        <a href="spells.html" class="${ui.view==='spells'?'on':''}">Spells</a>
         <a href="profile.html" class="${ui.view==='settings'?'on':''}">Profile</a>
         ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">Users</a>`:''}
         <button data-a="signout" class="btn">Sign off</button>
