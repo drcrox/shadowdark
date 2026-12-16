@@ -1,6 +1,13 @@
-/* CRT screen effect, 40%. Off with <html class="nocrt"> (Profile switch, saved per device). */
+/* CRT screen effect, 40%. Off with <html class="nocrt"> (Profile switch, saved per device).
+   Scanlines are feathered (soft bands, not hard 1px lines) so they don't chop thin borders into dashes. */
 html:not(.nocrt)::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.330) 0,rgba(0,0,0,.330) 1px,transparent 1px,transparent 3px),
+  background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.20) 50%,rgba(0,0,0,0)) 0 0/100% 3px,
              radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.465) 100%)}
-html:not(.nocrt) body{text-shadow:.75px 0 rgba(255,60,60,.18),-.75px 0 rgba(60,120,255,.18),0 0 4px rgba(222,214,197,.40)}
+html:not(.nocrt) body{text-shadow:.4px 0 rgba(255,60,60,.14),-.4px 0 rgba(60,120,255,.14),0 0 4px rgba(222,214,197,.40)}
 html:not(.nocrt) img{filter:drop-shadow(0 0 3.2px rgba(222,214,197,.28))}
+/* frames: a faint halo so the thin hand-drawn lines stay unbroken */
+html:not(.nocrt) .card,html:not(.nocrt) .note,html:not(.nocrt) .panel,html:not(.nocrt) .menu,
+html:not(.nocrt) button.btn,html:not(.nocrt) .btn,html:not(.nocrt) .wk button{box-shadow:0 0 5px rgba(222,214,197,.12)}
+/* calendar cells glow with the number of players free (--g, 0 to 1, set by calendar.html) */
+html:not(.nocrt) .c{position:relative;z-index:var(--z,0);
+  box-shadow:0 0 calc(var(--g,0)*12px) calc(var(--g,0)*2px) rgba(222,214,197,calc(var(--g,0)*var(--g,0)*.5))}

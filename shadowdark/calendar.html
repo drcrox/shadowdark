@@ -27,7 +27,16 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .note{padding:10px 12px;font-size:11px;color:#7c786e;line-height:1.6;margin-bottom:12px}
 .note b{color:#ded6c5;font-weight:400}
 .panel{padding:10px 12px 14px;margin:0 0 14px}
-.panel.grid{padding-left:4px;padding-right:4px}
+.panel.grid{padding:16px 10px}
+.pbtop{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#8a857b;margin:0 0 14px}
+.pbtop i{flex:1;border-top:1px solid #514e48;height:0}
+.pbtop b{font-weight:400;padding:3px 10px;background:#ded6c5;color:#0b0b0b}
+.pbtop s{text-decoration:none;padding:3px 8px;border:1px solid #514e48;white-space:nowrap}
+.pbtop span{white-space:nowrap}
+.pbbot{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#8a857b;margin:16px 0 0}
+.pbbot i{flex:1;border-top:1px solid #514e48;height:0}
+.pbbot b{font-weight:400;padding:3px 10px;background:#ded6c5;color:#0b0b0b;white-space:nowrap}
+.pbbot span{padding:3px 8px;border:1px solid #514e48;white-space:nowrap}
 .row{display:flex;gap:5px;margin:2px 0 9px;flex-wrap:wrap}
 .btn{flex:1 1 auto;min-width:46px;padding:8px 4px;text-align:center;font-size:13px;
   cursor:pointer;border:5px solid transparent;border-image:url(v_sm.png) 10 round;
@@ -43,10 +52,11 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 table{border-collapse:separate;border-spacing:0;margin:0 auto;
   width:100%;table-layout:fixed}
 table.mv th{font-size:11px;letter-spacing:-.02em}
-table.mv td.dh{width:54px;font-size:11px;color:#807b71;text-align:right;
+table.mv td.dr{width:46px;font-size:11px;color:#58554d;text-align:left;padding:0 0 0 5px}
+table.mv td.dh{width:46px;font-size:11px;color:#807b71;text-align:right;
   padding:0 5px 0 0;white-space:nowrap}
 table.mv td.dh.we{color:#c2bbac}
-table.mv th.dh{width:54px}
+table.mv th.dh{width:46px}
 table.mv tr.today td.dh{color:#ded6c5}
 table.mv tr.today td.dh::after{content:' \2039';color:#ded6c5}
 table.mv .n{font-size:10px;right:2px}
@@ -89,7 +99,7 @@ td.t{font-size:13px;color:#8a857b;text-align:right;padding:0 5px 0 0;width:40px;
 .actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
-</style><link rel="stylesheet" href="crt.css?v=1"><script src="crt.js"></script>
+</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
 <div class="who" id="navwho"></div>
@@ -146,6 +156,7 @@ function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   const boxed = gm || ev, filled = n>0, lvl = Math.min(n,MAX);
   let s = 'background-color:'+(filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d'))+';';
   const g = filled ? lvl/MAX : 0;
+  if(g>0) s += '--g:'+g.toFixed(2)+';--z:'+lvl+';';
   if(g>0) s += 'background-image:radial-gradient(circle at 50% 45%,rgba(222,214,197,'
     +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
   if(boxed||filled){
@@ -235,6 +246,10 @@ function render(){
   h+='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
     +'</span></div>';
   h+='<div class="panel grid">';
+  { const sj = isGM() ? (who ? ((DB.users||[]).find(u=>u.email===who)||{}) : {name:'GM'}) : ((DB.users||[]).find(u=>u.email===ME)||{});
+    const mo = dates[0].toLocaleDateString(undefined,{month:'short',year:'numeric'}).toUpperCase();
+    h+='<div class="pbtop"><b>CALENDAR</b><s>'+esc(mo)+'</s><i></i><span>'
+      +esc((sj.name||String(sj.email||'').split('@')[0]||'').toUpperCase().slice(0,10))+'</span></div>'; }
   if(isGM()){
     h+='<div class="lab">VIEWING AS</div><div class="row">';
     h+='<button class="btn'+(who===null?' on':'')+'" data-who="">GM</button>';
@@ -260,7 +275,7 @@ function render(){
      so the merge borders swap: up/down is now the next day, left/right the next block. */
   h+='<table class="mv"><tr><th class="dh"></th>';
   for(let b=0;b<8;b++) h+='<th title="'+h12(BLOCKS[b])+'">'+hhmm(BLOCKS[b])+'</th>';
-  h+='</tr>';
+  h+='<th class="dh"></th></tr>';
   const todayIso=iso(new Date());
   for(let d=0;d<dates.length;d++){
     const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
@@ -282,6 +297,7 @@ function render(){
       const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
       const g = filled?lvl/MAX:0;
       let fill='background-color:'+bg+';';
+      if(g>0) fill+='--g:'+g.toFixed(2)+';--z:'+lvl+';';
       if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(222,214,197,'
         +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
       const solo = ev!==undefined;
@@ -307,7 +323,7 @@ function render(){
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
     }
-    h+='</tr>';
+    h+='<td class="dr">'+dates[d].getDate()+'</td></tr>';
   }
   h+='</table>';
   /* Campaign figures. c.lost is already a timestamp, not a flag, so the
@@ -347,15 +363,6 @@ function render(){
   const line=(n,txt,sub)=>'<div class="srow"><b>'+n+'</b><span>'+txt
     +(sub?' <i>'+sub+'</i>':'')+'</span></div>';
   h+='<div class="cstat">';
-  h+=line(booked,'session'+(booked===1?'':'s')+' booked',
-          booked? (short? short+' still short of players'
-                        : seatsToFill? seatsToFill+' seat'+(seatsToFill===1?'':'s')+' free'
-                                     : 'all full') : '');
-  h+= nPlZero()
-    ? '<div class="srow"><b>&mdash;</b><span>open time slots '
-        +'<i>nobody on the roster yet</i></span></div>'
-    : line(openSlots,'open time slot'+(openSlots===1?'':'s'),
-           'you and '+MIN+'+ players free, nothing booked');
   h+=line(played,'crawl'+(played===1?'':'s')+' completed');
   h+=line(deaths.length,'crawler'+(deaths.length===1?'':'s')+' lost');
   if(sinceDays===null)
@@ -368,6 +375,12 @@ function render(){
   h+='</div>';
   if(isGM()) h+='<div class="row" style="margin-top:11px">'
     +'<button class="btn on" style="opacity:.8" data-act="test">Add 6 test players</button></div>';
+  { const up=Object.keys(EV()).filter(k=>k.split(',')[0]>=todayIso).sort()[0];
+    let nx='NO CRAWL BOOKED';
+    if(up){ const dd=new Date(up.split(',')[0]+'T00:00'); nx='NEXT '+DAYS[dow(dd)].toUpperCase()+' '+dd.getDate()+' '+hhmm(BLOCKS[+up.split(',')[1]]); }
+    h+='<div class="pbbot"><b>'+esc(nx)+'</b><i></i>'
+      +(nPlZero()?'':'<span title="you and '+MIN+'+ players free, nothing booked">OPEN '+openSlots+'</span>')
+      +(booked?'<span title="seats still free on booked crawls">SEATS '+seatsToFill+'</span>':'')+'</div>'; }
   h+='</div>';
   h+='<div class="panel"><div class="key">'
     +(isGM()&&who===null&&gmMode==='crawl'
