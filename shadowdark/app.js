@@ -328,7 +328,7 @@ function render(){
       </nav>
     </div>
     <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : ui.view==='rules' ? rulesView() : ui.view==='spells' ? spellsPage() : editView()
+      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
@@ -1557,7 +1557,6 @@ document.addEventListener('click', e => {
     if(a==='hexScout') MAP().hexes[k].s = 1;
     else MAP().party = {k:k, at:Date.now()};      // entering a hex takes the party with you
     ui.hexNew = null; ui.mapSel = k; ui.hexPop = k; }
-  else if(a==='rulesGo'){ ui.rulesSec = t.dataset.s; scrollTo(0,0); }
   else if(a==='spClass'){ ui.spClass = t.dataset.v; }
   else if(a==='spTier'){ ui.spTier = t.dataset.v; }
   else if(a==='spClear'){ ui.spQ = ''; }
@@ -2004,49 +2003,6 @@ function hexPopFollow(hm){
   hm.addEventListener('scroll', () => { if(t) return; t = requestAnimationFrame(() => { t = 0; placeHexPop(hm); }); }, {passive:true});
 }
 addEventListener('keydown', e => { if(e.key==='Escape' && (ui.hexNew||ui.hexPop)){ ui.hexNew = null; ui.hexPop = null; render(); } });
-
-function spellFinder(){
-  if(typeof RULES_SPELLS === 'undefined') return '';
-  const cls = ui.spClass || 'wizard', tier = ui.spTier || 'all';
-  const tiers = Object.keys(RULES_SPELLS[cls]).sort();
-  const pick = (a, v, cur, label) => `<button class="btn ghost sm${v===cur?' on':''}" data-a="${a}" data-v="${v}">${label}</button>`;
-  const show = tier === 'all' ? tiers : [tier];
-  const q = (ui.spQ || '').toLowerCase();
-  let n = 0;
-  const body = show.map(t => {
-    const list = RULES_SPELLS[cls][t].filter(s => !q || (s.n + ' ' + s.s).toLowerCase().indexOf(q) >= 0);
-    n += list.length;
-    if(!list.length) return '';
-    return `<div class="sptier"><div class="cap">Tier ${t}</div>${list.map(s=>`<div class="sprow">
-      <div class="spn">${esc(s.n)}<span class="spm">${esc(s.r)} &middot; ${esc(s.d)}</span></div>
-      <div class="sps">${esc(s.s)}</div></div>`).join('')}</div>`;
-  }).join('');
-  return `<div class="spfind">
-    <div class="hxrow">${pick('spClass','wizard',cls,'Wizard')}${pick('spClass','priest',cls,'Priest')}</div>
-    <div class="hxrow">${pick('spTier','all',tier,'All')}${tiers.map(t=>pick('spTier',t,tier,'Tier '+t)).join('')}</div>
-    <form data-f="spq" class="row" style="align-items:center;margin:.4rem 0"><input name="q" placeholder="find a spell or effect" value="${esc(ui.spQ||'')}"><button class="btn sm" style="flex:0" type="submit">Find</button>${ui.spQ?`<button class="btn ghost sm" style="flex:0" type="button" data-a="spClear">Clear</button>`:''}</form>
-    ${body || '<p class="small muted">Nothing on this list matches.</p>'}
-    <p class="small muted">${n} spell${n===1?'':'s'} &middot; DC is 10 + tier, ${cls==='priest'?'Wisdom':'Intelligence'} for the check. Summaries, not the rulebook's wording.</p></div>`;
-}
-function spellsPage(){
-  if(typeof RULES_SPELLS === 'undefined') return '<div class="card"><p class="muted">Spells are still loading.</p></div>';
-  const cls = ui.spClass || 'wizard';
-  const rem = (typeof RULES_CAST !== 'undefined' && RULES_CAST[cls]) ? `<details style="margin-top:.9rem"><summary class="small">${cls==='priest'?'Priest':'Wizard'} casting reminders</summary><div class="rules">${RULES_CAST[cls]}</div></details>` : '';
-  return `<div class="card">${artTitle('Spells')}
-    <p class="small muted">Summaries for play, not the rulebook's wording. Shadowdark RPG is published by The Arcane Library.</p>
-    ${spellFinder()}${rem}</div>`;
-}
-function rulesView(){
-  if(typeof RULES === 'undefined') return '<div class="card"><p class="muted">Rules are still loading.</p></div>';
-  const sec = RULES[ui.rulesSec] ? ui.rulesSec : RULES_ORDER[0];
-  const tabs = RULES_ORDER.map(k => `<button class="btn ghost sm${k===sec?' on':''}" data-a="rulesGo" data-s="${k}">${esc(RULES[k].t)}</button>`).join('');
-  const i = RULES_ORDER.indexOf(sec), prev = RULES_ORDER[i-1], next = RULES_ORDER[i+1];
-  const feet = `<div class="hxrow" style="margin-top:1rem">${prev?`<button class="btn ghost sm" data-a="rulesGo" data-s="${prev}">&larr; ${esc(RULES[prev].t)}</button>`:''}${next?`<button class="btn sm" data-a="rulesGo" data-s="${next}">${esc(RULES[next].t)} &rarr;</button>`:''}</div>`;
-  return `<div class="card">${artTitle('Rules')}
-    <p class="small muted">A short reference for the table. It is not the rulebook: spell descriptions, talents, monsters, treasure and the GM chapters are not here. Shadowdark RPG is published by The Arcane Library.</p>
-    <div class="hxrow rtabs">${tabs}</div>
-    <div class="rules">${RULES[sec].h}</div>${feet}</div>`;
-}
 
 function hexArt(){ return (MAP().art = MAP().art || {}); }
 function tileOf(t){ const a = hexArt()[t]; return a && a.id ? a : null; }
