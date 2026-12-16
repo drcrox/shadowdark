@@ -1,0 +1,152 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{background:#070707;margin:0}
+.wrap{position:relative;z-index:1;max-width:430px;margin:0 auto;padding:10px}
+pre.wk{font-family:'DejaVu Sans Mono','Courier New',monospace;line-height:2.5;
+  white-space:pre;margin:.2rem 0 .5rem;color:#5a5a5a}
+pre.wk span{padding:7px 0;background-clip:padding-box;background-size:33px;background-repeat:repeat}
+.ttl{font:13px monospace;color:#fff;letter-spacing:.05em;padding:10px 0 0}
+.sub{font:11px monospace;color:#888;padding:2px 0 4px;line-height:1.5}
+.sec{color:#fff;font:11px monospace;padding:12px 0 3px;letter-spacing:.04em}
+.lr{display:flex;align-items:center;gap:10px;padding:4px 0;
+    font:12px 'DejaVu Sans Mono',monospace;color:#ccc}
+.lr u{flex:0 0 33px;height:33px;text-decoration:none;display:inline-block}
+.lr b{flex:0 0 118px;font-weight:400;white-space:nowrap}
+.lr s{flex:1;text-decoration:none;color:#777;font-size:11px;line-height:1.45}
+.ramp{display:flex;gap:3px;margin:6px 0 2px}
+.ramp u{flex:1;height:22px;display:block}
+.rn{display:flex;gap:3px;font:10px monospace;color:#777}
+.rn u{flex:1;text-align:center;text-decoration:none}
+
+/* YOUR availability is the box. the fill inside is how many players. */
+.gm {outline:1px solid #8f8f8f;outline-offset:1px}
+/* a crawl short of players: dashed box + caution hatching over the fill */
+.cw {outline:2px dashed #b4b4b4;outline-offset:1px;
+     background-image:repeating-linear-gradient(45deg,
+       rgba(0,0,0,.55) 0 3px, rgba(255,255,255,.22) 3px 6px)}
+/* it is on */
+.cg {outline:2px solid #ffffff;outline-offset:1px}
+/* full: the torch, centred over the white square */
+.cf {outline:2px solid #ffffff;outline-offset:1px;
+     background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNMTggNTQgTDQwIDc2IEw4MiAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=");
+     background-repeat:no-repeat;background-position:center;background-size:auto 56%}
+
+/* ---- hand-drawn pass, from the blueprint pack ---- */
+body{background-image:url("bg_terrain.png");background-size:300px;
+     background-blend-mode:multiply}
+.wrap{position:relative}
+/* the grid tiles keep their crisp edges; the PANEL gets the rough frame */
+.panel{border:9px solid transparent;
+  border-image:url("v_b4.png") 18 round;
+  background:rgba(7,7,7,.90);padding:2px 10px 10px;margin:6px 0 14px}
+.ttl{padding-top:4px}
+
+/* the key must show what the cells show, so it gets the same grain+blend */
+
+/* ---- hand shading ---- */
+/* colour carries the value, one constant stroke texture carries the look.
+   the ramp below is solved against the measured soft-light curve so the
+   seven steps come out evenly spaced after the strokes are blended in. */
+.sh{background-size:33px;background-blend-mode:soft-light}
+.sx{background-image:none;background-color:#0d0d0d}
+.ramp u{height:33px}
+pre.wk span.cw{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.55) 0 3px, rgba(255,255,255,.22) 3px 6px), var(--sh);
+  background-size:auto, 33px; background-blend-mode:normal, soft-light}
+pre.wk span.cf, .lr u.cf{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cGF0aCBkPSJNMTggNTQgTDQwIDc2IEw4MiAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4="), var(--sh);
+  background-size:auto 56%, 33px; background-repeat:no-repeat, repeat;
+  background-position:center, center; background-blend-mode:normal, soft-light}
+.lr u.cw{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.55) 0 3px, rgba(255,255,255,.22) 3px 6px), var(--sh);
+  background-size:auto, 33px; background-blend-mode:normal, soft-light}
+.p0{background-image:url(p0.png);--sh:url(p0.png)}
+.p1{background-image:url(p1.png);--sh:url(p1.png)}
+.p2{background-image:url(p2.png);--sh:url(p2.png)}
+.p3{background-image:url(p3.png);--sh:url(p3.png)}
+.p4{background-image:url(p4.png);--sh:url(p4.png)}
+.p5{background-image:url(p5.png);--sh:url(p5.png)}
+.p6{background-image:url(p6.png);--sh:url(p6.png)}
+.p7{background-image:url(p7.png);--sh:url(p7.png)}
+.p8{background-image:url(p8.png);--sh:url(p8.png)}
+.p9{background-image:url(p9.png);--sh:url(p9.png)}
+.p10{background-image:url(p10.png);--sh:url(p10.png)}
+.p11{background-image:url(p11.png);--sh:url(p11.png)}
+</style></head><body>
+<div style="max-width:430px;margin:0 auto;padding:12px 12px 0;
+  font:11px 'DejaVu Sans Mono',monospace;color:#8a8a8a;line-height:1.6">
+<div style="border:1px solid #444;padding:9px 11px">
+<b style="color:#fff;font-weight:400">DESIGN PREVIEW</b><br>
+Sample data. Nothing here is real and nothing is clickable yet.<br>
+The working calendar is on the Calendar page.
+</div></div>
+<div class="wrap"><div class="panel">
+<div class="ttl">[ GRADIENT ] box = you are free</div>
+<div class="sub">the fill inside the box is how many players &mdash; white at a full six</div>
+<div class="ramp" id="ramp"></div>
+<div class="rn" id="rampn"></div>
+<pre class="wk" id="g"></pre>
+
+</div><div class="panel"><div class="sec">LEGEND</div>
+<div class="lr"><u class="gm sh p0" style="background-color:#242424"></u><b>you free, empty</b><s>box = your availability</s></div>
+<div class="lr"><u class="gm sh p1" style="background-color:#686868"></u><b>two &mdash; can run</b><s>fills toward white</s></div>
+<div class="lr"><u class="sh p2" style="background-color:#8a8a8a"></u><b>you are the gap</b><s>no box &mdash; players free, you are not</s></div>
+<div class="lr"><u class="gm cw sh p3" style="background-color:#464646"></u><b>crawl, short</b><s>dashed box, caution hatching &mdash; under 2 signed up</s></div>
+<div class="lr"><u class="gm cg sh p4" style="background-color:#acacac"></u><b>crawl is on</b><s>solid white box &mdash; 2 signed up</s></div>
+<div class="lr"><u class="gm cf sh p5" style="background-color:#f0f0f0"></u><b>full</b><s>check over the white square</s></div>
+</div></div>
+<script>
+const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
+const BLOCKS=[540,630,720,810,900,1050,1140,1230];
+const CELL=4, MIN=2, MAX=6;
+/* inputs solved against the measured soft-light transfer curve, so the
+   seven steps come out evenly spaced AFTER the grain is blended in */
+const RAMP=["#1f1f1f","#414141","#636363","#868686","#a9a9a9","#cccccc","#efefef"];
+function hhmm(m){return String(Math.floor(m/60)).padStart(2,'0')+String(m%60).padStart(2,'0');}
+const GM={0:[6,7],1:[6,7],2:[6,7],3:[6,7],4:[5,6,7],5:[4,5,6,7],6:[5,6,7]};
+const NFREE={"2,4":5,"3,4":4,"4,3":5,"0,6":3,"2,7":4,"5,5":2,"1,6":1,"3,6":1,
+  "0,7":1,"1,7":2,"6,5":1,"4,4":2,"5,4":3,"6,7":6,"5,6":4};
+const CRAWL={"3,6":{s:1},"4,6":{s:3},"5,7":{s:5},"6,6":{s:6}};
+const gmFree=(d,p)=>GM[d].includes(p);
+const nFree=(d,p)=>{const k=d+","+p; return (k in NFREE)?NFREE[k]:(p>=5&&d>=4?2:p>=5?1:0);};
+const crawlAt=(d,p)=>CRAWL[d+","+p]||null;
+
+function tile(d,p){
+  const n=Math.min(nFree(d,p),MAX), gm=gmFree(d,p), c=crawlAt(d,p);
+  let bg, cls=["sh","p"+(((d*5+p*7)%12))];
+  if(c){ bg=RAMP[Math.min(c.s,MAX)];
+         cls.push("gm", c.s>=MAX ? "cf" : c.s>=MIN ? "cg" : "cw"); }
+  else if(gm){ bg=RAMP[n]; cls.push("gm"); }
+  else if(n>0){ bg=RAMP[n]; }
+  else { bg=null; cls=["sx"]; }
+  return [bg, cls.join(" ")];
+}
+function draw(){
+  const labs=BLOCKS.map(hhmm), lab=5;
+  let out=" ".repeat(lab);
+  for(let d=0;d<7;d++) out+=DAYS[d].slice(0,CELL-1).padEnd(CELL);
+  out+="\n";
+  for(let p=0;p<8;p++){
+    out+=labs[p].padEnd(lab);
+    for(let d=0;d<7;d++){
+      const [bg,cls]=tile(d,p);
+      /* a different crop per cell, so two cells at the same level are not
+         the same stroke-for-stroke drawing */
+      out+='<span class="'+cls+'"'+(bg?' style="background-color:'+bg+'"':'')+'>   </span> ';
+    }
+    out+="\n";
+  }
+  const el=document.getElementById('g');
+  el.innerHTML=out;
+  /* size from the panel's own content box - the rough frame has a 13px
+     border plus padding, so innerWidth overflows and clips the last day */
+  const avail = el.parentElement.clientWidth
+              - parseFloat(getComputedStyle(el.parentElement).paddingLeft)
+              - parseFloat(getComputedStyle(el.parentElement).paddingRight);
+  el.style.fontSize=(avail/(lab+CELL*7)/0.6)+'px';
+}
+draw();
+const r=document.getElementById('ramp'), rn=document.getElementById('rampn');
+RAMP.forEach((c,i)=>{ r.innerHTML+='<u class="sh p6" style="background-color:'+c+'"></u>';
+                      rn.innerHTML+='<u>'+i+'</u>'; });
+</script>
+</body></html>
