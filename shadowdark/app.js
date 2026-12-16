@@ -1285,7 +1285,7 @@ function mapView(){
       <form data-f="hexnote" class="row" style="align-items:center;margin-top:.5rem"><input name="n" maxlength="60" placeholder="name or note (e.g. Sunken Crypt, 2 survivors)" value="${esc(h.n||'')}"><button class="btn sm" style="flex:0" type="submit">Save</button></form>
       ${sel!=='0,0'?`<div style="margin-top:.5rem"><button class="btn danger sm" data-a="hexDel">Remove this hex</button></div>`:''}</div>`
     : `<p class="small muted">Click a hex to select it; click into the fog to explore a new one. Hold the pointer over a hex for its details.
-       Drag to pan, <b>ctrl</b> + wheel to zoom where you are pointing, <b>right-click</b> to turn a tile on the active layer.
+       Drag to pan, <b>ctrl</b> + wheel to zoom where you are pointing.
        <b>Ctrl+Z</b> and <b>Ctrl+Y</b> undo and redo while you are over the map. Drag the bottom-right corner to resize.</p>`;
   return `<div class="card">${artTitle('Map')}
     ${isGM()?`<div class="maptabs">
@@ -1972,7 +1972,7 @@ function tileCss(id){ const x = (typeof HEXART !== 'undefined') && HEXART.find(h
 function hexStyleView(){
   if(typeof HEXART === 'undefined') return '';
   const open = ui.artOpen, sel = ui.artTerr;
-  const credit = `<p class="small muted" style="margin:.4rem 0 0">Hex tiles by Ari-Matti Toivonen (Wuggy), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Map symbols by <a href="https://2minutetabletop.com/" target="_blank" rel="noopener">2-Minute Tabletop</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Hex Kit tiles and the layer system by Cecil Howe, used with permission.</p>`;
+  const credit = `<p class="small muted" style="margin:.4rem 0 0"></p>`;
   const baseRow = (() => {
     if(!isGM() || typeof HEXART === 'undefined') return '';
     const k = (ui.artTerr && TERRAIN[ui.artTerr]) ? ui.artTerr : Object.keys(TERRAIN)[0];

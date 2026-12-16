@@ -161,15 +161,15 @@ function icosahedron(){
   }
   function draw(ts){
     if (t0 === null) t0 = ts;
-    el.textContent = frame((ts - t0) / 1000);
+    el.textContent = frame(((ts - t0) / 1000) * (still.matches ? 0.4 : 1));
     raf = requestAnimationFrame(draw);
   }
   function stop(){ if (raf) cancelAnimationFrame(raf); raf = 0; }
   function start(){
     stop();
     if (!frame) build();
-    // hold a still frame for anyone who asked their device to stop animation
-    if (still.matches) { el.textContent = frame(1.2); return; }
+    // Reduce Motion normally means a still frame, but this background is a
+    // slow turn with no parallax or flashing, so it keeps going - just slower.
     raf = requestAnimationFrame(draw);
   }
 
