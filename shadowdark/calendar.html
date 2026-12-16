@@ -1,17 +1,295 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shadowdark</title>
-<link rel="stylesheet" href="style.css?v=7f76dcb3">
-</head>
-<body data-view="calendar">
-<div id="app"></div>
-<script src="banner.js?v=7f76dcb3"></script>
-<script src="hexart.js?v=7f76dcb3"></script>
-<script src="app.js?v=7f76dcb3"></script>
-<script src="/art.js"></script>
-<script src="/d20.js"></script>
-</body>
-</html>
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Calendar</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
+  font-family:'DejaVu Sans Mono','Courier New',monospace;color:#c8c8c8}
+.wrap{max-width:430px;margin:0 auto;padding:10px}
+.note,.panel{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
+  background:rgba(7,7,7,.92)}
+.note{padding:10px 12px;font-size:11px;color:#8a8a8a;line-height:1.6;margin-bottom:12px}
+.note b{color:#fff;font-weight:400}
+.panel{padding:10px 12px 14px;margin:0 0 14px}
+.row{display:flex;gap:6px;margin:2px 0 9px;flex-wrap:wrap}
+.btn{flex:1;min-width:52px;padding:9px 2px;text-align:center;font-size:12px;
+  cursor:pointer;border:5px solid transparent;border-image:url(v_sm.png) 10 round;
+  color:#8a8a8a;background:transparent;opacity:.5;font-family:inherit;
+  -webkit-appearance:none;border-radius:0}
+.btn.on{color:#fff;opacity:1}
+.lab{font-size:11px;color:#6e6e6e;letter-spacing:.05em;padding:0 2px 5px}
+.wk{display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;color:#9a9a9a;padding:0 2px 9px}
+.wk button{background:none;color:#bbb;font-family:inherit;font-size:14px;
+  padding:6px 12px;cursor:pointer;border:5px solid transparent;
+  border-image:url(v_sm.png) 10 round}
+table{border-collapse:separate;border-spacing:0;margin:0 auto}
+th{font-size:12px;color:#8e8e8e;font-weight:400;padding:0 0 4px}
+td{position:relative;padding:0}
+td.t{font-size:12px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;white-space:nowrap}
+.c{width:34px;height:34px;display:block;padding:0;cursor:pointer;
+  border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
+.c.e{background-color:#0d0d0d;border-color:transparent}
+.c.crawl,.c.short{border-width:2px}
+.n{position:absolute;right:3px;bottom:1px;font-size:10px;line-height:1;
+  pointer-events:none;font-family:inherit}
+.c.ovr::after{content:"";position:absolute;top:4px;right:4px;width:4px;height:4px;
+  background:#fff;display:block}
+.c.me::before{content:"";position:absolute;top:1px;left:1px;width:0;height:0;
+  display:block;border-left:7px solid #fff;border-bottom:7px solid transparent}
+.sum{font-size:12px;color:#aaa;padding:9px 2px 0;line-height:1.6}
+.key{font-size:11px;color:#777;line-height:1.75}
+.key b{color:#ddd;font-weight:400}
+.st{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#141414;
+  border:1px solid #cfc9bd;color:#eee;font-size:12px;padding:8px 14px;display:none;z-index:9}
+a.back{color:#8a8a8a;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
+.menu{border:9px solid transparent;border-image:url(v_b4.png) 18 round;
+  background:rgba(7,7,7,.92);padding:7px 9px;margin:0 0 12px}
+.menu nav{display:flex;flex-wrap:wrap;gap:4px}
+.menu nav a{flex:1;min-width:62px;text-align:center;padding:8px 3px;font-size:11px;
+  color:#8a8a8a;text-decoration:none;border:5px solid transparent;
+  border-image:url(v_sm.png) 10 round;opacity:.55}
+.menu nav a.on{color:#fff;opacity:1}
+</style></head><body>
+<div class="wrap">
+<div class="menu"><nav>
+<a href="calendar.html" class="on">Calendar</a>
+<a href="map.html">Map</a>
+<a href="crawlers.html">Crawlers</a>
+<a href="rules.html">Rules</a>
+<a href="spells.html">Spells</a>
+<a href="profile.html">Profile</a>
+<a href="users.html" id="navusers" style="display:none">Users</a>
+</nav></div></div>
+<div class="wrap" id="app"><div class="note">Loading&hellip;</div></div>
+<div class="st" id="st"></div>
+<script>
+const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
+  key:'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',
+  gm:'dr.crox.gm@gmail.com'};
+const TOKEN='wm-token-v1', BUILD='23:56 5f963d7';
+const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
+const BLOCKS=[570,660,750,840,930,1020,1110,1200];
+const RAMP=["#1c1c1c","#3a3a3a","#585858","#787878","#9c9c9c","#c6c6c6","#f2f2f2"];
+const MAX=6,MIN=2;
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
+const h12=m=>{let h=Math.floor(m/60),x=m%60,a=h>=12?"pm":"am";h=h%12||12;
+  return h+":"+String(x).padStart(2,"0")+a;};
+async function rpc(fn,body){
+  const r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',
+    headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+function st(t,ms){const e=document.getElementById('st');e.textContent=t;
+  e.style.display='block';clearTimeout(e._t);
+  if(ms!==0) e._t=setTimeout(()=>e.style.display='none',ms||1800);}
+
+let DB=null, VER=null, ME=null, token=localStorage.getItem(TOKEN);
+let who=null, mode='week', gmMode='avail', weekOff=0, saving=false;
+
+/* --- new keys only. the old calendar never reads these. --- */
+const REC=()=>DB.rec=DB.rec||{};
+const OVR=()=>DB.av2=DB.av2||{};
+const EV =()=>DB.ev2=DB.ev2||{};
+const recOf=e=>(REC()[e]=REC()[e]||{});
+const ovrOf=e=>(OVR()[e]=OVR()[e]||{});
+const isGM=()=>ME===CFG.gm;
+function roster(){
+  const al=DB.allowed||[];
+  return (DB.users||[]).filter(u=>u.email!==CFG.gm&&(al.includes(u.email)||u.test));
+}
+function mondayOf(d){const x=new Date(d);const w=(x.getDay()+6)%7;
+  x.setDate(x.getDate()-w);x.setHours(0,0,0,0);return x;}
+const iso=d=>d.toISOString().slice(0,10);
+function weekDates(){const m=mondayOf(new Date());m.setDate(m.getDate()+weekOff*7);
+  return [...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);return d;});}
+function freeOf(email,d,b,dates){
+  if(mode==='usual') return !!recOf(email)[d+','+b];
+  const k=iso(dates[d])+','+b, o=ovrOf(email);
+  if(k in o) return !!o[k];
+  return !!recOf(email)[d+','+b];
+}
+function overridden(email,d,b,dates){
+  if(mode==='usual') return false;
+  const k=iso(dates[d])+','+b, o=ovrOf(email);
+  return (k in o) && !!o[k]!==!!recOf(email)[d+','+b];
+}
+const countFree=(d,b,dates)=>roster().filter(u=>freeOf(u.email,d,b,dates)).length;
+function toggleFor(email,d,b,dates){
+  if(mode==='usual'){const r=recOf(email),k=d+','+b;
+    if(r[k]) delete r[k]; else r[k]=true; return;}
+  const k=iso(dates[d])+','+b, o=ovrOf(email), want=!freeOf(email,d,b,dates);
+  if(want===!!recOf(email)[d+','+b]) delete o[k]; else o[k]=want;
+}
+async function persist(){
+  if(saving) return; saving=true; st('saving…',0);
+  try{
+    const r=await rpc('wm_save',{p_token:token,p_data:DB,p_base:VER});
+    if(r && r.ok){ VER=r.version; st('saved'); }
+    else { const f=await rpc('wm_load',{p_token:token});
+           if(f&&f.ok){ DB=f.data; VER=f.version; render(); }
+           st('reloaded — someone else saved first', 2600); }
+  }catch(e){ st('could not save: '+e.message, 3000); }
+  saving=false;
+}
+function render(){
+  const app=document.getElementById('app'), dates=weekDates();
+  const subj = isGM() ? (who||CFG.gm) : ME;
+  const gmSel = isGM() && who===null && gmMode==='avail';
+  const target = isGM() ? (who||CFG.gm) : ME;
+  let h='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
+    +'</span><br>Live data. Availability writes to its '
+    +'own keys, so nothing else on the site is touched.</div>';
+  h+='<div class="panel">';
+  if(isGM()){
+    h+='<div class="lab">VIEWING AS</div><div class="row">';
+    h+='<button class="btn'+(who===null?' on':'')+'" data-who="">GM</button>';
+    roster().forEach(u=>{ h+='<button class="btn'+(who===u.email?' on':'')
+      +'" data-who="'+u.email+'">'+(u.name||u.email.split('@')[0]).slice(0,6)+'</button>'; });
+    h+='</div>';
+    if(!roster().length) h+='<div class="lab" style="color:#8a6a2a">'
+      +'No players yet — tap Add test players below.</div>';
+  }
+  h+='<div class="row">';
+  if(isGM() && who===null){
+    h+='<button class="btn'+(gmMode==='avail'?' on':'')+'" data-gm="avail">My availability</button>'
+      +'<button class="btn'+(gmMode==='crawl'?' on':'')+'" data-gm="crawl">Schedule a crawl</button>';
+  } else {
+    h+='<button class="btn'+(mode==='week'?' on':'')+'" data-mode="week">This week</button>'
+      +'<button class="btn'+(mode==='usual'?' on':'')+'" data-mode="usual">My usual week</button>';
+  }
+  h+='</div>';
+  h+='<div class="wk" style="display:'+(mode==='week'?'flex':'none')+'">'
+    +'<button data-nav="-1">&lsaquo;</button><span>'
+    +dates[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '
+    +dates[6].toLocaleDateString(undefined,{month:'short',day:'numeric'})
+    +(weekOff===0?'  (this week)':'')+'</span><button data-nav="1">&rsaquo;</button></div>';
+  h+='<table><tr><th></th>';
+  for(let d=0;d<7;d++) h+='<th>'+DAYS[d]+(mode==='week'
+    ?'<br><span style="color:#666;font-size:10px">'+dates[d].getDate()+'</span>':'')+'</th>';
+  h+='</tr>';
+  for(let b=0;b<8;b++){
+    h+='<tr><td class="t">'+hhmm(BLOCKS[b])+'</td>';
+    for(let d=0;d<7;d++){
+      const key=iso(dates[d])+','+b;
+      const ev = mode==='week' ? EV()[key] : undefined;
+      const seats = ev ? (ev.seats||[]).length : 0;
+      const gmOK = freeOf(CFG.gm,d,b,dates);
+      const n = countFree(d,b,dates);
+      const boxed = gmOK || ev!==undefined, filled = n>0;
+      const lvl=Math.min(n,MAX);
+      let cls='c';
+      if(!boxed&&!filled) cls+=' e';
+      if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
+      if(freeOf(target,d,b,dates)) cls+=' me';
+      if(overridden(target,d,b,dates)) cls+=' ovr';
+      const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
+      const g = filled?lvl/MAX:0;
+      let fill='background-color:'+bg+';';
+      if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
+        +(g*g*0.30).toFixed(3)+') 0%,rgba(255,255,255,0) 72%);';
+      const solo = ev!==undefined;
+      const same=(dd,bb)=>{ if(dd<0||dd>6||bb<0||bb>7) return false;
+        if(mode==='week'&&EV()[iso(dates[dd])+','+bb]!==undefined) return false;
+        return freeOf(CFG.gm,dd,bb,dates)||countFree(dd,bb,dates)>0; };
+      const sty=(ev!==undefined&&seats>=MIN)?'solid':'dashed';
+      const col=(ev!==undefined&&seats>=MIN)?'#ffffff':(ev!==undefined)?'#a8a8a8'
+               :gmOK?'#8c8c8c':'#5a5a5a';
+      let bs='';
+      if(boxed||filled){
+        bs+='border-top-style:'   +((solo||!same(d,b-1))?sty:'none')+';';
+        bs+='border-bottom-style:'+((solo||!same(d,b+1))?sty:'none')+';';
+        bs+='border-left-style:'  +((solo||!same(d-1,b))?sty:'none')+';';
+        bs+='border-right-style:' +((solo||!same(d+1,b))?sty:'none')+';';
+        bs+='border-color:'+col+';';
+      }
+      const names=roster().filter(u=>freeOf(u.email,d,b,dates))
+        .map(u=>u.name||u.email.split('@')[0]);
+      const tag = n>0 ? '<span class="n" style="color:'
+        +(lvl>=4?'rgba(0,0,0,.62)':'rgba(255,255,255,.62)')+'">'+n+'</span>' : '';
+      h+='<td><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
+        +'" aria-label="'+DAYS[d]+' '+h12(BLOCKS[b])+', '
+        +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
+    }
+    h+='</tr>';
+  }
+  h+='</table>';
+  let mine=0, seats=0;
+  for(let d=0;d<7;d++) for(let b=0;b<8;b++){
+    if(freeOf(target,d,b,dates)) mine++;
+    const e=EV()[iso(dates[d])+','+b];
+    if(e&&(e.seats||[]).includes(target)) seats++;
+  }
+  h+='<div class="sum">'+mine+(mode==='usual'?' slots in that usual week':' free this week')
+    +(seats?'  ·  on '+seats+' crawl'+(seats>1?'s':''):'')
+    +'  ·  '+roster().length+' player'+(roster().length===1?'':'s')+'</div>';
+  h+='<div class="row" style="margin-top:11px">'
+    +'<button class="btn on" style="opacity:.8" data-act="clear">Clear</button>';
+  if(isGM()) h+='<button class="btn on" style="opacity:.8" data-act="test">Add test players</button>';
+  h+='</div></div>';
+  h+='<div class="panel"><div class="key">'
+    +'The <b>outline</b> is when the GM is free. The <b>fill</b> and number are the players.<br>'
+    +'<b>My usual week</b> sets a recurring pattern; changing a slot in <b>This week</b> '
+    +'leaves every other week alone and gets a dot.<br>'
+    +(isGM()&&who===null&&gmMode==='crawl'
+      ?'<b>Tap</b> a slot you are free on to put a crawl there.'
+      :'<b>Tap a crawl</b> to take a seat or give it up.')
+    +'</div></div>';
+  app.innerHTML=h;
+}
+document.addEventListener('click',async e=>{
+  const w=e.target.closest('[data-who]');
+  if(w){ who=w.dataset.who||null; if(who) mode='week'; render(); return; }
+  const g=e.target.closest('[data-gm]'); if(g){ gmMode=g.dataset.gm; render(); return; }
+  const m=e.target.closest('[data-mode]'); if(m){ mode=m.dataset.mode; render(); return; }
+  const nv=e.target.closest('[data-nav]'); if(nv){ weekOff+=+nv.dataset.nav; render(); return; }
+  const a=e.target.closest('[data-act]');
+  if(a){
+    const dates=weekDates(), target=isGM()?(who||CFG.gm):ME;
+    if(a.dataset.act==='test'){
+      DB.users=DB.users||[];
+      ['Aveline','Bram','Cass','Dorn'].forEach((nm,i)=>{
+        const em='test'+(i+1)+'@local';
+        if(!DB.users.some(u=>u.email===em)) DB.users.push({email:em,name:nm,test:true});
+      });
+      render(); await persist(); st('four test players added'); return;
+    }
+    if(a.dataset.act==='clear'){
+      if(mode==='usual'){ REC()[target]={}; }
+      else for(let d=0;d<7;d++) for(let b=0;b<8;b++)
+        if(freeOf(target,d,b,dates)) toggleFor(target,d,b,dates);
+      render(); await persist(); return;
+    }
+  }
+  const c=e.target.closest('.c'); if(!c) return;
+  const d=+c.dataset.d, b=+c.dataset.b, dates=weekDates(), key=iso(dates[d])+','+b;
+  const target=isGM()?(who||CFG.gm):ME;
+  if(isGM()&&who===null&&gmMode==='crawl'&&mode==='week'){
+    if(EV()[key]){ delete EV()[key]; st('crawl removed'); }
+    else if(!freeOf(CFG.gm,d,b,dates)) { st('you are not free then'); return; }
+    else { EV()[key]={seats:[],max:MAX}; st('crawl scheduled'); }
+    render(); await persist(); return;
+  }
+  const ev=EV()[key];
+  if(mode==='week'&&ev){
+    ev.seats=ev.seats||[];
+    const i=ev.seats.indexOf(target);
+    if(i>=0){ ev.seats.splice(i,1); st('seat given up'); }
+    else if(ev.seats.length>=(ev.max||MAX)) { st('that crawl is full'); return; }
+    else { ev.seats.push(target); st('you are on the crawl'); }
+    render(); await persist(); return;
+  }
+  toggleFor(target,d,b,dates); render(); await persist();
+});
+(async()=>{
+  if(!token){ document.getElementById('app').innerHTML=
+    '<div class="note">Not signed in. <a class="back" href="index.html">Sign in</a> first, then come back.</div>'; return; }
+  try{
+    const r=await rpc('wm_load',{p_token:token});
+    if(!r||!r.ok){ document.getElementById('app').innerHTML=
+      '<div class="note">Session expired. <a class="back" href="index.html">Sign in again</a>.</div>'; return; }
+    DB=r.data||{}; VER=r.version; ME=r.email; who=null;
+    if(ME===CFG.gm) document.getElementById('navusers').style.display='';
+    render();
+  }catch(e){ document.getElementById('app').innerHTML=
+    '<div class="note">Could not reach the server: '+e.message+'</div>'; }
+})();
+</script></body></html>
