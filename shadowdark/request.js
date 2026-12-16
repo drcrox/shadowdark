@@ -86,8 +86,8 @@ function view(){
     <h2 class="ptitle">Request sent</h2>
     <p>The GM has your request for <b>${esc(st.email)}</b>. Once it is approved you
        can log in with that username and the shared password.</p>
-    <p class="small muted">Your phone number and availability are saved on this device
-       and go onto your profile the first time you log in here.</p>
+    <p class="small muted">Your phone number and availability go to the GM with
+       this request, and onto your profile when you are approved.</p>
     <p><a class="btn" href="index.html">Back to login</a></p></div>`;
 
   if(st.step==='verify') return `<div class="card">
@@ -162,12 +162,24 @@ async function submit(){
   if(st.busy) return;
   st.busy=true; st.err=''; render();
   try{
-    const r = await rpc('wm_request_access',
-      { p_email: st.email, p_name: st.name, p_gauntlet: st.exp==='new', p_chars: [] });
+    /* Six-argument form needs the migration. If the server has not had it yet,
+       PostgREST cannot resolve the signature, so fall back to the four-argument
+       one rather than failing the request. The device stash still carries the
+       phone and availability in that case. */
+    const base = { p_email: st.email, p_name: st.name,
+                   p_gauntlet: st.exp==='new', p_chars: [] };
+    let r;
+    try{
+      r = await rpc('wm_request_access',
+        Object.assign({}, base, { p_phone: st.phone, p_avail: st.rec }));
+    }catch(sigErr){
+      r = await rpc('wm_request_access', base);
+    }
     st.busy=false;
     if(r && r.ok){
-      /* the request row has no column for these, so they ride along on this device
-         and are written onto the profile at first sign-in. */
+      /* The server carries these now. The device copy stays only as a fallback
+         for requests made before the migration landed; claimSignup fills empty
+         fields only, so it quietly stops mattering. */
       try{ localStorage.setItem(SIGNUP, JSON.stringify(
         { email: st.email, phone: st.phone, rec: st.rec })); }catch(_){}
       st.done=true;
