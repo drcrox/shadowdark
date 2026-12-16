@@ -88,11 +88,13 @@ td.t{font-size:13px;color:#9a9a9a;text-align:right;padding:0 5px 0 0;width:40px;
 a.back{color:#8a8a8a;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style></head><body>
 <div class="wrap">
+<div class="who" id="navwho"></div>
 <div class="menu"><nav>
 <a href="calendar.html" class="on">Calendar</a>
 <a href="crawlers.html">Crawlers</a>
 <a href="profile.html">Profile</a>
 <a href="users.html" id="navusers" style="display:none">Users</a>
+<button class="btn" id="navout">Sign off</button>
 </nav></div></div>
 <div class="wrap" id="app"><div class="note">Loading&hellip;</div></div>
 <div class="st" id="st"></div>
@@ -361,7 +363,24 @@ function render(){
     +'</div></div>';
   h+=keyBlock();
   app.innerHTML=h;
+  paintWho();
 }
+function paintWho(){
+  const el=document.getElementById('navwho'); if(!el||!DB||!ME) return;
+  const u=(DB.users||[]).find(x=>x.email===ME) || {};
+  const nm=u.name || String(ME).split('@')[0];
+  el.textContent='User: '+nm;
+  if(ME===CFG.gm){ const b=document.createElement('span');
+    b.className='badge'; b.textContent='GM'; el.appendChild(b); }
+  el.appendChild(document.createTextNode(' <'+ME+'>'));
+}
+document.getElementById('navout').addEventListener('click', () => {
+  const tk = token;
+  token = null;
+  try{ localStorage.removeItem(TOKEN); }catch(_){}
+  rpc('wm_logout',{p_token:tk}).catch(()=>{});
+  location.href = 'index.html';
+});
 document.addEventListener('click',async e=>{
   const w=e.target.closest('[data-who]');
   if(w){ who=w.dataset.who||null; if(who) mode='week'; render(); return; }
