@@ -85,6 +85,9 @@ td.t{font-size:13px;color:#8a857b;text-align:right;padding:0 5px 0 0;width:40px;
 .key b{color:#c7bfb0;font-weight:400}
 .st{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#141414;
   border:1px solid #cfc9bd;color:#d6cebe;font-size:12px;padding:8px 14px;display:none;z-index:9}
+/* acting-as bar, same as the other tabs */
+.actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
+.actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style></head><body>
 <div class="wrap">
@@ -103,6 +106,15 @@ const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   key:'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',
   gm:'dr.crox.gm@gmail.com'};
 const TOKEN='wm-token-v1', BUILD='10:53 eee1f99';
+/* "acting as" is shared with the other tabs through sessionStorage (same key
+   app.js uses), so picking a testee here carries over to Crawlers, Profile
+   and Users, and the other way round. Only testees are ever stored. */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ACT_KEY='sd-actas';
+const ssGet=k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}};
+const ssSet=(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v);}catch(e){}};
+const testee=em=>(DB&&DB.users||[]).find(u=>u.email===em&&u.test);
+const syncAct=()=>ssSet(ACT_KEY, who&&testee(who)?who:null);
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
 const BLOCKS=[570,660,750,840,930,1020,1110,1200];
 /* availability fill: staggered dots on a ground, swelling with each player
@@ -235,7 +247,8 @@ function render(){
   const subj = isGM() ? (who||CFG.gm) : ME;
   const gmSel = isGM() && who===null && gmMode==='avail';
   const target = isGM() ? (who||CFG.gm) : ME;
-  let h='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
+  let h=(isGM()&&who&&testee(who)) ? '<div class="actbar"><span>ACTING AS '+esc((testee(who).name||who))+'</span><button class="btn" data-ret="1">Return to GM</button></div>' : '';
+  h+='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
     +'</span></div>';
   h+='<div class="panel grid">';
   if(isGM()){
@@ -380,12 +393,13 @@ function render(){
 }
 function paintWho(){
   const el=document.getElementById('navwho'); if(!el||!DB||!ME) return;
-  const u=(DB.users||[]).find(x=>x.email===ME) || {};
-  const nm=u.name || String(ME).split('@')[0];
+  const who_=(ME===CFG.gm && who && testee(who)) ? who : ME;   /* header shows whoever you are acting as */
+  const u=(DB.users||[]).find(x=>x.email===who_) || {};
+  const nm=u.name || String(who_).split('@')[0];
   el.textContent='User: '+nm;
-  if(ME===CFG.gm){ const b=document.createElement('span');
+  if(who_===CFG.gm){ const b=document.createElement('span');
     b.className='badge'; b.textContent='GM'; el.appendChild(b); }
-  el.appendChild(document.createTextNode(' <'+ME+'>'));
+  el.appendChild(document.createTextNode(' <'+who_+'>'));
 }
 document.getElementById('navout').addEventListener('click', () => {
   const tk = token;
@@ -396,14 +410,16 @@ document.getElementById('navout').addEventListener('click', () => {
 });
 document.addEventListener('click',async e=>{
   const w=e.target.closest('[data-who]');
-  if(w){ who=w.dataset.who||null; if(who) mode='week'; render(); return; }
-  const g=e.target.closest('[data-gm]'); if(g){ gmMode=g.dataset.gm; render(); return; }
+  if(w){ if(ME!==CFG.gm) return; who=w.dataset.who||null; if(who) mode='week'; syncAct(); render(); return; }
+  const rt=e.target.closest('[data-ret]'); if(rt){ who=null; syncAct(); render(); return; }
+  const g=e.target.closest('[data-gm]'); if(g){ if(ME!==CFG.gm) return; gmMode=g.dataset.gm; render(); return; }
   const m=e.target.closest('[data-mode]'); if(m){ mode=m.dataset.mode; render(); return; }
   const nv=e.target.closest('[data-nav]'); if(nv){ weekOff+=+nv.dataset.nav; render(); return; }
   const a=e.target.closest('[data-act]');
   if(a){
     const dates=weekDates(), target=isGM()?(who||CFG.gm):ME;
     if(a.dataset.act==='test'){
+      if(ME!==CFG.gm) return;
       DB.users=DB.users||[];
       ['Aveline','Bram','Cass','Dorn','Edda','Fenn'].forEach((nm,i)=>{
         const em='test'+(i+1)+'@local';
@@ -447,6 +463,7 @@ document.addEventListener('click',async e=>{
     if(!r||!r.ok){ document.getElementById('app').innerHTML=
       '<div class="note">Session expired. <a class="back" href="index.html">Sign in again</a>.</div>'; return; }
     DB=r.data||{}; VER=r.version; ME=r.email; who=null;
+    { const a=ssGet(ACT_KEY); if(ME===CFG.gm && a && testee(a)) who=a; else ssSet(ACT_KEY,null); }
     if(ME===CFG.gm) document.getElementById('navusers').style.display='';
     render();
   }catch(e){ document.getElementById('app').innerHTML=

@@ -311,6 +311,7 @@ function render(){
     app.innerHTML = authView(); frame(app); fitLogin(); return;
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
+  if((PAGE==='map'||PAGE==='members') && !isRealGM()){ location.replace('calendar.html'); return; }   /* GM-only pages */
   { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
@@ -1517,6 +1518,9 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
+  /* GM-only actions: map editing, scheduling and editing crawls, test members. Players only
+     touch their own profile, availability, characters and their own crawl seat. */
+  if(/^(hex|map|lyr|paint|art|tile|sched|calEdit|editEvent|cancelEvent|actAs|delTest|delAllTest|clearTestData)/.test(a) && !isGM() && a!=='unAct') return;
   if(a==='resetPw'){
     const em=t.dataset.e;
     const pw=prompt('New temporary password for '+em+'\n\n'
@@ -1740,7 +1744,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, kind = f.dataset.f, v = Object.fromEntries(new FormData(f));
   if(kind==='login'){ doLogin(String(v.email||'').trim().toLowerCase(), String(v.password||'')); return; }
-  else if(kind==='newEvent'){
+  else if(kind==='newEvent'){ if(!isGM()) return;
     const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh), dateStr = v.date || f.dataset.d, dd = parseYmd(dateStr);
     const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
     const ev = {id:uid(), date:dateStr, part:pk, ts:when.getTime(), tz:myTz(), title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
@@ -1749,7 +1753,7 @@ document.addEventListener('submit', e => {
   }
   else if(kind==='editEvent'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
-    if(!ev || !(isGM() || ev.creator===db.session)) return;
+    if(!ev || !isGM()) return;
     const [hh,mm] = String(v.time||'19:00').split(':').map(Number), pk = partOfHour(hh);
     const dateStr = v.date || ev.date, dd = parseYmd(dateStr);
     const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
@@ -1779,7 +1783,7 @@ document.addEventListener('submit', e => {
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
   else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
   else if(kind==='spq'){ ui.spQ = String(v.q||'').trim().slice(0,40); }
-  else if(kind==='hexnote'){ if(ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
+  else if(kind==='hexnote'){ if(isGM() && ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
   else if(kind==='rndAvail'){ if(!isGM()) return; randomTestAvail(+v.d||.45); ui.msg = 'Random availability set for test users.'; }
   else if(kind==='rndEvents'){ if(!isGM()) return; ui.msg = randomTestEvents(Math.max(1,Math.min(10,+v.n||3))); }
   else if(kind==='mkTest'){ if(!isGM()) return; makeTestUsers(Math.max(1,Math.min(5,+v.n||1)), Math.max(0,Math.min(3,+v.k||0))); ui.msg = 'Test users created.'; }
