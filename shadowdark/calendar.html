@@ -50,6 +50,12 @@ table.mv th.dh{width:54px}
 table.mv tr.today td.dh{color:#fff}
 table.mv tr.today td.dh::after{content:' \2039';color:#fff}
 table.mv .n{font-size:10px;right:2px}
+.cstat{display:block;padding:11px 2px 2px}
+.cstat .srow{display:flex;align-items:baseline;gap:9px;margin:0 0 7px;font-size:13px;
+  color:#9a9a9a;line-height:1.4}
+.cstat .srow b{flex:none;min-width:30px;text-align:right;font-weight:400;
+  font-size:17px;color:#f0f0f0}
+.cstat .srow i{font-style:normal;color:#6e6e6e;font-size:11px;display:block}
 .keyrow.wide{display:block}
 .keyrow.wide .kws{display:flex;gap:4px;margin:0 0 4px}
 .keyrow.wide>span:last-child{display:block}
@@ -290,15 +296,46 @@ function render(){
     h+='</tr>';
   }
   h+='</table>';
-  let mine=0, seats=0;
-  for(let d=0;d<dates.length;d++) for(let b=0;b<8;b++){
-    if(freeOf(target,d,b,dates)) mine++;
-    const e=EV()[iso(dates[d])+','+b];
-    if(e&&(e.seats||[]).includes(target)) seats++;
+  /* Campaign figures. "Could happen" is counted in DAYS, not slots: three
+     free blocks on one evening is one crawl, not three.
+     todayIso is already defined above, for the today marker. */
+  let mySeats=0, booked=0, short=0, played=0, seatsToFill=0;
+  Object.keys(EV()).forEach(k=>{
+    const ev=EV()[k]||{}, n=(ev.seats||[]).length, day=k.split(',')[0];
+    if((ev.seats||[]).includes(target)) mySeats++;
+    if(day < todayIso){ played++; }
+    else { booked++; if(n<MIN) short++; seatsToFill+=Math.max(0,(ev.max||MAX)-n); }
+  });
+  const openDays=new Set();
+  for(let d=0;d<dates.length;d++){
+    if(iso(dates[d]) < todayIso) continue;
+    for(let b=0;b<8;b++){
+      if(EV()[iso(dates[d])+','+b]!==undefined) continue;
+      if(freeOf(CFG.gm,d,b,dates) && countFree(d,b,dates)>=MIN){ openDays.add(d); break; }
+    }
   }
-  h+='<div class="sum">'+mine+' free this month'
-    +(seats?'  ·  on '+seats+' crawl'+(seats>1?'s':''):'')
-    +'  ·  '+roster().length+' player'+(roster().length===1?'':'s')+'</div>';
+  const chars=(DB.chars||[]).filter(c=>c.owner!==CFG.gm);
+  const alive=chars.filter(c=>!c.lost).length, fallen=chars.filter(c=>c.lost).length;
+  const nPl=roster().length;
+
+  const line=(n,txt,sub)=>'<div class="srow"><b>'+n+'</b><span>'+txt
+    +(sub?' <i>'+sub+'</i>':'')+'</span></div>';
+  h+='<div class="cstat">';
+  h+=line(booked,'crawl'+(booked===1?'':'s')+' booked ahead',
+          booked? (short? short+' still short of players'
+                        : seatsToFill? seatsToFill+' seat'+(seatsToFill===1?'':'s')+' free'
+                                     : 'all full') : '');
+  if(nPl===0){
+    h+='<div class="srow"><b>&mdash;</b><span>days a crawl could happen '
+      +'<i>nobody on the roster yet</i></span></div>';
+  } else {
+    h+=line(openDays.size,'more day'+(openDays.size===1?'':'s')+' this month a crawl could happen',
+            'you and '+MIN+'+ players free, nothing booked');
+  }
+  h+=line(played,'crawl'+(played===1?'':'s')+' played');
+  h+=line(alive,'crawler'+(alive===1?'':'s')+' in the field', fallen?fallen+' lost':'');
+  if(mySeats) h+=line(mySeats,'crawl'+(mySeats===1?'':'s')+' you are signed up for');
+  h+='</div>';
   if(isGM()) h+='<div class="row" style="margin-top:11px">'
     +'<button class="btn on" style="opacity:.8" data-act="test">Add 6 test players</button></div>';
   h+='</div>';
