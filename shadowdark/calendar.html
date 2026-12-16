@@ -64,7 +64,7 @@ table.mv .n{font-size:10px;right:2px}
 .keyrow>span:last-child{flex:1;min-width:0}
 .kwrap{position:relative;display:inline-block;flex:none}
 .c.kw{width:26px;height:22px;flex:none}
-.kwrap .n{position:absolute;right:2px;bottom:0;font-size:10px;
+.kwrap .n{position:absolute;right:1px;bottom:1px;padding:0 1px;font-size:10px;
   line-height:1;font-style:normal;pointer-events:none}
 th{font-size:13px;color:#807b71;font-weight:400;padding:0 0 4px}
 td{position:relative;padding:0}
@@ -74,7 +74,7 @@ td.t{font-size:13px;color:#8a857b;text-align:right;padding:0 5px 0 0;width:40px;
   border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
 .c.e{background-color:#0d0d0d;border-color:transparent}
 .c.crawl,.c.short{border-width:2px}
-.n{position:absolute;right:3px;bottom:0;font-size:13px;line-height:1;
+.n{position:absolute;right:2px;bottom:1px;padding:0 2px;font-size:13px;line-height:1;
   pointer-events:none}
 .c.ovr::after{content:"";position:absolute;top:4px;right:4px;width:4px;height:4px;
   background:#ded6c5;display:block}
@@ -105,7 +105,27 @@ const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
 const TOKEN='wm-token-v1', BUILD='10:53 eee1f99';
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
 const BLOCKS=[570,660,750,840,930,1020,1110,1200];
-const RAMP=["#1c1c1c","#3a3a3a","#585858","#787878","#9c9c9c","#c6c6c6","#f2f2f2"];
+/* availability fill: staggered dots on a ground, swelling with each player
+   free until level 6 is a solid block. Each level carries a faint hue
+   (red, orange, yellow, green, blue, purple) at the same brightness as plain
+   bone, so the count still reads from how filled the cell is. */
+const HUES=[[190,70,62],[205,125,55],[205,178,60],[100,160,85],[80,125,175],[135,95,170]];
+const BONE=[222,214,197], LUM=c=>.299*c[0]+.587*c[1]+.114*c[2];
+function tintRGB(n,s){const h=HUES[n-1];const m=BONE.map((b,i)=>b*(1-s)+h[i]*s);
+  const k=LUM(BONE)/LUM(m);return m.map(v=>Math.max(0,Math.min(255,Math.round(v*k))));}
+const hx=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('');
+const DOT_R=[.8,1.1,1.5,1.9,2.4], GROUND=[0,.07,.14,.24,.36];
+const FILL=(()=>{const out=[];
+  for(let n=1;n<=6;n++){
+    if(n===6){out[n]='background-color:'+hx(tintRGB(6,.14))+';';continue;}
+    const dot=hx(tintRGB(n,.22)), g=tintRGB(n,.35), a=GROUND[n-1];
+    const bg=[13,13,13].map((v,i)=>Math.round(v*(1-a)+g[i]*a)), r=DOT_R[n-1];
+    const svg="<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 11 11'><g fill='"+dot+"'>"
+      +"<circle cx='2.75' cy='2.75' r='"+r+"'/><circle cx='8.25' cy='2.75' r='"+r+"'/>"
+      +"<circle cx='0' cy='8.25' r='"+r+"'/><circle cx='5.5' cy='8.25' r='"+r+"'/><circle cx='11' cy='8.25' r='"+r+"'/></g></svg>";
+    out[n]='background-color:'+hx(bg)+';background-image:url(data:image/svg+xml,'+encodeURIComponent(svg).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+');background-size:11px 11px;';
+  }
+  return out;})();
 const MAX=6,MIN=2;
 const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
 const h12=m=>{let h=Math.floor(m/60),x=m%60,a=h>=12?"pm":"am";h=h%12||12;
@@ -131,10 +151,7 @@ const isGM=()=>ME===CFG.gm;
 function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   const ev = o.ev===true, seats = o.seats||0, n = o.n||0, gm = !!o.gm;
   const boxed = gm || ev, filled = n>0, lvl = Math.min(n,MAX);
-  let s = 'background-color:'+(filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d'))+';';
-  const g = filled ? lvl/MAX : 0;
-  if(g>0) s += 'background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
-    +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
+  let s = filled ? FILL[lvl] : 'background-color:'+(boxed?'#141414':'#0d0d0d')+';';
   if(boxed||filled){
     s += 'border-style:'+((ev&&seats>=MIN)?'solid':'dashed')+';';
     s += 'border-color:'+((ev&&seats>=MIN)?'#ded6c5':ev?'#979286':gm?'#7e7970':'#514e48')+';';
@@ -145,7 +162,7 @@ function keyBlock(){
   const sw=(o,extra)=>{
     const n=o.n||0, lvl=Math.min(n,MAX);
     const tag = o.num&&n>0 ? '<i class="n" style="color:'
-      +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</i>' : '';
+      +(lvl>=MAX?'rgba(0,0,0,.62);background:none':'rgba(222,214,197,.8);background:#0d0d0d')+'">'+n+'</i>' : '';
     return '<span class="kwrap"><span class="c kw'+(extra||'')+'" style="'
       +cellLook(o)+'"></span>'+tag+'</span>';
   };
@@ -265,11 +282,7 @@ function render(){
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
       if(freeOf(target,d,b,dates)) cls+=' me';
       if(overridden(target,d,b,dates)) cls+=' ovr';
-      const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
-      const g = filled?lvl/MAX:0;
-      let fill='background-color:'+bg+';';
-      if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,'
-        +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
+      const fill = filled ? FILL[lvl] : 'background-color:'+(boxed?'#141414':'#0d0d0d')+';';
       const solo = ev!==undefined;
       const same=(dd,bb)=>{ if(dd<0||dd>=dates.length||bb<0||bb>7) return false;
         if(EV()[iso(dates[dd])+','+bb]!==undefined) return false;
@@ -288,7 +301,7 @@ function render(){
       const names=roster().filter(u=>freeOf(u.email,d,b,dates))
         .map(u=>u.name||u.email.split('@')[0]);
       const tag = n>0 ? '<span class="n" style="color:'
-        +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</span>' : '';
+        +(lvl>=MAX?'rgba(0,0,0,.62);background:none':'rgba(222,214,197,.8);background:#0d0d0d')+'">'+n+'</span>' : '';
       h+='<td><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
