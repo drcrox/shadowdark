@@ -950,20 +950,74 @@ function charCard(c0, preview){
   const talents = d.talentLines.filter(Boolean).map(esc);
   const wmL = d.wm.map(w=>`Weapon Mastery — ${esc(w)}: ${sgn(d.wmBonus)} attack and damage`);
   const spellList = d.spells.map(s=>esc(s)+(d.adv.includes(s)?' <span class="muted">(adv.)</span>':''));
-  return `<div class="card char${c0.lost?' lost':''}">
+  const F = (l, v, extra) => `<div class="cs-f${extra||''}"><label>${l}</label><b>${v||'&mdash;'}</b></div>`;
+  const statBox = k => `<div class="cs-stat"><label>${k}</label><b>${d.stats[k]}</b><i>${fmtMod(d.mods[k])}</i>${d.bonus[k]?`<u>+${d.bonus[k]}</u>`:''}</div>`;
+  const tab = (l, body, cls) => `<div class="cs-box${cls||''}"><span class="cs-tab">${l}</span><div class="cs-body">${body}</div></div>`;
+  const atk = [`Melee ${sgn(d.melee)}${d.mdmg?` (dmg ${sgn(d.mdmg)})`:''}`, `Ranged ${sgn(d.ranged)}`]
+    .concat(d.cast!==null?[`Spell check ${sgn(d.cast)} ${d.castStat}`]:[])
+    .concat(d.wm.map(w=>`${esc(w)} ${sgn(d.wmBonus)}`))
+    .concat(d.init?['Advantage on initiative']:[]);
+  const tsLines = [...d.talentLines.filter(Boolean).map(esc), ...d.feats.map(esc), ...wmL, ...d.notes.map(esc)];
+  const spL = d.spells.map(s=>esc(s)+(d.adv.includes(s)?' <span class="muted">(adv.)</span>':''));
+  const carried = d.gear.filter(g=>(g.slots||0) > 0), free = d.gear.filter(g=>!(g.slots||0));
+  const slotLines = [];
+  for(let i=0;i<20;i++){
+    const g = carried[i];
+    slotLines.push(`<li><span class="n">${i+1}.</span><span class="g">${g?esc(g.name)+(g.slots>1?` <i class="muted">&times;${g.slots}</i>`:''):''}</span></li>`);
+  }
+  return `<div class="card char sheet${c0.lost?' lost':''}">
     <h3>${esc(c.name||'Unnamed')}${c0.lost?' <span class="losttag">lost</span>':''}</h3>
     ${c0.lost?`<div class="small muted">Lost ${esc(dayStr(c0.lost))}</div>`:''}
     ${c0.owner!==db.session?`<div class="small">User: ${esc(ownerName(c0.owner))}</div>`:''}
-    <div class="muted">Level ${d.lvl} ${esc(c.ancestry)}${d.cls!=='None'?' '+esc(d.cls):''} · ${esc(c.alignment)}${d.title?` · ${esc(d.title)}`:''}</div>
-    <div class="small">HP ${d.hp} · AC ${d.ac} · XP ${c.xp}/${d.lvl*10||10}${c.background?` · ${esc(c.background)}`:''}</div>
-    <div class="small">Melee ${sgn(d.melee)}${d.mdmg?` (dmg ${sgn(d.mdmg)})`:''} · Ranged ${sgn(d.ranged)}${d.cast!==null?` · Spell check ${sgn(d.cast)} ${d.castStat}`:''}${d.init?' · Adv. on initiative':''}</div>
-    <div class="stats">${STATS.map(k=>`<div>${k}<b>${d.stats[k]}</b><span class="muted">${fmtMod(d.mods[k])}${d.bonus[k]?` ▲${d.bonus[k]}`:''}</span></div>`).join('')}</div>
-    ${talents.length?`<div class="small"><b>Talents</b>${bullets(talents)}</div>`:''}
-    <div class="small"><b>Features</b>${bullets([...d.feats.map(esc),...wmL,...d.notes.map(esc)])}</div>
-    ${spellList.length?`<div class="small"><b>Spells:</b> ${spellList.join(', ')}</div>`:''}
-    <div class="small" style="margin-top:.4rem"><b>Gear</b> (${d.used}/${d.cap} slots)${d.used>d.cap?' <span style="color:var(--red,#d66)">over!</span>':''}<div class="gearbar"><i class="${d.used>d.cap?'over':''}" style="width:${Math.min(100,d.used/d.cap*100)}%"></i></div>
-      <ul class="tight">${d.gear.map(g=>`<li>${esc(g.name)}${g.slots!=1?` <span class="muted">(${g.slots} slot${g.slots==1?'':'s'})</span>`:''}</li>`).join('')||'<li class="muted">Empty</li>'}</ul></div>
-    ${c.notes?`<div class="small muted">${esc(c.notes)}</div>`:''}
+    <div class="csheet">
+
+      <div class="cs-col">
+        <div class="cs-stats">${STATS.map(statBox).join('')}</div>
+        <div class="cs-two">
+          ${tab('HP', `<b class="big">${d.hp}</b>`, ' mini')}
+          ${tab('AC', `<b class="big">${d.ac}${d.mith?'<i class="muted"> mith.</i>':''}</b>`, ' mini')}
+        </div>
+        ${tab('Attacks', `<ul class="tight">${atk.map(x=>`<li>${x}</li>`).join('')}</ul>`, ' grow')}
+      </div>
+
+      <div class="cs-col">
+        ${F('Ancestry', esc(c.ancestry))}
+        ${F('Class', d.cls==='None'?'<span class="muted">None</span>':esc(d.cls))}
+        <div class="cs-two">
+          ${F('Level', d.lvl)}
+          ${F('XP', `${c.xp} <i class="muted">/ ${d.lvl*10||10}</i>`)}
+        </div>
+        ${F('Title', d.title?esc(d.title):'<span class="muted">&mdash;</span>')}
+        ${F('Alignment', esc(c.alignment))}
+        ${F('Background', c.background?esc(c.background):'<span class="muted">&mdash;</span>')}
+        ${F('Deity', c.choices&&c.choices.deity?esc(c.choices.deity):'<span class="muted">&mdash;</span>')}
+      </div>
+
+      <div class="cs-col wide">
+        ${tab('Talents / Spells',
+          (tsLines.length?`<ul class="tight">${tsLines.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="muted">None yet.</p>')
+          + (spL.length?`<p class="cs-sp"><b>Spells:</b> ${spL.join(', ')}</p>`:''), ' grow')}
+        ${tab('Gear',
+          `<div class="cs-coin"><span>GP <b>${c.gp||0}</b></span><span>SP <b>${c.sp||0}</b></span><span>CP <b>${c.cp||0}</b></span>
+             <span class="cs-slots${d.used>d.cap?' over':''}">${d.used} / ${d.cap} slots</span></div>
+           <div class="cs-gear">
+             <ul class="cs-list">${slotLines.slice(0,10).join('')}</ul>
+             <ul class="cs-list">${slotLines.slice(10).join('')}</ul>
+             <div class="cs-free"><span class="cs-tab sm">Free to carry</span>
+               <ul class="tight">${free.length?free.map(g=>`<li>${esc(g.name)}</li>`).join(''):'<li class="muted">&mdash;</li>'}</ul>
+             </div>
+           </div>`)}
+      </div>
+
+    </div>
+    ${c.notes?`<div class="small muted cs-notes">${esc(c.notes)}</div>`:''}
+
+
+
+
+
+
+
     ${canEdit && !preview?`<div style="margin-top:.7rem"><button class="btn ghost sm" data-a="editChar" data-c="${c0.id}">Edit</button>
     ${c0.lost
       ? `<button class="btn ghost sm" data-a="foundChar" data-c="${c0.id}">Not lost after all</button>`

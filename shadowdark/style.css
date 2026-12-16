@@ -588,6 +588,97 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
     .tiles{grid-template-columns:repeat(auto-fill,minmax(2.6rem,1fr));max-height:8.6rem}
   }
 
+  .card.char.sheet{max-width:none}
+  .csheet{display:grid;grid-template-columns:1fr 1fr 1.62fr;gap:.45rem;margin:.5rem 0 .3rem}
+  .cs-col{display:flex;flex-direction:column;gap:.45rem;min-width:0}
+
+  /* a field: small label above the value, as the printed boxes read */
+  .cs-f{border:1px solid var(--line);padding:.26rem .45rem .32rem;min-width:0}
+  .cs-f label{display:block;font-size:.62rem;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+  .cs-f b{font-size:.95rem;font-weight:700;word-break:break-word}
+  .cs-f i{font-style:normal;font-size:.8rem}
+
+  .cs-two{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;min-width:0}
+
+  /* six stats, two across three down, exactly as printed */
+  .cs-stats{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+  .cs-stat{position:relative;border:1px solid var(--line);padding:.26rem .45rem .3rem;text-align:center}
+  .cs-stat label{display:block;font-size:.62rem;letter-spacing:.11em;color:var(--muted);text-align:left}
+  .cs-stat b{font-size:1.5rem;line-height:1.1;font-weight:700}
+  .cs-stat i{font-style:normal;font-size:.8rem;color:var(--muted);margin-left:.25rem}
+  .cs-stat u{position:absolute;top:.2rem;right:.35rem;text-decoration:none;font-size:.62rem;color:var(--muted)}
+
+  /* a titled box; the tab is the greyscale stand-in for the ink splat */
+  .cs-box{border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+  .cs-box.grow{flex:1}
+  .cs-tab{align-self:flex-start;background:#e6e6e6;color:#111;font-size:.62rem;font-weight:700;
+    letter-spacing:.11em;text-transform:uppercase;padding:.1rem .45rem;margin:-1px 0 0 -1px}
+  .cs-tab.sm{font-size:.56rem}
+  .cs-body{padding:.3rem .45rem .4rem;min-width:0}
+  .cs-box.mini .cs-body{display:flex;align-items:center;justify-content:center;min-height:2.6rem}
+  .cs-body .big{font-size:1.7rem;font-weight:700;line-height:1}
+
+  .cs-sp{margin:.35rem 0 0;font-size:.82rem}
+  .cs-coin{display:flex;gap:.8rem;align-items:baseline;font-size:.72rem;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:.25rem;flex-wrap:wrap}
+  .cs-coin b{color:var(--fg);font-size:.86rem}
+  .cs-slots{margin-left:auto}
+  .cs-slots.over{color:#e6e6e6}
+
+  /* twenty numbered slots in two columns, with free-to-carry alongside */
+  .cs-gear{display:grid;grid-template-columns:1fr 1fr 1.05fr;gap:.45rem;min-width:0}
+  .cs-list{list-style:none;margin:0;padding:0;font-size:.78rem}
+  .cs-list li{display:flex;gap:.3rem;border-bottom:1px dotted var(--line);padding:.06rem 0;min-height:1.15rem}
+  .cs-list .n{color:var(--muted);min-width:1.4rem;text-align:right}
+  .cs-list .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cs-free{border:1px solid var(--line);display:flex;flex-direction:column}
+  .cs-free ul{padding:.25rem .4rem;margin:0;font-size:.78rem;list-style:none}
+
+  .cs-notes{margin-top:.3rem}
+
+  @media (max-width:900px){
+    .csheet{grid-template-columns:1fr 1fr}
+    .cs-col.wide{grid-column:1 / -1}
+  }
+  @media (max-width:560px){
+    .csheet{grid-template-columns:1fr}
+    .cs-col.wide{grid-column:auto}
+    .cs-gear{grid-template-columns:1fr 1fr}
+    .cs-free{grid-column:1 / -1}
+  }
+
+  /* the sheet is landscape, so it takes the full width of the roster grid
+     rather than being squeezed into one of its columns */
+  .chars .card.char.sheet{grid-column:1 / -1}
+  .chars{display:grid;grid-template-columns:1fr;gap:.6rem}
+
+  .chars{grid-template-columns:minmax(0,1fr)}
+  .csheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.62fr)}
+  .cs-gear{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr)}
+  .cs-two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .cs-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .card.char.sheet{min-width:0;overflow:hidden}
+  @media (max-width:900px){
+    .csheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+  @media (max-width:560px){
+    .csheet{grid-template-columns:minmax(0,1fr)}
+    .cs-gear{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  }
+
+  :root{--line:#454545}
+
+  /* Sized from the viewport so 66 columns always span the screen and never
+     wrap: wrapping would tear the drawing apart. Capped so it cannot grow
+     past the wordmark on a wide window. */
+
+  #sitebg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-family:'DejaVu Sans Mono','Noto Sans Mono','Courier New',monospace;
+    line-height:1;white-space:pre;margin:0;color:#343434;
+    z-index:0;pointer-events:none;user-select:none;-webkit-user-select:none}
+  /* everything the site draws sits above the background */
+  #app{position:relative;z-index:1}
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}
@@ -705,81 +796,6 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 #hexmap.sc-grey .hx.t-tunnels>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
 #hexmap.sc-grey .hx.t-unk>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
 #hexmap.sc-grey .hx.t-water>i.sym{filter:grayscale(1) invert(1) brightness(.96)}
-
-/* hatch background for the map plate */
-#hexmap.bg-bold-dk-faint-lg{background-image:url(/hexbg/hatch-bold-d-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-bold-dk-faint-md{background-image:url(/hexbg/hatch-bold-d-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-bold-dk-faint-sm{background-image:url(/hexbg/hatch-bold-d-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-bold-dk-soft-lg{background-image:url(/hexbg/hatch-bold-d-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-bold-dk-soft-md{background-image:url(/hexbg/hatch-bold-d-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-bold-dk-soft-sm{background-image:url(/hexbg/hatch-bold-d-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-bold-dk-strong-lg{background-image:url(/hexbg/hatch-bold-d-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-bold-dk-strong-md{background-image:url(/hexbg/hatch-bold-d-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-bold-dk-strong-sm{background-image:url(/hexbg/hatch-bold-d-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-bold-lt-faint-lg{background-image:url(/hexbg/hatch-bold-l-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-bold-lt-faint-md{background-image:url(/hexbg/hatch-bold-l-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-bold-lt-faint-sm{background-image:url(/hexbg/hatch-bold-l-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-bold-lt-soft-lg{background-image:url(/hexbg/hatch-bold-l-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-bold-lt-soft-md{background-image:url(/hexbg/hatch-bold-l-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-bold-lt-soft-sm{background-image:url(/hexbg/hatch-bold-l-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-bold-lt-strong-lg{background-image:url(/hexbg/hatch-bold-l-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-bold-lt-strong-md{background-image:url(/hexbg/hatch-bold-l-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-bold-lt-strong-sm{background-image:url(/hexbg/hatch-bold-l-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-fine-dk-faint-lg{background-image:url(/hexbg/hatch-fine-d-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-fine-dk-faint-md{background-image:url(/hexbg/hatch-fine-d-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-fine-dk-faint-sm{background-image:url(/hexbg/hatch-fine-d-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-fine-dk-soft-lg{background-image:url(/hexbg/hatch-fine-d-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-fine-dk-soft-md{background-image:url(/hexbg/hatch-fine-d-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-fine-dk-soft-sm{background-image:url(/hexbg/hatch-fine-d-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-fine-dk-strong-lg{background-image:url(/hexbg/hatch-fine-d-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-fine-dk-strong-md{background-image:url(/hexbg/hatch-fine-d-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-fine-dk-strong-sm{background-image:url(/hexbg/hatch-fine-d-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-fine-lt-faint-lg{background-image:url(/hexbg/hatch-fine-l-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-fine-lt-faint-md{background-image:url(/hexbg/hatch-fine-l-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-fine-lt-faint-sm{background-image:url(/hexbg/hatch-fine-l-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-fine-lt-soft-lg{background-image:url(/hexbg/hatch-fine-l-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-fine-lt-soft-md{background-image:url(/hexbg/hatch-fine-l-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-fine-lt-soft-sm{background-image:url(/hexbg/hatch-fine-l-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-fine-lt-strong-lg{background-image:url(/hexbg/hatch-fine-l-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-fine-lt-strong-md{background-image:url(/hexbg/hatch-fine-l-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-fine-lt-strong-sm{background-image:url(/hexbg/hatch-fine-l-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-marks-dk-faint-lg{background-image:url(/hexbg/marks-d-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-marks-dk-faint-md{background-image:url(/hexbg/marks-d-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-marks-dk-faint-sm{background-image:url(/hexbg/marks-d-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-marks-dk-soft-lg{background-image:url(/hexbg/marks-d-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-marks-dk-soft-md{background-image:url(/hexbg/marks-d-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-marks-dk-soft-sm{background-image:url(/hexbg/marks-d-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-marks-dk-strong-lg{background-image:url(/hexbg/marks-d-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-marks-dk-strong-md{background-image:url(/hexbg/marks-d-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-marks-dk-strong-sm{background-image:url(/hexbg/marks-d-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-marks-lt-faint-lg{background-image:url(/hexbg/marks-l-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-marks-lt-faint-md{background-image:url(/hexbg/marks-l-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-marks-lt-faint-sm{background-image:url(/hexbg/marks-l-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-marks-lt-soft-lg{background-image:url(/hexbg/marks-l-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-marks-lt-soft-md{background-image:url(/hexbg/marks-l-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-marks-lt-soft-sm{background-image:url(/hexbg/marks-l-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-marks-lt-strong-lg{background-image:url(/hexbg/marks-l-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-marks-lt-strong-md{background-image:url(/hexbg/marks-l-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-marks-lt-strong-sm{background-image:url(/hexbg/marks-l-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-faint-lg{background-image:url(/hexbg/marks-sparse-d-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-faint-md{background-image:url(/hexbg/marks-sparse-d-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-faint-sm{background-image:url(/hexbg/marks-sparse-d-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-soft-lg{background-image:url(/hexbg/marks-sparse-d-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-soft-md{background-image:url(/hexbg/marks-sparse-d-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-soft-sm{background-image:url(/hexbg/marks-sparse-d-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-strong-lg{background-image:url(/hexbg/marks-sparse-d-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-strong-md{background-image:url(/hexbg/marks-sparse-d-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-sparse-dk-strong-sm{background-image:url(/hexbg/marks-sparse-d-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-faint-lg{background-image:url(/hexbg/marks-sparse-l-faint.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-faint-md{background-image:url(/hexbg/marks-sparse-l-faint.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-faint-sm{background-image:url(/hexbg/marks-sparse-l-faint.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-soft-lg{background-image:url(/hexbg/marks-sparse-l-soft.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-soft-md{background-image:url(/hexbg/marks-sparse-l-soft.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-soft-sm{background-image:url(/hexbg/marks-sparse-l-soft.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-strong-lg{background-image:url(/hexbg/marks-sparse-l-strong.png);background-size:300px 300px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-strong-md{background-image:url(/hexbg/marks-sparse-l-strong.png);background-size:170px 170px;background-repeat:repeat}
-#hexmap.bg-sparse-lt-strong-sm{background-image:url(/hexbg/marks-sparse-l-strong.png);background-size:95px 95px;background-repeat:repeat}
-#hexmap.bg-off{background-image:none}
 #hexmap{background-color:#0b0b0b}
 
 /* the parchment plate */
@@ -795,5 +811,5 @@ input,select,textarea{color:#e6e6e6;border-color:#454545;background:#0b0b0b}
 .who{text-align:left;border-top:0;margin:0 0 .25rem;padding:0 0 0 .2rem;color:#6e6e6e;font-size:.82rem}
 
 /* the artwork banner */
-pre.bn{z-index:0;background:#060606}
+pre.bn{z-index:0}
 pre.bn span{text-shadow:0 0 3px #000,0 0 7px #000,0 0 12px rgba(0,0,0,.85)}

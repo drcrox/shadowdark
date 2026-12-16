@@ -42,13 +42,7 @@
   if(real){ var moved = pre.querySelector('span[style*="absolute"]'); if(moved) moved.style.top = (ovTop + dy) + 'px'; }
   btns.forEach(function(b,i){ b.style.top = (btnTop[i] + dy) + 'px';
     if(b.tagName === 'A'){ b.style.left = '50%'; b.style.width = 'auto'; b.style.transform = 'translateX(-50%)'; b.style.textAlign = 'center'; b.style.whiteSpace = 'pre'; } });
-  var VIG = 'radial-gradient(118% 112% at 50% 46%, #000 52%, rgba(0,0,0,.7) 73%, rgba(0,0,0,.25) 88%, transparent 100%)';
-  var im = document.createElement('img');            // no wrapper: a wrapper would isolate the blend
-  im.src = '/art.png';
-  im.style.cssText = 'position:absolute;left:0;top:'+(head.length*ch)+'px;width:'+(W*cw)+'px;height:'+(need*ch)+'px;'
-    + 'object-fit:fill;pointer-events:none;z-index:-1;mix-blend-mode:screen;'
-    + '-webkit-mask-image:'+VIG+';mask-image:'+VIG+';filter:grayscale(1) contrast(1.05) brightness(1.08)';
-  pre.appendChild(im);
+  /* the artwork is hand-drawn ASCII in its own <pre> now; no image layer */
  }
  function run(){ [].slice.call(document.querySelectorAll('pre.bn')).forEach(build); }
  var t = setInterval(run, 150); setTimeout(function(){ clearInterval(t); }, 6000);
