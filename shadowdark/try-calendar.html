@@ -32,6 +32,8 @@ td.t{font-size:12px;color:#9a9a9a;text-align:right;padding:0 7px 0 0;white-space
   transition:background-color .16s ease}
 .c.e{background-color:#0d0d0d;border-color:transparent}
 .c.crawl,.c.short{border-width:2px}
+.n{position:absolute;right:3px;bottom:1px;font-size:10px;line-height:1;
+  pointer-events:none;font-family:inherit}
 .c.ovr::after{content:"";position:absolute;top:4px;right:4px;
   width:4px;height:4px;background:#fff;display:block}
 .c.me::before{content:"";position:absolute;top:1px;left:1px;width:0;height:0;
@@ -133,41 +135,54 @@ function draw(){
       const key=iso(dates[d])+","+b;
       const crawl = mode==="week" ? CRAWLS[key] : undefined;
       const seats = SEATS[key] ? SEATS[key].size : 0;
-      const n = gmSel ? (free("GM",d,b,dates)?MAX:0) : count(d,b,dates);
       const gmOK = free("GM",d,b,dates);
-      const filled = n>0 || crawl!==undefined;
+      // the box IS gm availability: it shows on every slot the gm is open on,
+      // filled or not, so a player can see where a crawl could ever happen
+      const n = gmSel ? 0 : count(d,b,dates);
       const lvl = Math.min(n,MAX);
+      const boxed = gmOK || crawl!==undefined;
+      const filled = n>0;
       let cls="c";
-      if(!filled) cls+=" e";
+      if(!boxed && !filled) cls+=" e";
       if(crawl!==undefined) cls += (seats>=MIN?" crawl":" short");
       if(who!=="GM" && free(who,d,b,dates)) cls+=" me";
       if(who!=="GM" && overridden(who,d,b,dates)) cls+=" ovr";
-      if(who==="GM" && gmSel && overridden("GM",d,b,dates)) cls+=" ovr";
-      const bg = filled ? RAMP[lvl] : "#0d0d0d";
-      const g = filled ? lvl/MAX : 0;
+      if(gmSel && overridden("GM",d,b,dates)) cls+=" ovr";
+      const bg = gmSel ? (gmOK?RAMP[4]:"#0d0d0d")
+               : filled ? RAMP[lvl] : (boxed ? "#141414" : "#0d0d0d");
+      const g = gmSel ? (gmOK?0.55:0) : (filled ? lvl/MAX : 0);
       let fill="background-color:"+bg+";";
       if(g>0) fill+="background-image:radial-gradient(circle at 50% 45%,rgba(255,255,255,"
         +(g*g*0.30).toFixed(3)+") 0%,rgba(255,255,255,0) 72%);";
       const solo = crawl!==undefined;
+      // the outline merges across neighbouring slots the gm is also open on
       const same=(dd,bb)=>{
         if(dd<0||dd>6||bb<0||bb>7) return false;
         if(mode==="week" && CRAWLS[iso(dates[dd])+","+bb]!==undefined) return false;
-        const n2 = gmSel ? (free("GM",dd,bb,dates)?MAX:0) : count(dd,bb,dates);
-        return n2>0;
+        return gmSel ? free("GM",dd,bb,dates)
+                     : (free("GM",dd,bb,dates) || count(dd,bb,dates)>0);
       };
       const st = (crawl!==undefined && seats>=MIN) ? "solid" : "dashed";
       const col = (crawl!==undefined && seats>=MIN) ? "#ffffff"
-                : (crawl!==undefined) ? "#a8a8a8" : (gmOK ? "#7d7d7d" : "#4a4a4a");
+                : (crawl!==undefined) ? "#a8a8a8"
+                : gmOK ? "#8c8c8c" : "#5a5a5a";
       let bs="";
-      if(filled){
+      if(boxed || filled){
         bs+="border-top-style:"   +((solo||!same(d,b-1))?st:"none")+";";
         bs+="border-bottom-style:"+((solo||!same(d,b+1))?st:"none")+";";
         bs+="border-left-style:"  +((solo||!same(d-1,b))?st:"none")+";";
         bs+="border-right-style:" +((solo||!same(d+1,b))?st:"none")+";";
         bs+="border-color:"+col+";";
       }
+      // the number removes the guesswork the brightness alone leaves
+      const who_free = PLAYERS.filter(p=>free(p,d,b,dates));
+      const tag = (!gmSel && n>0)
+        ? "<span class='n' style='color:"+(lvl>=4?"rgba(0,0,0,.62)":"rgba(255,255,255,.62)")
+          +"'>"+n+"</span>" : "";
       h+="<td><button class='"+cls+"' data-d='"+d+"' data-b='"+b+"' style=\""
-         +fill+bs+"\" aria-label='"+DAYS[d]+" "+h12(BLOCKS[b])+"'></button></td>";
+         +fill+bs+"\" aria-label='"+DAYS[d]+" "+h12(BLOCKS[b])+", "
+         +(who_free.length?who_free.join(" and ")+" free":"nobody free")
+         +"'></button>"+tag+"</td>";
     }
     h+="</tr>";
   }
