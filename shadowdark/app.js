@@ -752,11 +752,12 @@ function charsView(){
     ? db.chars.filter(c=>c.owner===CFG.gmEmail).sort((a,b)=>(!!a.lost - !!b.lost)||String(a.name).localeCompare(String(b.name)))
     : [];
   const orphans = db.chars.filter(c=>c.owner!==CFG.gmEmail && !shown.has(c.owner));
-  return `${artTitle("Roster")}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="newChar">+ New character</button><button class="btn" data-a="newRolled" data-lv="0">Roll gauntlet crawler</button><button class="btn" data-a="newRolled" data-lv="1">Roll level 1</button></div>`}
+  return `${artTitle("Roster")}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="charNew">+ New character</button></div>`}
   ${gmChars.length ? `<div class="rost"><div class="rhead" style="cursor:default"><div class="rname">On the GM account</div>
       <div class="rstats"><span><b>${gmChars.length}</b><i>left over</i></span></div><div class="rtog"></div></div>
     <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
     <div class="chars">${gmChars.map(c=>charCard(c)).join('')}</div></div>` : ''}
+  ${charPop()}
   ${(mine.length || gmChars.length || isGM()) ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
   ${rows.map(u=>rosterRow(u)).join('')}
   ${orphans.length ? `<div class="rost"><div class="rhead"><div class="rname">Unclaimed</div>
@@ -945,6 +946,7 @@ function derive(c0){
 }
 
 function charCard(c0, preview){
+  if(c0 && c0.plain) return plainCard(c0);
   const d = derive(c0), c = d.c, canEdit = c0.owner===db.session || isGM();
   const bullets = a => a.length ? `<ul class="tight">${a.map(x=>`<li>${x}</li>`).join('')}</ul>` : '';
   const talents = d.talentLines.filter(Boolean).map(esc);
@@ -2061,3 +2063,193 @@ function hexStyleView(){
     <div class="cap">Tiles \u2014 click one, then click hexes to paint${q?` &mdash; matching &ldquo;${esc(q)}&rdquo;`:''}</div>
     <div class="tiles">${paintTiles}</div>${credit}</div>`;
 }
+
+const CH_STATS = ['STR','DEX','CON','INT','WIS','CHA'];
+
+function blankChar(){
+  const st = {}; CH_STATS.forEach(k => st[k] = ['','']);
+  return { id: uid(), owner: db.session, plain: true, lost: false,
+           name:'', ancestry:'', class:'', level:1, title:'', alignment:'',
+           background:'', deity:'', xp:'', hp:'', ac:'', st,
+           attacks:'', talents:'', gear: new Array(20).fill(''),
+           free:'', gold:'', notes:'' };
+}
+
+/* Shadowdark's modifier is a plain function of the score, so typing the score
+   fills it in. Overwrite it by hand and it stays put. */
+function modOf(n){ const m = Math.floor((n - 10) / 2); return (m >= 0 ? '+' : '') + m; }
+
+function plainCard(c){
+  const mine = c.owner === db.session || isGM();
+  const F = (l, v) => `<div class="cs-f"><label>${l}</label><b>${esc(v) || '&mdash;'}</b></div>`;
+  const box = (l, v, cls) => `<div class="cs-box${cls||''}"><span class="cs-tab">${l}</span>`
+    + `<div class="cs-body">${v ? esc(v).replace(/\n/g,'<br>') : '<span class="muted">&mdash;</span>'}</div></div>`;
+  const stat = k => {
+    const p = (c.st && c.st[k]) || ['',''];
+    return `<div class="cs-stat"><label>${k}</label><div class="sv">`
+      + `<b>${esc(p[0]) || '&mdash;'}</b><i>${esc(p[1])}</i></div></div>`;
+  };
+  const gear = (c.gear || []).map((g,i) => ({g, i})).filter(x => String(x.g).trim());
+  const half = Math.ceil(gear.length / 2) || 1;
+  const col = a => `<ul class="cs-list">${a.map(x =>
+      `<li><span class="n">${x.i+1}.</span><span class="g">${esc(x.g)}</span></li>`).join('')}</ul>`;
+  return `<div class="card char sheet" data-cid="${esc(c.id)}">
+    <h3>${esc(c.name) || 'Unnamed'}${c.lost ? ' <span class="losttag">lost</span>' : ''}</h3>
+    <div class="csheet">
+      <div class="cs-col">
+        <div class="cs-stats">${CH_STATS.map(stat).join('')}</div>
+        <div class="cs-two">
+          <div class="cs-box mini"><span class="cs-tab">HP</span><div class="cs-body"><b>${esc(c.hp)||'&mdash;'}</b></div></div>
+          <div class="cs-box mini"><span class="cs-tab">AC</span><div class="cs-body"><b>${esc(c.ac)||'&mdash;'}</b></div></div>
+        </div>
+        ${box('Attacks', c.attacks, ' grow')}
+      </div>
+      <div class="cs-col">
+        ${F('Name', c.name)}${F('Ancestry', c.ancestry)}${F('Class', c.class)}
+        <div class="cs-two">${F('Level', c.level)}${F('XP', c.xp)}</div>
+        ${F('Title', c.title)}${F('Alignment', c.alignment)}
+        ${F('Background', c.background)}${F('Deity', c.deity)}
+      </div>
+      <div class="cs-col wide">
+        ${box('Talents / Spells', c.talents, ' grow')}
+        <div class="cs-box"><span class="cs-tab">Gear</span><div class="cs-body">
+          <div class="cs-coin"><span>GOLD <b>${esc(c.gold)||'&mdash;'}</b></span>
+            <span class="cs-slots">${gear.length} / 20 filled</span></div>
+          <div class="cs-gear">
+            ${col(gear.slice(0, half))}${col(gear.slice(half))}
+            <div class="cs-free"><span class="cs-tab sm">Free to carry</span>
+              <div>${esc(c.free) || '<span class="muted">&mdash;</span>'}</div></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+    ${F('Notes', c.notes)}
+    ${mine ? `<div class="cs-acts">
+      <button class="btn sm" data-a="charEdit" data-v="${esc(c.id)}">Edit</button>
+      <button class="btn sm ghost" data-a="charLost" data-v="${esc(c.id)}">${c.lost?'Restore':'Mark lost'}</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function charField(l, k, c, ph){
+  return `<div class="cs-f"><label>${l}</label>`
+    + `<input name="${k}" value="${esc(c[k] == null ? '' : c[k])}" placeholder="${ph||'&mdash;'}" autocomplete="off"></div>`;
+}
+function charForm(c){
+  const statRow = k => {
+    const p = (c.st && c.st[k]) || ['',''];
+    return `<div class="cs-stat"><label>${k}</label><div class="sv">`
+      + `<input class="t" name="st.${k}.0" value="${esc(p[0])}" inputmode="numeric" autocomplete="off">`
+      + `<input class="m" name="st.${k}.1" value="${esc(p[1])}" autocomplete="off"></div></div>`;
+  };
+  const area = (l, k, cls, ph) => `<div class="cs-box${cls||''}"><span class="cs-tab">${l}</span>`
+    + `<div class="cs-body"><textarea name="${k}" placeholder="${ph||''}">${esc(c[k]||'')}</textarea></div></div>`;
+  const slot = i => `<li><span class="n">${i+1}.</span><span class="g">`
+    + `<input name="gear.${i}" value="${esc((c.gear||[])[i]||'')}" data-sug="gear" autocomplete="off"></span></li>`;
+  const colA = Array.from({length:10}, (_,i)=>slot(i)).join('');
+  const colB = Array.from({length:10}, (_,i)=>slot(i+10)).join('');
+  return `<form class="card char sheet" data-f="pchar">
+    <h3>${c.name ? esc(c.name) : 'New character'}</h3>
+    <p class="hint muted small">Everything here is typed in. Nothing is rolled or calculated for you.</p>
+    <div class="csheet">
+      <div class="cs-col">
+        <div class="cs-stats">${CH_STATS.map(statRow).join('')}</div>
+        <div class="cs-two">
+          <div class="cs-box mini"><span class="cs-tab">HP</span><div class="cs-body"><input name="hp" value="${esc(c.hp)}" inputmode="numeric" autocomplete="off"></div></div>
+          <div class="cs-box mini"><span class="cs-tab">AC</span><div class="cs-body"><input name="ac" value="${esc(c.ac)}" inputmode="numeric" autocomplete="off"></div></div>
+        </div>
+        ${area('Attacks','attacks',' grow','Longsword +1 (1d8)')}
+      </div>
+      <div class="cs-col">
+        ${charField('Name','name',c)}${charField('Ancestry','ancestry',c)}${charField('Class','class',c)}
+        <div class="cs-two">${charField('Level','level',c)}${charField('XP','xp',c,'0 / 10')}</div>
+        ${charField('Title','title',c)}${charField('Alignment','alignment',c)}
+        ${charField('Background','background',c)}${charField('Deity','deity',c)}
+      </div>
+      <div class="cs-col wide">
+        ${area('Talents / Spells','talents',' grow','One per line.')}
+        <div class="cs-box"><span class="cs-tab">Gear</span><div class="cs-body">
+          <div class="cs-coin"><span>GOLD <input name="gold" value="${esc(c.gold)}" inputmode="numeric" autocomplete="off"></span>
+            <span class="cs-slots" data-slots>0 / 20 filled</span></div>
+          <div class="cs-gear">
+            <ul class="cs-list">${colA}</ul><ul class="cs-list">${colB}</ul>
+            <div class="cs-free"><span class="cs-tab sm">Free to carry</span>
+              <textarea name="free" placeholder="Backpack, worn armour&hellip;">${esc(c.free||'')}</textarea></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+    ${charField('Notes','notes',c)}
+    <div class="cs-acts">
+      <button type="button" class="btn" data-a="charSave">Save character</button>
+      <button type="button" class="btn ghost" data-a="charCancel">Cancel</button>
+    </div>
+  </form>`;
+}
+
+function charPop(){
+  if(!ui.pchar) return '';
+  return `<div class="pwrap" data-a="charCancel"><div class="pbox" data-stop>${charForm(ui.pchar)}</div></div>`;
+}
+
+function setCharField(c, n, v){
+  if(n.startsWith('st.')){ const p = n.split('.'); (c.st[p[1]] = c.st[p[1]] || ['',''])[+p[2]] = v; }
+  else if(n.startsWith('gear.')){ c.gear[+n.split('.')[1]] = v; }
+  else c[n] = v;
+}
+function readCharForm(){
+  const f = document.querySelector('form[data-f=pchar]');
+  if(!f || !ui.pchar) return;
+  f.querySelectorAll('input[name],textarea[name]').forEach(el => setCharField(ui.pchar, el.name, el.value));
+}
+/* The app re-renders on every click, which would rebuild this form from
+   ui.pchar and throw away whatever had been typed. So each keystroke is
+   written straight into the record instead of being read back at save time. */
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(!ui.pchar || !el.name || !el.closest || !el.closest('form[data-f=pchar]')) return;
+  setCharField(ui.pchar, el.name, el.value);
+  if(el.classList.contains('t')){
+    const m = el.closest('.cs-stat').querySelector('input.m');
+    if(m && !m.dataset.touched){
+      const n = parseInt(el.value, 10);
+      m.value = Number.isFinite(n) ? modOf(n) : '';
+      setCharField(ui.pchar, m.name, m.value);
+    }
+  }
+  if(el.classList.contains('m')) el.dataset.touched = '1';
+  const box = document.querySelector('[data-slots]');
+  if(box) box.textContent = (ui.pchar.gear||[]).filter(g=>String(g).trim()).length + ' / 20 filled';
+}, true);
+
+(function(){
+  const prev = window.__charActs;
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-a]'); if(!t) return;
+    const a = t.dataset.a;
+    if(a === 'charNew'){ ui.pchar = blankChar(); render(); return; }
+    if(a === 'charEdit'){
+      const c = (db.chars||[]).find(x => x.id === t.dataset.v);
+      if(c) { ui.pchar = JSON.parse(JSON.stringify(c)); render(); }
+      return;
+    }
+    if(a === 'charCancel'){
+      if(t.closest('[data-stop]') && t.dataset.a !== 'charCancel') return;
+      ui.pchar = null; render(); return;
+    }
+    if(a === 'charSave'){
+      readCharForm();
+      const c = ui.pchar;
+      if(!String(c.name||'').trim()){ ui.msg = 'Give the character a name before saving.'; render(); return; }
+      db.chars = db.chars || [];
+      const i = db.chars.findIndex(x => x.id === c.id);
+      if(i >= 0) db.chars[i] = c; else db.chars.push(c);
+      ui.pchar = null; save(); render(); return;
+    }
+    if(a === 'charLost'){
+      const c = (db.chars||[]).find(x => x.id === t.dataset.v);
+      if(c){ c.lost = !c.lost; save(); render(); }
+      return;
+    }
+  });
+})();

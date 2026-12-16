@@ -679,6 +679,42 @@ html,body,button,a,select,input,.hx{touch-action:manipulation;-webkit-tap-highli
   /* everything the site draws sits above the background */
   #app{position:relative;z-index:1}
 
+  /* the character popup */
+  .pwrap{position:fixed;inset:0;z-index:40;background:rgba(15,15,15,.84);
+    display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:18px}
+  /* the popup needs to read as its own surface, not as the page showing
+     through the backdrop - a solid ground and a frame of its own */
+  .pbox{width:100%;max-width:1180px;margin:auto;background:#0f0f0f;
+    border:2px solid #e6e6e6;box-shadow:0 12px 48px rgba(15,15,15,.85);padding:12px}
+  .cs-acts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
+
+  /* typed values read as part of the sheet, not as a wall of boxes */
+  .cs-f input, .cs-stat input, .cs-coin input, .cs-list input,
+  .cs-body input, .cs-body textarea, .cs-free textarea{
+    font:inherit;color:#f7f7f7;background:transparent;border:0;outline:0;
+    width:100%;min-width:0;padding:0;margin:0;border-radius:0;-webkit-appearance:none}
+  .cs-f input{font-size:.95rem;font-weight:700;border-bottom:1px solid transparent;padding-bottom:1px}
+  .cs-f input:focus{border-bottom-color:#f7f7f7}
+  .cs-stat .sv{display:flex;align-items:baseline;justify-content:center;gap:.3rem}
+  .cs-stat input.t{font-size:1.5rem;font-weight:700;text-align:right;line-height:1.1;width:2.4rem;flex:0 0 auto}
+  .cs-stat input.m{font-size:.8rem;color:var(--muted);text-align:left;width:2.2rem;flex:0 0 auto}
+  .cs-box.grow .cs-body{flex:1;display:flex;min-height:0}
+  .cs-box.grow .cs-body textarea{flex:1;overflow:hidden}
+  .cs-body textarea,.cs-free textarea{resize:none;min-height:3.4rem;font-size:.82rem;line-height:1.45;display:block}
+  .cs-coin input{width:3.2rem;font-size:.86rem;font-weight:700;border-bottom:1px solid var(--line);text-align:center}
+  .cs-list input{font-size:.78rem}
+  /* gear keeps two columns with Free to carry spanning both */
+  .csheet .cs-gear{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .csheet .cs-free{grid-column:1 / -1}
+  @media (max-width:560px){
+    .csheet .cs-tab{align-self:center}
+    .sheet .cs-f label, .sheet .cs-f input{text-align:center}
+    .csheet .cs-stat label{text-align:center;display:block}
+    .csheet .cs-box .cs-body textarea{text-align:center;min-height:5rem}
+    .csheet .cs-free > textarea{text-align:left;min-height:3rem}
+    .csheet .cs-gear .cs-list input{text-align:left}
+  }
+
 /* greyscale value ladder */
 :root{--bg:#060606;--text:#878787;--white:#e6e6e6;--blue:#343434;--muted:#585858;--green:#c4c4c4;--cyan:#f7f7f7;--yellow:#c4c4c4;--red:#454545;--lred:#a4a4a4;--lyel:#f7f7f7}
 html,body{background:#060606}
