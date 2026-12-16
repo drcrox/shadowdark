@@ -33,15 +33,20 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .pbtop b{font-weight:400;padding:3px 10px;background:#ded6c5;color:#0b0b0b}
 .pbtop s{text-decoration:none;padding:3px 8px;border:1px solid #514e48;white-space:nowrap}
 .pbtop span{white-space:nowrap}
-.wkh td{padding:14px 0 6px}
-.wkh:first-of-type td{padding-top:4px}
-.wkb{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#6c6860}
-.wkb span{padding:2px 8px;border:1px solid #514e48;white-space:nowrap}
-.wkb i{flex:1;border-top:1px solid #3a3833;height:0}
-.wkb em{font-style:normal;color:#ded6c5;white-space:nowrap}
-.wkb.cur span{background:#ded6c5;color:#0b0b0b;border-color:#ded6c5}
-.wkb.cur i{border-top-color:#ded6c5}
-.wkb.past span{color:#58554d;border-color:#3a3833}
+.wkgap td{height:12px;padding:0}
+.wkh td{padding:0 8px 8px;border:1px solid var(--wc,#514e48);border-bottom:0}
+.wkh:first-of-type td{padding-top:0}
+.wkb{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#6c6860;margin-top:-9px}
+.wkb span{padding:1px 8px;background:#070707;border:1px solid var(--wc,#514e48);white-space:nowrap}
+.wkb i{flex:1}
+.wkb em{font-style:normal;color:#ded6c5;white-space:nowrap;background:#070707;padding:1px 6px}
+.wk-fut{--wc:#514e48}.wk-past{--wc:#3a3833}.wk-cur{--wc:#ded6c5}
+.wk-cur .wkb span{background:#ded6c5;color:#0b0b0b}
+.wk-past .wkb span{color:#58554d}
+table.mv tr.wk-fut td.dh,table.mv tr.wk-past td.dh,table.mv tr.wk-cur td.dh{border-left:1px solid var(--wc);padding-left:8px}
+table.mv tr.wk-fut td.dr,table.mv tr.wk-past td.dr,table.mv tr.wk-cur td.dr{border-right:1px solid var(--wc);padding-right:8px}
+table.mv tr.wkend td{border-bottom:1px solid var(--wc)}
+table.mv tr.wkend td.c,table.mv tr.wkend td:has(.c){border-bottom-color:var(--wc)}
 .meter{flex:1;display:flex;gap:3px;align-items:center}
 .meter u{flex:1;height:8px;border:1px solid #514e48;text-decoration:none}
 .meter u.on{background:#ded6c5;border-color:#ded6c5}
@@ -116,7 +121,7 @@ table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
-</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="nav.css?v=1"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
+</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="nav.css?v=1"><link rel="stylesheet" href="sel.css?v=1"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
 <div class="who" id="navwho"></div>
@@ -299,17 +304,21 @@ function render(){
   h+='<th class="dh"></th></tr>';
   const todayIso=iso(new Date());
   /* The game week runs Friday to Thursday and advances at midnight, Thursday night. */
+  let wkCls='';
   const WK0=4, sinceFri=(dow(new Date())-WK0+7)%7, adv=7-sinceFri;
   for(let d=0;d<dates.length;d++){
     const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
     if(d===0||wd===WK0){
       const wEnd=Math.min(d+6,dates.length-1), cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[wEnd]);
       const past=todayIso>iso(dates[wEnd]);
-      h+='<tr class="wkh"><td colspan="10"><div class="wkb'+(cur?' cur':past?' past':'')+'"><span>WEEK OF '
+      wkCls=cur?'wk-cur':past?'wk-past':'wk-fut';
+      if(d>0) h+='<tr class="wkgap"><td colspan="10"></td></tr>';
+      h+='<tr class="wkh '+wkCls+'"><td colspan="10"><div class="wkb"><span>WEEK OF '
         +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
         +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
     }
-    h+='<tr'+(isToday?' class="today"':'')+'><td class="dh'+(wknd?' we':'')+'">'
+    const wkEnd = d===dates.length-1 || dow(dates[d+1])===WK0;
+    h+='<tr class="'+wkCls+(isToday?' today':'')+(wkEnd?' wkend':'')+'"><td class="dh'+(wknd?' we':'')+'">'
       +DAYS[wd].toUpperCase()+'</td>';
     for(let b=0;b<8;b++){
       const key=iso(dates[d])+','+b;
@@ -332,6 +341,7 @@ function render(){
         +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
       const solo = ev!==undefined;
       const same=(dd,bb)=>{ if(dd<0||dd>=dates.length||bb<0||bb>7) return false;
+        if(dd!==d && dow(dates[Math.max(d,dd)])===WK0) return false;   /* never join across the week break */
         if(EV()[iso(dates[dd])+','+bb]!==undefined) return false;
         return freeOf(CFG.gm,dd,bb,dates)||countFree(dd,bb,dates)>0; };
       const sty=(ev!==undefined&&seats>=MIN)?'solid':'dashed';
