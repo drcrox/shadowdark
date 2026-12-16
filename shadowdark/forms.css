@@ -1,0 +1,7 @@
+/* Browser autofill paints fields white/blue. Keep them the site's dark with bone text. */
+html{color-scheme:dark}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,
+textarea:-webkit-autofill,select:-webkit-autofill{
+  -webkit-box-shadow:0 0 0 1000px #0d0d0d inset!important;box-shadow:0 0 0 1000px #0d0d0d inset!important;
+  -webkit-text-fill-color:#c7bfb0!important;caret-color:#ded6c5;
+  transition:background-color 9999s ease-in-out 0s}

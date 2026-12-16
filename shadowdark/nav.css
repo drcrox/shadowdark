@@ -5,13 +5,13 @@ html body .menu{position:fixed!important;left:50%;transform:translateX(-50%);bot
   background:#070707!important;z-index:50}
 html body .menu nav{display:flex!important;flex-wrap:nowrap!important;gap:0!important;padding:0!important;width:auto}
 html body .menu nav :is(a,button){flex:1 1 0!important;min-width:0!important;min-height:44px!important;
-  margin:-1px 0 0!important;padding:0 2px!important;height:46px!important;box-sizing:border-box;line-height:45px!important;
+  margin:-1px 0 0!important;padding:0 1px!important;height:46px!important;box-sizing:border-box;line-height:45px!important;
   border:1px solid transparent!important;border-top:0!important;border-image:none!important;
-  font-size:11px!important;letter-spacing:.12em;text-transform:uppercase!important;text-align:center!important;
+  font-size:10px!important;letter-spacing:.03em;text-transform:uppercase!important;text-align:center!important;
   color:#6c6860;opacity:1;background:none;white-space:nowrap;overflow:hidden}
 html body .menu nav a.on{border-color:#ded6c5!important;background:#0f0f0e;color:#ded6c5;box-shadow:0 0 8px rgba(222,214,197,.18)}
 html body .menu nav :is(a,button):hover{color:#ded6c5}
-html body .menu nav button{flex:0 0 auto!important;padding-left:10px!important;padding-right:10px!important;color:#58554d}
+html body .menu nav button{flex:0 0 auto!important;padding-left:7px!important;padding-right:7px!important;color:#58554d}
 html body .wrap .menu nav .btn,html body .menu nav a{text-transform:uppercase!important}
 html body{padding-bottom:64px!important}
 /* the calendar page restyles every .btn with its own frame; the bar's Sign off is plain */

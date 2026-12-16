@@ -97,12 +97,13 @@ function view(){
       <p class="small muted rq-priv">Only the GM can see your phone number and your email.
          Other players never see either one unless you turn that on yourself later.</p>
       <label>Choose a password</label>
-      <input name="pw" type="password" autocomplete="new-password" maxlength="72"
+      <input name="pw" type="${st.showpw?'text':'password'}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72"
              value="${esc(st.pw)}">
       <div id="pwrules">${pwChecklist(st.pw)}</div>
       <label>Type it again</label>
-      <input name="pw2" type="password" autocomplete="new-password" maxlength="72"
+      <input name="pw2" type="${st.showpw?'text':'password'}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="72"
              value="${esc(st.pw2)}">
+      <label class="chk" style="display:flex;align-items:center;margin:.5rem 0"><input type="checkbox" id="showpw" ${st.showpw?'checked':''}> Show password</label>
       <p class="small muted">Passwords are case sensitive.</p>
       <label>Join code <span class="muted">(optional)</span></label>
       <input name="code" autocapitalize="none" autocorrect="off" spellcheck="false"
@@ -126,6 +127,12 @@ function grab(){
   if(f.pw) st.pw=f.pw.value; if(f.pw2) st.pw2=f.pw2.value;
   if(f.code) st.code=f.code.value;
 }
+document.addEventListener('change', e => {
+  if(e.target.id!=='showpw') return;
+  st.showpw = e.target.checked;
+  document.querySelectorAll('form[data-f=req] input[name=pw],form[data-f=req] input[name=pw2]')
+    .forEach(i => { i.type = st.showpw ? 'text' : 'password'; });
+});
 document.addEventListener('input', e => {
   if(e.target.name==='pw'){
     st.pw = e.target.value;

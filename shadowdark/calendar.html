@@ -71,7 +71,7 @@ table.mv tr.today td.dr{color:#ded6c5}
   border-image:url(v_sm.png) 10 round}
 table{border-collapse:separate;border-spacing:0;margin:0 auto;
   width:100%;table-layout:fixed}
-table.mv th{font-size:11px;letter-spacing:-.02em}
+table.mv th{font-size:10px;letter-spacing:-.05em}
 table.mv td.dr{width:46px;font-size:11px;color:#58554d;text-align:left;padding:0 0 0 5px}
 table.mv td.dh{width:46px;font-size:11px;color:#807b71;text-align:right;
   padding:0 5px 0 0;white-space:nowrap}
@@ -121,7 +121,7 @@ table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
-</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="nav.css?v=1"><link rel="stylesheet" href="sel.css?v=1"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
+</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="forms.css?v=1"><link rel="stylesheet" href="nav.css?v=1"><link rel="stylesheet" href="sel.css?v=1"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
 <div class="who" id="navwho"></div>
@@ -138,7 +138,7 @@ a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotte
 const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   key:'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',
   gm:'dr.crox.gm@gmail.com'};
-const TOKEN='wm-token-v1', BUILD='10:53 eee1f99';
+const TOKEN='wm-token-v1';
 /* "acting as" is shared with the other tabs through sessionStorage (same key
    app.js uses), so picking a testee here carries over to Crawlers, Profile
    and Users, and the other way round. Only testees are ever stored. */
@@ -265,8 +265,6 @@ function render(){
   const gmSel = isGM() && who===null && gmMode==='avail';
   const target = isGM() ? (who||CFG.gm) : ME;
   let h=(isGM()&&who&&testee(who)) ? '<div class="actbar"><span>ACTING AS '+esc((testee(who).name||who))+'</span><button class="btn" data-ret="1">Return to GM</button></div>' : '';
-  h+='<div class="note"><b>CALENDAR</b> <span style="color:#555">build '+BUILD
-    +'</span></div>';
   h+='<div class="panel grid">';
   { const sj = isGM() ? (who ? ((DB.users||[]).find(u=>u.email===who)||{}) : {name:'GM'}) : ((DB.users||[]).find(u=>u.email===ME)||{});
     const nowIso=iso(new Date()), onScreen=nowIso>=iso(dates[0])&&nowIso<=iso(dates[dates.length-1]);
@@ -275,12 +273,12 @@ function render(){
       for(let k=0;k<7;k++) meter+='<u'+(k<=gwk?' class="on"':'')+'></u>'; meter+='</div>'; }
     const mo = dates[0].toLocaleDateString(undefined,{month:'short',year:'numeric'}).toUpperCase();
     h+='<div class="pbtop"><b>CALENDAR</b><s>'+esc(mo)+'</s>'+meter+'<span>'
-      +esc((sj.name||String(sj.email||'').split('@')[0]||'').toUpperCase().slice(0,10))+'</span></div>'; }
+      +esc((sj.name||String(sj.email||'').split('@')[0]||'').replace(/^\[TESTEE\]\s*/i,'').toUpperCase().slice(0,10))+'</span></div>'; }
   if(isGM()){
     h+='<div class="lab">VIEWING AS</div><div class="row">';
     h+='<button class="btn'+(who===null?' on':'')+'" data-who="">GM</button>';
     roster().forEach(u=>{ h+='<button class="btn'+(who===u.email?' on':'')
-      +'" data-who="'+u.email+'">'+(u.name||u.email.split('@')[0]).slice(0,6)+'</button>'; });
+      +'" data-who="'+u.email+'">'+(u.name||u.email.split('@')[0]).replace(/^\[TESTEE\]\s*/i,'').slice(0,8)+'</button>'; });
     h+='</div>';
     if(!roster().length) h+='<div class="lab" style="color:#8a6a2a">'
       +'No players yet — tap Add test players below.</div>';

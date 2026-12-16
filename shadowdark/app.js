@@ -374,7 +374,8 @@ function authView(){
           <input name="email" type="text" inputmode="email" autocapitalize="none"
                  autocorrect="off" spellcheck="false" autocomplete="username" required></label>
         <label class="f2"><span>Password</span>
-          <input name="password" type="password" autocomplete="current-password" required></label>
+          <input name="password" data-pw type="password" autocomplete="current-password" required></label>
+        <label class="chk" style="display:flex;align-items:center;margin:.5rem 0"><input type="checkbox" onchange="this.closest('form').querySelectorAll('[data-pw]').forEach(i=>{i.type=this.checked?'text':'password'})"> Show password</label>
         <button type="submit" class="btn" ${ui.busy?'disabled':''}>${ui.busy?'Checking...':'Log in'}</button>
       </form>
       ${ui.loginErr ? `<div class="err">${esc(ui.loginErr)}</div>` : ''}
@@ -485,10 +486,11 @@ function profileCard(){
     <form data-f="ownpw" style="margin-top:1.5rem" autocomplete="off">
       <label>Change your password</label>
       ${db.mustChange ? '<p class="small">Your password was reset for you. Pick a new one.</p>'
-        : '<input name="old" type="password" autocomplete="current-password" placeholder="current password" required>'}
-      <input name="pw" type="password" autocomplete="new-password" placeholder="new password" maxlength="72" required>
+        : '<input name="old" data-pw type="password" autocomplete="current-password" placeholder="current password" required>'}
+      <input name="pw" data-pw type="password" autocomplete="new-password" placeholder="new password" maxlength="72" required>
       <div id="pwrules">${pwChecklist('')}</div>
-      <input name="pw2" type="password" autocomplete="new-password" placeholder="type it again" maxlength="72" required>
+      <input name="pw2" data-pw type="password" autocomplete="new-password" placeholder="type it again" maxlength="72" required>
+      <label class="chk" style="display:flex;align-items:center;margin:.5rem 0"><input type="checkbox" onchange="this.closest('form').querySelectorAll('[data-pw]').forEach(i=>{i.type=this.checked?'text':'password'})"> Show password</label>
       <p><button class="btn" type="submit">Change password</button>
         ${ui.pwMsg?' <span class="small">'+esc(ui.pwMsg)+'</span>':''}</p>
     </form>
