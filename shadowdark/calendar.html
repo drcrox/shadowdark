@@ -34,19 +34,18 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .pbtop s{text-decoration:none;padding:3px 8px;border:1px solid #514e48;white-space:nowrap}
 .pbtop span{white-space:nowrap}
 .wkgap td{height:12px;padding:0}
-.wkh td{padding:0 8px 8px;border:1px solid var(--wc,#514e48);border-bottom:0}
+.wkh td{padding:0 8px 8px}
 .wkh:first-of-type td{padding-top:0}
 .wkb{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#6c6860;margin-top:-9px}
-.wkb span{padding:1px 8px;background:#070707;border:1px solid var(--wc,#514e48);white-space:nowrap}
+.wkb{position:relative;z-index:2}
+.wkb span{background:#070707;white-space:nowrap}
 .wkb i{flex:1}
 .wkb em{font-style:normal;color:#ded6c5;white-space:nowrap;background:#070707;padding:1px 6px}
 .wk-fut{--wc:#514e48}.wk-past{--wc:#3a3833}.wk-cur{--wc:#ded6c5}
 .wk-cur .wkb span{background:#ded6c5;color:#0b0b0b}
 .wk-past .wkb span{color:#58554d}
-table.mv tr.wk-fut td.dh,table.mv tr.wk-past td.dh,table.mv tr.wk-cur td.dh{border-left:1px solid var(--wc);padding-left:8px}
-table.mv tr.wk-fut td.dr,table.mv tr.wk-past td.dr,table.mv tr.wk-cur td.dr{border-right:1px solid var(--wc);padding-right:8px}
-table.mv tr.wkend td{border-bottom:1px solid var(--wc)}
-table.mv tr.wkend td.c,table.mv tr.wkend td:has(.c){border-bottom-color:var(--wc)}
+table.mv tr.wk-fut td.dh,table.mv tr.wk-past td.dh,table.mv tr.wk-cur td.dh{padding-left:8px}
+table.mv tr.wk-fut td.dr,table.mv tr.wk-past td.dr,table.mv tr.wk-cur td.dr{padding-right:8px}
 .meter{flex:1;display:flex;gap:3px;align-items:center}
 .meter u{flex:1;height:8px;border:1px solid #514e48;text-decoration:none}
 .meter u.on{background:#ded6c5;border-color:#ded6c5}
@@ -121,7 +120,8 @@ table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
-</style><link rel="stylesheet" href="font.css?v=1"><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=3"><link rel="stylesheet" href="sel.css?v=2"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
+</style><link rel="stylesheet" href="font.css?v=1">
+<link rel="stylesheet" href="soft.css?v=4"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=4"><link rel="stylesheet" href="sel.css?v=2"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
 <div class="who" id="navwho"></div>
@@ -259,6 +259,26 @@ async function persist(){
   }catch(e){ st('could not save: '+e.message, 3000); }
   saving=false;
 }
+
+function drawWeekBoxes(){
+  app.querySelectorAll('.wkbox').forEach(e=>e.remove());
+  const t=app.querySelector('table.mv'); if(!t) return;
+  const host=t.closest('.panel')||app; if(getComputedStyle(host).position==='static') host.style.position='relative';
+  const hr=host.getBoundingClientRect(), tr=t.getBoundingClientRect();
+  let start=null,cls='';
+  [...t.rows].forEach(r=>{
+    if(r.classList.contains('wkh')){start=r;cls=['wk-cur','wk-past','wk-fut'].find(c=>r.classList.contains(c))||'wk-fut';}
+    if(r.classList.contains('wkend')&&start){
+      const a=start.getBoundingClientRect(), z=r.getBoundingClientRect(), b=document.createElement('div');
+      b.className='wkbox '+cls;
+      b.style.left=(tr.left-hr.left-3)+'px'; b.style.width=(tr.width+6)+'px';
+      b.style.top=(a.top-hr.top-3)+'px'; b.style.height=(z.bottom-a.top+6)+'px';
+      host.insertBefore(b,host.firstChild); start=null;
+    }
+  });
+}
+window.addEventListener('resize',()=>{try{drawWeekBoxes()}catch(e){}});
+try{document.fonts&&document.fonts.ready.then(()=>{try{drawWeekBoxes()}catch(e){}})}catch(e){}
 function render(){
   const app=document.getElementById('app'), dates=weekDates();
   const subj = isGM() ? (who||CFG.gm) : ME;
@@ -428,6 +448,7 @@ function render(){
     +'</div></div>';
   h+=keyBlock();
   app.innerHTML=h;
+  try{drawWeekBoxes()}catch(e){}
   paintWho();
 }
 function paintWho(){
