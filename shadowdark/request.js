@@ -222,10 +222,12 @@ async function submit(){
         { email: st.email, phone: st.phone, rec: st.rec })); }catch(_){}
       st.done=true;
     } else st.err =
-        r && r.error==='full'   ? 'The GM has too many open requests right now. Try again later.'
-      : r && r.error==='weak'   ? 'That password does not meet all four rules.'
-      : r && r.error==='exists' ? 'There is already an account for that email. Try logging in.'
-      : 'Something was not valid. Check your email and name.';
+        r && r.error==='full'    ? 'The GM has too many open requests right now. Try again later.'
+      : r && r.error==='weak'    ? 'That password does not meet all four rules.'
+      : r && r.error==='exists'  ? 'There is already an account for that email. Try logging in instead.'
+      : r && r.error==='invalid' ? 'Check the email address and display name.'
+      : r && r.error           ? 'The server refused that (' + r.error + '). Tell the GM.'
+      : 'Could not send that. Try again, and tell the GM if it keeps failing.';
   }catch(err){ st.busy=false; st.err='Could not reach the server. Try again in a moment.'; }
   render();
 }
