@@ -217,9 +217,9 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'map': 'map.html', 'calendar': 'calendar.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
+const PAGE_FILES = {'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
-const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'calendar.html'; };
+const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'rumors.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
 const ui = { pwMsg:'', avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
@@ -320,15 +320,15 @@ function render(){
     ${actBar()}
     <div class="card menu">
       <nav>
+        <a href="rumors.html" class="${ui.view==='rumors'?'on':''}">Rumors</a>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">Calendar</a>
-        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">Crawlers</a>
-        <a href="profile.html" class="${ui.view==='settings'?'on':''}">Profile</a>
-        ${isRealGM()?`<a href="users.html" class="${ui.view==='members'?'on':''}">Users</a>`:''}
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">Roster</a>
+        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}">Profile</a>
         <button data-a="signout" class="btn">Sign off</button>
       </nav>
     </div>
-    <main class="${ui.view==='chars'||ui.view==='edit'?'pgframe':''}">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : editView()
+    <main class="${ui.view==='chars'||ui.view==='edit'||ui.view==='rumors'||(isRealGM()&&(ui.view==='settings'||ui.view==='members'))?'pgframe':''}">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
+      ui.view==='rumors' ? rumorsView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
     <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
@@ -575,6 +575,14 @@ function availEditor(){
 }
 
 function settingsView(){
+  /* the GM's Users page lives here as a second sub-tab */
+  if(isRealGM()){
+    const tab = ui.ptab || (ui.view==='members' || new URLSearchParams(location.search).get('tab')==='users' ? 'users' : 'me');
+    const sub = `<div class="subtabs"><button class="btn sm${tab==='me'?' on':''}" data-a="ptab" data-v="me">My profile</button>`
+      + `<button class="btn sm${tab==='users'?' on':''}" data-a="ptab" data-v="users">Users</button></div>`;
+    if(tab==='users') return sub + usersPage();
+    return sub + profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
+  }
   return profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
     + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
@@ -821,28 +829,28 @@ function dayPanel(s){
 }
 
 function rosterStats(em){
-  const mine = db.chars.filter(c=>c.owner===em);
+  const mine = db.chars.filter(c=>c.owner===em && !c.lost);
   const lost = mine.filter(c=>c.lost);
   return { rolled: mine.length, lost: lost.length, living: mine.length - lost.length, chars: mine };
 }
 function rosterRow(u){
   const s = rosterStats(u.email), me = u.email===db.session;
-  const open = ui.roster !== u.email;   // everyone expanded unless collapsed
+  /* a collapsible list: your own player row starts open, the rest closed */
+  ui.rosterOpen = ui.rosterOpen || {};
+  const open = (u.email in ui.rosterOpen) ? ui.rosterOpen[u.email] : me;
   const sorted = s.chars.slice().sort((a,b)=>
     (!!a.lost - !!b.lost) || (b.level||0)-(a.level||0) || String(a.name).localeCompare(String(b.name)));
-  return `<div class="rost${me?' me':''}">
+  const dead = db.chars.filter(c=>c.owner===u.email && c.lost).length;
+  const counts = (s.chars.length ? s.chars.length + ' character' + (s.chars.length===1?'':'s') : 'no characters') + (dead ? ' &middot; ' + dead + ' fallen' : '');
+  return `<div class="rost${me?' me':''}${open?' open':''}">
     <div class="rhead" data-a="rosterToggle" data-v="${esc(u.email)}">
+      <span class="rtog">${open?'&#9662;':'&#9656;'}</span>
       <div class="rname">${esc(u.name)}${u.test?' <span class="losttag">testee</span>':''}${me?' <span class="muted small">(you)</span>':''}</div>
-      <div class="rstats">
-        <span><b>${u.joined?esc(dayStr(u.joined)):'&mdash;'}</b><i>joined</i></span>
-        <span><b>${s.rolled}</b><i>characters</i></span>
-        <span><b>${s.lost}</b><i>lost</i></span>
-      </div>
-      <div class="rtog">${open?'&minus;':'+'}</div>
+      <div class="rcount">${counts}</div>
     </div>
     ${open ? (sorted.length
       ? `<div class="chars">${sorted.map(c=>charCard(c)).join('')}</div>`
-      : `<div class="card muted">No crawlers yet.</div>`) : ''}
+      : `<div class="rnone muted">No characters yet.</div>`) : ''}
   </div>`;
 }
 function charsView(){
@@ -857,8 +865,12 @@ function charsView(){
   const gmChars = (db.session===CFG.gmEmail)
     ? db.chars.filter(c=>c.owner===CFG.gmEmail).sort((a,b)=>(!!a.lost - !!b.lost)||String(a.name).localeCompare(String(b.name)))
     : [];
-  const orphans = db.chars.filter(c=>c.owner!==CFG.gmEmail && !shown.has(c.owner));
-  return `${artTitle("Roster")}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="charNew">+ New character</button></div>`}
+  const orphans = db.chars.filter(c=>c.owner!==CFG.gmEmail && !shown.has(c.owner) && !c.lost);
+  const fallen = db.chars.filter(c=>c.lost && c.owner!==CFG.gmEmail);
+  const sub = `<div class="subtabs"><button class="btn sm${ui.rtab!=='grave'?' on':''}" data-a="rtab" data-v="living">Roster</button>`
+    + `<button class="btn sm${ui.rtab==='grave'?' on':''}" data-a="rtab" data-v="grave">Graveyard${fallen.length?' ('+fallen.length+')':''}</button></div>`;
+  if(ui.rtab==='grave') return sub + graveyardView(fallen);
+  return `${sub}${artTitle("Roster")}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="charNew">+ New character</button></div>`}
   ${gmChars.length ? `<div class="rost"><div class="rhead" style="cursor:default"><div class="rname">On the GM account</div>
       <div class="rstats"><span><b>${gmChars.length}</b><i>left over</i></span></div><div class="rtog"></div></div>
     <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
@@ -869,6 +881,19 @@ function charsView(){
   ${orphans.length ? `<div class="rost"><div class="rhead"><div class="rname">Unclaimed</div>
       <div class="rstats"><span><b>${orphans.length}</b><i>characters</i></span></div><div class="rtog"></div></div>
     <div class="chars">${orphans.map(c=>charCard(c)).join('')}</div></div>` : ''}`;
+}
+function graveyardView(fallen){
+  const list = fallen.slice().sort((a,b)=>(+b.lost||0)-(+a.lost||0));
+  const when = c => { const t = +c.lost; return t > 1 ? new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : ''; };
+  return `${artTitle('Graveyard')}
+    ${list.length ? `<div class="grave">${list.map(c => {
+      const L = charLines(c);
+      return `<div class="gr">
+        <div class="chtop"><h3><s>${esc(c.name)||'Unnamed'}</s>${L.lvl}</h3>${isGM()?`<span class="chacts"><button class="btn sm danger" data-a="delChar" data-c="${esc(c.id)}">&times;</button></span>`:''}</div>
+        <div class="grby">${esc(ownerName(c.owner))}${when(c) ? ' &middot; fell ' + esc(when(c)) : ''}</div>
+        ${L.body}
+        ${String(c.notes||'').trim() ? `<div class="chnote">${esc(c.notes).replace(/\n/g,'<br>')}</div>` : ''}
+      </div>`; }).join('')}</div>` : '<div class="muted" style="padding:.4rem 0 .8rem">Nobody has fallen yet.</div>'}`;
 }
 const ownerName = em => { const u = db.users.find(x=>x.email===em); return u ? u.name : em; };
 /* ============ RULES DATA (Shadowdark RPG v4.9.2) ============ */
@@ -1650,7 +1675,7 @@ document.addEventListener('click', e => {
   else if(a==='actAs'){ if(!isGM()) return; const em = t.dataset.e; if(!db.users.some(u=>u.email===em&&u.test)) return; ui.actAs = em; ssSet('sd-actas',em); db.session = em; ui.editing = null; ui.sel = null; go('calendar.html'); return; }
   else if(a==='calEdit'){ ui.calEdit = !ui.calEdit; }
   else if(a==='reqOk'||a==='reqNo'){ resolveReq(t.dataset.r, a==='reqOk'); return; }
-  else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; ui.editing = null; ui.sel = null; go('users.html'); return; }
+  else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; ui.editing = null; ui.sel = null; go('profile.html?tab=users'); return; }
   else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
   else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
   else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
@@ -1663,7 +1688,7 @@ document.addEventListener('click', e => {
   else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
   else if(a==='newChar'){ if(isGM()) return; ui.pchar = blankChar(); }
   else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.pchar = JSON.parse(JSON.stringify(ch)); }
-  else if(a==='rosterToggle'){ ui.roster = ui.roster===t.dataset.v ? null : t.dataset.v; }
+  else if(a==='rosterToggle'){ ui.rosterOpen = ui.rosterOpen || {}; const em = t.dataset.v; const cur = (em in ui.rosterOpen) ? ui.rosterOpen[em] : em===db.session; ui.rosterOpen[em] = !cur; }
   else if(a==='lostChar'){ if(!isGM()) return; const lc = charById(t.dataset.c);
     if(!lc || (lc.owner!==db.session && !isGM())) return;
     lc.lost = Date.now(); lc.lostBy = db.session;
@@ -2185,19 +2210,25 @@ function modOf(n){ const m = Math.floor((n - 10) / 2); return (m >= 0 ? '+' : ''
 const chDeity = c => c.deity || (c.choices && c.choices.deity) || '';
 const CH_DEITIES = [].concat(...Object.values(DEITIES));
 /* A character is just a name, race, class, alignment, deity, level and a note. No sheet. */
+/* Name - lvl N / Race Class / Alignment - Deity */
+function charLines(c){
+  const cls = c.class==='None' ? '' : c.class;
+  const lvl = String(c.level==null?'':c.level).trim();
+  const l2 = [c.ancestry, cls].filter(x=>String(x||'').trim()).join(' ');
+  const l3 = [c.alignment, chDeity(c)].filter(x=>String(x||'').trim()).join(' - ');
+  return { lvl: lvl ? ' <span class="chlvl">- lvl ' + esc(lvl) + '</span>' : '',
+           body: (l2 ? `<div class="chline">${esc(l2)}</div>` : '') + (l3 ? `<div class="chline">${esc(l3)}</div>` : '') };
+}
 function plainCard(c){
   const mine = c.owner === db.session;
-  const cls = c.class==='None' ? '' : c.class;
-  const bits = [[c.ancestry, cls].filter(x=>String(x||'').trim()).join(' '),
-                String(c.level||'').trim() ? 'Level ' + c.level : '',
-                c.alignment, chDeity(c)].filter(x=>String(x||'').trim());
+  const L = charLines(c);
   return `<div class="card char simple${c.lost?' lost':''}" data-cid="${esc(c.id)}">
-    <div class="chtop"><h3>${esc(c.name) || 'Unnamed'}${c.lost ? ' <span class="losttag">lost</span>' : ''}</h3>
+    <div class="chtop"><h3>${esc(c.name) || 'Unnamed'}${L.lvl}${c.lost ? ' <span class="losttag">lost</span>' : ''}</h3>
     ${(mine || isGM()) ? `<span class="chacts">
       <button class="btn sm" data-a="charEdit" data-v="${esc(c.id)}">Edit</button>
       ${isGM() && !c.lost ? `<button class="btn sm ghost" data-a="charLost" data-v="${esc(c.id)}">Lost</button>` : ''}
       ${isGM() ? `<button class="btn sm danger" data-a="delChar" data-c="${esc(c.id)}">&times;</button>` : ''}</span>` : ''}</div>
-    <div class="chline">${bits.length ? bits.map(esc).join(' <i>&middot;</i> ') : '<span class="muted">&mdash;</span>'}</div>
+    ${L.body}
     ${String(c.notes||'').trim() ? `<div class="chnote">${esc(c.notes).replace(/\n/g,'<br>')}</div>` : ''}
   </div>`;
 }
@@ -2294,3 +2325,122 @@ document.addEventListener('input', e => {
     }
   });
 })();
+
+
+/* ============ RUMORS ============
+   The GM posts rumors; every crawl starts from one. Scheduling happens on the
+   calendar (calendar.html?rumor=ID), in slots the GM has marked free. */
+const todayYmd = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const rumorLive = r => !r.retired && !(r.expires && r.expires < todayYmd());
+function blankRumor(){ return { id: uid(), title:'', text:'', where:'', max:'6', expires:'', retired:false, at: Date.now() }; }
+function rumorCrawls(id){
+  const ev = db.ev2 || {}, t = todayYmd();
+  return Object.keys(ev).filter(k => ev[k] && ev[k].rumor === id && k.split(',')[0] >= t).sort();
+}
+const RBLOCKS = [570,660,750,840,930,1020,1110,1200];
+const rHHMM = m => String(Math.floor(m/60)).padStart(2,'0')+String(m%60).padStart(2,'0');
+function rumorCard(r){
+  const gm = isGM(), live = rumorLive(r), ev = db.ev2 || {};
+  const crawls = rumorCrawls(r.id).map(k => { const [d,b] = k.split(','), e = ev[k], n = (e.seats||[]).length;
+    const mine = (e.seats||[]).includes(db.session);
+    return `<li>${esc(shortDate(d))} ${rHHMM(RBLOCKS[+b])} <i>${n}/${e.max||6}${mine?' &middot; you':''}</i></li>`; }).join('');
+  const tags = [r.where ? esc(r.where) : '', 'party of ' + esc(r.max || 6),
+    r.expires ? (r.expires < todayYmd() ? 'expired' : 'until ' + esc(shortDate(r.expires))) : ''].filter(Boolean);
+  return `<div class="card rumor${live?'':' stale'}">
+    <h3>${esc(r.title) || 'Untitled rumor'}${r.retired?' <span class="losttag">retired</span>':''}</h3>
+    <div class="chline">${tags.join(' <i>&middot;</i> ')}</div>
+    ${String(r.text||'').trim() ? `<div class="rtext">${esc(r.text).replace(/\n/g,'<br>')}</div>` : ''}
+    ${crawls ? `<ul class="rcrawls">${crawls}</ul>` : ''}
+    <div class="cs-acts">${live ? `<a class="btn" href="calendar.html?rumor=${encodeURIComponent(r.id)}">Schedule a crawl</a>` : ''}
+      ${gm ? `<button class="btn sm ghost" data-a="rumEdit" data-v="${esc(r.id)}">Edit</button>
+        ${r.retired ? '' : `<button class="btn sm ghost" data-a="rumRetire" data-v="${esc(r.id)}">Retire</button>`}` : ''}</div>
+  </div>`;
+}
+function rumorForm(r){
+  const f = (l, k, attrs) => `<div class="cs-f"><label>${l}</label><input name="${k}" value="${esc(r[k]==null?'':r[k])}" autocomplete="off" ${attrs||''}></div>`;
+  return `<form class="card rumor" data-f="prumor">
+    <h3>${r.title ? esc(r.title) : 'New rumor'}</h3>
+    ${f('Title','title')}
+    <div class="cs-f"><label>The rumor</label><textarea name="text" placeholder="What the players hear">${esc(r.text||'')}</textarea></div>
+    ${f('Where','where','placeholder="A place or hex"')}
+    <div class="chgrid">
+      <div class="cs-f"><label>Party size</label><select name="max">${[2,3,4,5,6].map(n=>`<option ${String(n)===String(r.max||6)?'selected':''}>${n}</option>`).join('')}</select></div>
+      ${f('Expires','expires','type="date"')}
+    </div>
+    <div class="cs-acts"><button type="button" class="btn" data-a="rumSave">${r.retired?'Save and repost':'Post rumor'}</button>
+      <button type="button" class="btn ghost" data-a="rumCancel">Cancel</button></div>
+  </form>`;
+}
+function nextCrawlBlock(){
+  const ev = db.ev2 || {}, t = todayYmd();
+  const k = Object.keys(ev).filter(x => ev[x] && x.split(',')[0] >= t).sort()[0];
+  if(!k) return '';
+  const e = ev[k], [d,b] = k.split(','), seats = e.seats || [], max = e.max || 6;
+  const r = (db.rumors||[]).find(x => x.id === e.rumor);
+  const names = seats.map(em => { const u = db.users.find(x => x.email === em); return u ? u.name : String(em).split('@')[0]; });
+  const mine = seats.includes(db.session), full = seats.length >= max;
+  const status = seats.length < 2 ? 'needs ' + (2 - seats.length) + ' more to run' : full ? 'full' : 'on';
+  return `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
+    <b>${esc(shortDate(d))} &middot; ${rHHMM(RBLOCKS[+b])}</b>
+    <div class="nct">${esc(r ? r.title : 'Crawl')}${r && r.where ? ' <i>&middot; ' + esc(r.where) + '</i>' : ''}</div>
+    <div class="chline">${seats.length}/${max} &middot; ${status}${names.length ? ' &middot; ' + esc(names.join(', ')) : ''}</div>
+    ${isGM() ? '' : `<div class="cs-acts">${mine ? `<button class="btn sm ghost" data-a="rumSeat" data-k="${esc(k)}">Leave</button> <span class="muted small">you're on it</span>`
+      : full ? '' : `<button class="btn sm" data-a="rumSeat" data-k="${esc(k)}">Join</button>`}</div>`}
+  </div>`;
+}
+function rumorsView(){
+  const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
+  const live = all.filter(rumorLive), old = all.filter(r => !rumorLive(r));
+  return `${nextCrawlBlock()}${artTitle('Rumors')}
+    ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
+    ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
+    ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
+    ${isGM() && old.length ? `<div class="lab" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}`;
+}
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(!ui.prumor || !el.name || !el.closest || !el.closest('form[data-f=prumor]')) return;
+  ui.prumor[el.name] = el.value;
+}, true);
+document.addEventListener('change', e => {
+  const el = e.target;
+  if(!ui.prumor || !el.name || !el.closest || !el.closest('form[data-f=prumor]')) return;
+  ui.prumor[el.name] = el.value;
+}, true);
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if(!t) return;
+  const a = t.dataset.a;
+  if(a === 'rumNew'){ if(!isGM()) return; ui.prumor = blankRumor(); render(); return; }
+  if(a === 'rumEdit'){ if(!isGM()) return; const r = (db.rumors||[]).find(x => x.id === t.dataset.v);
+    if(r){ ui.prumor = JSON.parse(JSON.stringify(r)); render(); } return; }
+  if(a === 'rumCancel'){ ui.prumor = null; render(); return; }
+  if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
+  if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }
+  if(a === 'rumSeat'){
+    if(isGM()) return;
+    const e = (db.ev2||{})[t.dataset.k]; if(!e) return; e.seats = e.seats || [];
+    const i = e.seats.indexOf(db.session);
+    if(i >= 0) e.seats.splice(i,1);
+    else if(e.seats.length >= (e.max||6)){ ui.msg = 'That crawl is full.'; render(); return; }
+    else e.seats.push(db.session);
+    save(); render(); return;
+  }
+  if(a === 'rumSave'){
+    if(!isGM() || !ui.prumor) return;
+    const f = document.querySelector('form[data-f=prumor]');
+    if(f) f.querySelectorAll('[name]').forEach(el => ui.prumor[el.name] = el.value);
+    const r = ui.prumor;
+    if(!String(r.title||'').trim()){ ui.msg = 'Give the rumor a title.'; render(); return; }
+    r.retired = false;
+    db.rumors = db.rumors || [];
+    const i = db.rumors.findIndex(x => x.id === r.id);
+    if(i >= 0) db.rumors[i] = r; else db.rumors.push(r);
+    ui.prumor = null; save(); render(); return;
+  }
+  if(a === 'rumRetire'){
+    if(!isGM()) return;
+    const r = (db.rumors||[]).find(x => x.id === t.dataset.v);
+    if(r && confirm('Retire "' + (r.title||'this rumor') + '"? Players will stop seeing it. Crawls already booked stay on the calendar.')){ r.retired = true; save(); render(); }
+    return;
+  }
+});

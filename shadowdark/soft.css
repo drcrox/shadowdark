@@ -54,3 +54,46 @@ html body .char.simple .chline{font-size:.85rem;color:#b5ae9f;margin-top:2px}
 html body .char.simple .chline i{font-style:normal;color:#58554d}
 html body .char.simple .chnote{margin:.25rem 0 0!important;font-size:.82rem!important;color:#7d786d!important}
 html body .chars:has(>.char.simple){gap:2px!important;padding:.3rem 0!important}
+html body .card.rumor h3{margin:0 0 .2rem}
+html body .card.rumor .rtext{margin:.45rem 0;font-size:.9rem;line-height:1.5;color:#c7bfb0}
+html body .card.rumor .rcrawls{list-style:none;margin:.3rem 0;padding:0;font-size:.82rem;color:#b5ae9f}
+html body .card.rumor .rcrawls i{font-style:normal;color:#7d786d}
+html body .card.rumor .cs-acts{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin-top:.5rem}
+html body .card.rumor.stale{opacity:.55}
+html body .card.rumor .chline{font-size:.82rem;color:#7d786d}
+html body .card.nextcrawl{margin:0 0 .8rem}
+html body .card.nextcrawl b{display:block;font-weight:400;font-size:1.15rem;color:#ded6c5;margin:.15rem 0}
+html body .card.nextcrawl .nct{color:#c7bfb0}
+html body .card.nextcrawl .nct i{font-style:normal;color:#7d786d}
+html body .card.nextcrawl .cs-acts{display:flex;gap:.5rem;align-items:center;margin-top:.45rem}
+html body .subtabs{display:flex;gap:6px;margin:0 0 .8rem}
+html body .subtabs .btn{flex:1}
+/* smaller buttons site-wide (the tab bar keeps its own sizing) */
+html body .btn:not(.menu *),html body .wrap button.btn:not(.menu *),html body a.btn:not(.menu *){min-height:34px!important;height:auto;padding:3px 12px!important;font-size:13px!important;line-height:1.25!important}
+html body .btn.sm:not(.menu *),html body .wrap button.btn.sm:not(.menu *){min-height:28px!important;padding:2px 9px!important;font-size:12px!important}
+html body .wk button{min-height:0!important;padding:3px 10px!important;font-size:12px!important}
+html body .upc .btn{flex:0 0 auto!important;width:auto!important}
+/* roster as a collapsible list: one rule per player, characters as indented lines, no boxes */
+html body .rost{border:0!important;border-image:none!important;margin:0!important;border-bottom:5px solid transparent!important;border-image:url(v_sm.png) 0 0 10 0 stretch!important}
+html body .rhead{border:0!important;border-image:none!important;display:flex!important;flex-wrap:nowrap!important;align-items:baseline;gap:.5rem;padding:.55rem 0!important;cursor:pointer}
+html body .rhead .rname{flex:1 1 auto!important;font-weight:400;color:#ded6c5}
+html body .rost:not(.open) .rhead .rname{color:#a29c90}
+html body .rhead .rtog{width:1rem;flex:0 0 1rem;color:#7d786d}
+html body .rhead .rcount{font-size:.78rem;color:#7d786d;white-space:nowrap}
+html body .rost .chars,html body .rost .chars:has(>.char.simple){padding:0 0 .5rem 1.5rem!important;display:block!important}
+html body .rost .rnone{padding:0 0 .6rem 1.5rem;font-size:.85rem}
+html body .rost .card.char.simple{border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;padding:.35rem 0 .45rem!important;margin:0!important}
+html body .rost .card.char.simple+.card.char.simple{border-top:1px dashed #2e2c29!important}
+html body .rost .card.char.simple h3{font-size:.95rem}
+/* graveyard */
+html body .grave .gr{padding:.5rem 0 .6rem;border-bottom:1px dashed #2e2c29}
+html body .grave .gr:last-child{border-bottom:0}
+html body .grave .chtop{display:flex;align-items:center;gap:.5rem}
+html body .grave h3{flex:1;margin:0;font-size:.95rem;color:#a29c90;text-decoration:line-through;text-decoration-thickness:1px}
+html body .grave .grby{font-size:.78rem;color:#7d786d;margin:.1rem 0}
+html body .grave .chline{font-size:.85rem;color:#8f897d}
+html body .grave .chnote{font-size:.82rem;color:#6c6860;margin-top:.2rem}
+html body .char.simple .chlvl,html body .grave .chlvl{font-size:.82rem;color:#a29c90;letter-spacing:.02em;text-transform:none}
+html body .char.simple .chline{margin-top:1px}
+html body .grave h3{text-decoration:none!important}
+html body .grave h3 s{text-decoration-thickness:1px}

@@ -71,6 +71,13 @@ table.mv tr.today td.dr{color:#ded6c5}
 table{border-collapse:separate;border-spacing:0;margin:0 auto;
   width:100%;table-layout:fixed}
 table.mv th{font-size:10px;letter-spacing:-.05em}
+table.mv.picking .c:not(.pick){opacity:.3}
+table.mv.picking .c.pick{cursor:pointer;outline:1px solid #ded6c5;outline-offset:-4px}
+.sched{margin:0 0 10px}.sched b{display:block;font-weight:400;font-size:17px;color:#ded6c5;margin:2px 0 4px}
+.sched p{margin:0 0 8px;font-size:13px;color:#999388}
+.upc .upx{display:flex;align-items:center;gap:8px;padding:6px 0}
+.upc .upw{flex:1;font-size:13px;color:#b5ae9f;line-height:1.35}.upc .upw b{font-weight:400;color:#ded6c5}
+.upc .upw i{font-style:normal;color:#7d786d;font-size:12px}
 /* times stacked hour over minutes, so they never run together on a narrow phone */
 table.mv th.tm{letter-spacing:0;line-height:1;padding:0 0 4px;white-space:nowrap;overflow:hidden}
 table.mv th.tm b{display:block;font-weight:400;font-size:11px;color:#a29c90}
@@ -125,14 +132,14 @@ html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=13"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=18"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script>
+<link rel="stylesheet" href="soft.css?v=22"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=19"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
 <div class="menu"><nav>
+<a href="rumors.html">Rumors</a>
 <a href="calendar.html" class="on">Calendar</a>
-<a href="crawlers.html">Crawlers</a>
+<a href="crawlers.html">Roster</a>
 <a href="profile.html">Profile</a>
-<a href="users.html" id="navusers" style="display:none">Users</a>
 <button class="btn" id="navout">Sign off</button>
 </nav></div></div>
 <div class="wrap" id="app"><div class="note">Loading&hellip;</div></div>
@@ -169,6 +176,12 @@ function st(t,ms){const e=document.getElementById('st');e.textContent=t;
 
 let DB=null, VER=null, ME=null, token=localStorage.getItem(TOKEN);
 let who=null, mode='week', gmMode='crawl', monthOff=0, saving=false;
+/* every crawl starts from a rumor: calendar.html?rumor=ID puts the calendar in booking mode */
+let RUM=new URLSearchParams(location.search).get('rumor');
+const todayIsoStr=()=>iso(new Date());
+const rumorById=id=>(DB.rumors||[]).find(r=>r.id===id);
+const rumorLive=r=>r&&!r.retired&&!(r.expires&&r.expires<todayIsoStr());
+function endBooking(){ RUM=null; try{history.replaceState(null,'',location.pathname);}catch(_){} }
 
 /* --- new keys only. the old calendar never reads these. --- */
 const REC=()=>DB.rec=DB.rec||{};
@@ -213,7 +226,7 @@ function keyBlock(){
           'crawl is on &mdash; ' + MIN + '+ signed up')
     + row(sw({gm:true,ev:true,seats:MAX,n:MAX,num:true}),
           'crawl is full &mdash; ' + MAX + ' seats taken')
-    + row(sw({gm:true,n:2},' me'), 'glowing inside: you are free then')
+    + (isGM()?'':row(sw({gm:true,n:2},' me'), 'glowing inside: you are free then'))
     + '</div>';
 }
 
@@ -297,20 +310,22 @@ function render(){
     const mo = dates[0].toLocaleDateString(undefined,{month:'short',year:'numeric'}).toUpperCase();
     h+='<div class="pbtop"><b>CALENDAR</b><s>'+esc(mo)+'</s>'+meter+'<span>'
       +esc((sj.name||String(sj.email||'').split('@')[0]||'').replace(/^\[TESTEE\]\s*/i,'').toUpperCase().slice(0,10))+'</span></div>'; }
-  h+='<div class="row">';
-  if(isGM() && who===null){
-    h+='<div class="lab">Click a cell to schedule or remove a crawl.</div>';
-  } else {
-
+  const booking=RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null;
+  if(RUM&&!booking) endBooking();
+  if(booking){
+    h+='<div class="sched"><div class="lab">SCHEDULING A CRAWL</div><b>'+esc(booking.title||'Untitled rumor')+'</b>'
+      +'<p>Tap a lit slot to book it. Lit slots are times the GM is free with nothing booked yet.</p>'
+      +'<button class="btn sm ghost" data-act="unbook">Cancel</button></div>';
+  } else if(isGM()){
+    h+='<div class="lab">Crawls start from a rumor. Tap a crawl to cancel it.</div>';
   }
-  h+='</div>';
   const f=dates[0];
   h+='<div class="wk"><button data-nav="-1">&lsaquo;</button><span>'
     +f.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</span><button data-nav="1">&rsaquo;</button></div>';
 
   /* days down, time across. the data is still (day, block); only the axes moved,
      so the merge borders swap: up/down is now the next day, left/right the next block. */
-  h+='<table class="mv"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'<col class="cdh"></colgroup>';
+  h+='<table class="mv'+(booking?' picking':'')+'"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'<col class="cdh"></colgroup>';
   let tmh='<td class="dh"></td>';
   for(let b=0;b<8;b++) {const t=hhmm(BLOCKS[b]); tmh+='<th class="tm" title="'+h12(BLOCKS[b])+'"><b>'+t.slice(0,2)+'</b><i>'+t.slice(2)+'</i></th>';}
   tmh+='<td class="dh"></td>';
@@ -344,7 +359,8 @@ function render(){
       let cls='c';
       if(!boxed&&!filled) cls+=' e';
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
-      if(freeOf(target,d,b,dates)) cls+=' me';
+      if(booking && ev===undefined && gmOK && iso(dates[d])>=todayIso) cls+=' pick';
+      if(!isGM() && freeOf(target,d,b,dates)) cls+=' me';   /* the GM's own free slots are already boxed */
       const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
       const g = filled?lvl/MAX:0;
       let fill='background-color:'+bg+';';
@@ -434,10 +450,25 @@ function render(){
       +(nPlZero()?'':'<span title="you and '+MIN+'+ players free, nothing booked">OPEN '+openSlots+'</span>')
       +(booked?'<span title="seats still free on booked crawls">SEATS '+seatsToFill+'</span>':'')+'</div>'; }
   h+='</div>';
+  { const ks=Object.keys(EV()).filter(k=>k.split(',')[0]>=todayIso).sort();
+    if(ks.length){
+      h+='<div class="panel upc"><div class="lab">UPCOMING CRAWLS</div>';
+      ks.forEach(k=>{ const ev=EV()[k], dd=new Date(k.split(',')[0]+'T00:00'), seats=ev.seats||[], r=rumorById(ev.rumor);
+        const names=seats.map(e=>{const u=(DB.users||[]).find(x=>x.email===e);return u?u.name:String(e).split('@')[0];});
+        const mine=seats.includes(ME), full=seats.length>=(ev.max||MAX);
+        h+='<div class="upx"><div class="upw"><b>'+DAYS[dow(dd)].toUpperCase()+' '+dd.getDate()+' '+hhmm(BLOCKS[+k.split(',')[1]])+'</b> '
+          +esc(r?r.title:'Crawl')+'<br><i>'+seats.length+'/'+(ev.max||MAX)+(seats.length<MIN?' &middot; needs '+(MIN-seats.length)+' more':' &middot; on')
+          +(names.length?' &middot; '+esc(names.join(', ')):'')+'</i></div>'
+          +(isGM()?'<button class="btn sm ghost" data-act="cancel" data-k="'+k+'">Cancel</button>'
+            :mine?'<button class="btn sm ghost" data-act="seat" data-k="'+k+'">Leave</button>'
+            :full?'<span class="muted">full</span>':'<button class="btn sm" data-act="seat" data-k="'+k+'">Join</button>')
+          +'</div>'; });
+      h+='</div>';
+    } }
   h+='<div class="panel"><div class="key">'
-    +(isGM()&&who===null&&gmMode==='crawl'
-      ?'<b>Tap</b> a slot you are free on to put a crawl there.'
-      :'<b>Tap a crawl</b> to take a seat or give it up.')
+    +(isGM()
+      ?'Crawls are booked from the <b>Rumors</b> tab.'
+      :'<b>Tap a crawl</b> to take a seat or give it up. Start a new one from the <b>Rumors</b> tab.')
     +'<br>Set your own availability on your <b>Profile</b> page.'
     +'</div></div>';
   h+=keyBlock();
@@ -481,6 +512,20 @@ document.addEventListener('click',async e=>{
       });
       render(); await persist(); st('six test players added'); return;
     }
+    if(a.dataset.act==='unbook'){ endBooking(); render(); return; }
+    if(a.dataset.act==='seat' && !isGM()){
+      const ev=EV()[a.dataset.k]; if(!ev) return; ev.seats=ev.seats||[];
+      const i=ev.seats.indexOf(ME);
+      if(i>=0){ ev.seats.splice(i,1); st('seat given up'); }
+      else if(ev.seats.length>=(ev.max||MAX)){ st('that crawl is full'); return; }
+      else { ev.seats.push(ME); st('you are on the crawl'); }
+      render(); await persist(); return;
+    }
+    if(a.dataset.act==='cancel' && isGM()){
+      const ev=EV()[a.dataset.k]; if(!ev) return;
+      if(!confirm('Cancel this crawl?'+((ev.seats||[]).length?' '+ev.seats.length+' signed up.':''))) return;
+      delete EV()[a.dataset.k]; st('crawl cancelled'); render(); await persist(); return;
+    }
     if(a.dataset.act==='clear'){
       if(mode==='usual'){ REC()[target]={}; }
       else for(let d=0;d<7;d++) for(let b=0;b<8;b++)
@@ -491,11 +536,18 @@ document.addEventListener('click',async e=>{
   const c=e.target.closest('.c'); if(!c) return;
   const d=+c.dataset.d, b=+c.dataset.b, dates=weekDates(), key=iso(dates[d])+','+b;
   const target=isGM()?(who||CFG.gm):ME;
-  if(isGM()&&who===null&&gmMode==='crawl'&&mode==='week'){
-    if(EV()[key]){ delete EV()[key]; st('crawl removed'); }
-    else if(!freeOf(CFG.gm,d,b,dates)) { st('you are not free then'); return; }
-    else { EV()[key]={seats:[],max:MAX}; st('crawl scheduled'); }
+  const booking=RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null;
+  if(booking){
+    if(iso(dates[d])<iso(new Date())){ st('that time has passed'); return; }
+    if(EV()[key]){ st('there is already a crawl then'); return; }
+    if(!freeOf(CFG.gm,d,b,dates)){ st('the GM is not free then'); return; }
+    EV()[key]={seats:isGM()?[]:[ME],max:+booking.max||MAX,rumor:booking.id};
+    endBooking(); st(isGM()?'crawl booked':'crawl booked, and you are on it',2400);
     render(); await persist(); return;
+  }
+  if(isGM()){
+    if(EV()[key]){ if(!confirm('Cancel this crawl?')) return; delete EV()[key]; st('crawl cancelled'); render(); await persist(); return; }
+    st('crawls start from a rumor: post one on the Rumors tab',2600); return;
   }
   const ev=EV()[key];
   if(mode==='week'&&ev){
@@ -518,7 +570,6 @@ document.addEventListener('click',async e=>{
       '<div class="note">Session expired. <a class="back" href="index.html">Sign in again</a>.</div>'; return; }
     DB=r.data||{}; VER=r.version; ME=r.email; who=null;
     { const a=ssGet(ACT_KEY); if(ME===CFG.gm && a && testee(a)) who=a; else ssSet(ACT_KEY,null); }
-    if(ME===CFG.gm) document.getElementById('navusers').style.display='';
     render();
   }catch(e){ document.getElementById('app').innerHTML=
     '<div class="note">Could not reach the server: '+e.message+'</div>'; }
