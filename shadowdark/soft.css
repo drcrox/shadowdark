@@ -107,3 +107,35 @@ html body .gamelook #gclookout b{display:block;font-weight:400;font-size:1.1rem;
 html body .gamelook #gclookout b i{font-style:normal;font-size:.85rem;color:#a29c90}
 html body .gamelook #gclookout .chline{font-size:.82rem;color:#7d786d}
 html body .gamelook #gclookout .gsky{margin-top:.2rem;font-size:.82rem;color:#c7bfb0}
+
+/* ===== one frame per page: sections inside it are split by hand-drawn rules, not boxed ===== */
+html body #app.wrap:has(>.panel){border:9px solid transparent;border-image:url(v_b4.png) 18 round;padding:6px 10px 4px!important;box-sizing:border-box}
+html body main.pgframe .card:not(.menu):not(.char):not(.rumor),html body #app.wrap>.panel{
+  border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;
+  margin:0!important;max-width:none!important;padding:.6rem 0 .9rem!important;
+  border-bottom:5px solid transparent!important;border-image:url(v_sm.png) 0 0 10 0 stretch!important}
+html body main.pgframe .card.rumor{border:0!important;border-image:none!important;background:none!important;margin:0!important;padding:.6rem 0 .9rem!important;
+  border-bottom:5px solid transparent!important;border-image:url(v_sm.png) 0 0 10 0 stretch!important}
+html body main.pgframe>.card:last-of-type,html body #app.wrap>.panel:last-of-type,html body main.pgframe .card.rumor:last-of-type{border-bottom:0!important;border-image:none!important}
+/* forms that pop up keep their own box */
+html body .pwrap .card,html body .pwrap form.card{border:9px solid transparent!important;border-image:url(v_b4.png) 18 round!important;background:#070707!important;padding:10px 12px!important;margin:0!important}
+html body main.pgframe .lab.sect{margin:.9rem 0 .2rem;letter-spacing:.1em}
+html body main.pgframe .ptitle{font-size:1rem;letter-spacing:.08em;margin:.2rem 0 .5rem}
+/* buttons: the main action is bright, ghosts stay dim */
+html body .btn:not(.ghost):not(.danger):not(.on):not(nav *),html body a.btn:not(.ghost):not(.on):not(nav *){color:#ded6c5!important;opacity:1!important}
+html body .btn.ghost{color:#8f897d!important}
+/* footer: one quiet line inside the bottom of the frame */
+html body .foot{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;margin:.4rem 0 0;padding:.5rem 0 .1rem;font-size:.72rem;color:#58554d;border-top:1px dashed #2a2825}
+html body .foot .who{margin:0!important;padding:0!important;color:#6c6860;font-size:.72rem!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0!important;border-image:none!important}
+html body .foot .badge{color:#a29c90}
+html body .foot{border-top:0!important}
+html body .menu nav button.btn,html body .wrap .menu nav button.btn{color:#58554d!important}
+/* group 2 */
+html body .mrow{padding:.55rem .7rem!important;gap:.6rem}
+html body .card.rumor .nw{white-space:nowrap}
+html body .card.rumor .rcrawls li{display:flex;justify-content:space-between;gap:.6rem;padding:2px 0;border-bottom:1px dashed #23211f}
+html body .card.rumor .rcrawls li:last-child{border-bottom:0}
+html body input:not([type=checkbox]):not([type=radio]),html body select{min-height:38px!important;height:38px;padding:4px 10px!important;font-size:16px!important;box-sizing:border-box}
+html body .cstat .srow b{min-width:2.6em!important}
+html body main.pgframe .mrow{border:0!important;border-image:none!important;background:none!important;padding:.5rem 0!important;margin:0!important;border-bottom:1px dashed #2e2c29!important}
+html body main.pgframe .mrow:last-child{border-bottom:0!important}

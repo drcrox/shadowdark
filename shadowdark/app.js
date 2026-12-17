@@ -346,12 +346,9 @@ function render(){
         <button data-a="signout" class="btn">Sign off</button>
       </nav>
     </div>
-    <main class="${ui.view==='chars'||ui.view==='edit'||ui.view==='rumors'||(isRealGM()&&(ui.view==='settings'||ui.view==='members'))?'pgframe':''}">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
+    <main class="pgframe">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
       ui.view==='rumors' ? rumorsView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
-    }</main>
-    <div class="bar" style="margin-top:1.5rem"></div>
-    <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
-    <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
+    }<div class="foot"><span class="who">${esc(me().name)}${isGM()?' <span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</span><span id="netstat">${esc(net.status||'saved')}</span></div></main>`;
   if(_bk){ const _nb = document.getElementById('bnkeep'); if(_nb) _nb.replaceWith(_bk); }
   ui.msg = '';
   frame(app);
@@ -495,11 +492,11 @@ function availView(){
 function profileCard(){
   const u = me();
   return `<div class="card" style="max-width:560px">
-    ${artTitle('Profile')}
     <form data-f="settings">
       <label>Display name</label><input name="name" value="${esc(u.name)}" required>
       <label>Phone number (optional)</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-123-4567" value="${esc(u.phone||'')}">
       <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other users (on crawl sign-ups and the member list)</label>
+      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showEmail" value="1" style="width:auto;min-height:0" ${u.showEmail?'checked':''}> Show my email to other players</label>
       <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
     </form>
     <form data-f="ownpw" style="margin-top:1.5rem" autocomplete="off">
@@ -751,12 +748,12 @@ function deleteTestUser(em){
 function testUsersBlock(){
   const tus = db.users.filter(u=>u.test); if(!tus.length && !isGM()) return '';
   const rows = tus.map(u => { const cs = db.chars.filter(c=>c.owner===u.email);
-    return `<div class="mrow"><div class="mi"><div class="me">${esc(u.name)}</div><div class="small muted">${cs.length?cs.map(c=>esc(c.name+' the '+c.ancestry+(c.class&&c.class!=='None'?' '+c.class:'')+' '+c.level)).join(' · '):'no crawlers'}</div></div>
-      ${isGM()?`<span style="display:flex;gap:.4rem"><button class="btn sm" data-a="actAs" data-e="${esc(u.email)}">Act as</button><button class="btn danger sm" data-a="delTest" data-e="${esc(u.email)}">Delete</button></span>`:'<span class="muted small">test</span>'}</div>`; }).join('');
+    return `<div class="mrow"><div class="mi"><div class="me">${esc(u.name)}</div><div class="small muted">${cs.length?cs.map(c=>esc(c.name+' the '+c.ancestry+(c.class&&c.class!=='None'?' '+c.class:'')+' '+c.level)).join(' · '):'no characters'}</div></div>
+      ${isGM()?`<span style="display:flex;gap:.4rem"><button class="btn sm" data-a="actAs" data-e="${esc(u.email)}">Act as</button><button class="btn danger sm" data-a="delTest" data-e="${esc(u.email)}">Delete</button></span>`:''}</div>`; }).join('');
   const opts = (a,b,sel) => Array.from({length:b-a+1},(_,i)=>`<option${a+i===sel?' selected':''}>${a+i}</option>`).join('');
-  return `<div style="margin-top:1.4rem"><div style="color:var(--green);letter-spacing:.08em">-- TEST USERS --</div>
-    <p class="small muted">${isGM()?'Fake users with fake crawlers for trying things out. Everyone can see them, marked [TESTEE]. They cannot log in.':'Fake users the GM uses for testing. They are marked [TESTEE].'}</p>
-    ${isGM()?`<form data-f="mkTest" class="row" style="align-items:flex-end"><div><label>Users</label><select name="n">${opts(1,5,2)}</select></div><div><label>Crawlers each</label><select name="k">${opts(0,3,2)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>`:''}
+  return `<div style="margin-top:1.4rem"><h2 class="ptitle">Test users</h2>
+    <p class="small muted">${isGM()?'Fake users with fake characters for trying things out. Everyone can see them, marked [TESTEE]. They cannot log in.':'Fake users the GM uses for testing. They are marked [TESTEE].'}</p>
+    ${isGM()?`<form data-f="mkTest" class="row" style="align-items:flex-end"><div><label>Users</label><select name="n">${opts(1,5,2)}</select></div><div><label>Characters each</label><select name="k">${opts(0,3,2)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>`:''}
     ${rows}
     ${isGM()&&tus.length?`<div style="margin-top:1rem;color:var(--green);letter-spacing:.08em">-- RANDOM TEST DATA --</div>
       <form data-f="rndAvail" class="row" style="align-items:flex-end"><div><label>Test users' availability (next 4 weeks)</label><select name="d"><option value="0.25">Sparse</option><option value="0.45" selected>Normal</option><option value="0.7">Busy</option></select></div><button class="btn sm" style="flex:0" type="submit">Randomize</button></form>
@@ -770,11 +767,16 @@ function actBar(){
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
+    if(!isGM()){   /* players see names; an email only if its owner chose to share it */
+      if(!u) return '';
+      const mail = (u.showEmail || em===db.session) ? `<div class="small muted">${esc(em)}${em===db.session && !u.showEmail ? ' <i>(only you see this)</i>' : ''}</div>` : '';
+      return `<div class="mrow"><div class="mi"><div class="me">${esc(u.name)}${em===CFG.gmEmail?' <span class="muted small">GM</span>':''}</div>${mail}${phoneTag(em)?`<div class="small">${phoneTag(em)}</div>`:''}</div></div>`;
+    }
     return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
       ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn sm" data-a="resetPw" data-e="${esc(em)}">Reset password</button> <button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
-    ${artTitle('Users')}
-    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone who can log in to the Western Reaches. Only the GM can add or remove users.'}</p>
+    ${isGM() ? artTitle('Members') : artTitle('Players')}
+    <p class="small">${isGM()?'Only these emails can log in. Removing one locks that person out.':'Everyone playing in the Western Reaches. Emails show only for people who choose to share theirs.'}</p>
     ${rows}
     ${isGM()?`<form data-f="addMember" class="row" style="align-items:center;margin-top:1rem"><input name="email" type="email" placeholder="new user email" required><button class="btn sm" style="flex:0" type="submit">Add</button></form>`:''}
     ${testUsersBlock()}
@@ -864,7 +866,7 @@ function rosterRow(u){
   return `<div class="rost${me?' me':''}${open?' open':''}">
     <div class="rhead" data-a="rosterToggle" data-v="${esc(u.email)}">
       <span class="rtog">${open?'&#9662;':'&#9656;'}</span>
-      <div class="rname">${esc(u.name)}${u.test?' <span class="losttag">testee</span>':''}${me?' <span class="muted small">(you)</span>':''}</div>
+      <div class="rname">${esc(u.name)}${me?' <span class="muted small">(you)</span>':''}</div>
       <div class="rcount">${counts}</div>
     </div>
     ${open ? (sorted.length
@@ -889,7 +891,7 @@ function charsView(){
   const sub = `<div class="subtabs"><button class="btn sm${ui.rtab!=='grave'?' on':''}" data-a="rtab" data-v="living">Roster</button>`
     + `<button class="btn sm${ui.rtab==='grave'?' on':''}" data-a="rtab" data-v="grave">Graveyard${fallen.length?' ('+fallen.length+')':''}</button></div>`;
   if(ui.rtab==='grave') return sub + graveyardView(fallen);
-  return `${sub}${artTitle("Roster")}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="charNew">+ New character</button></div>`}
+  return `${sub}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="charNew">+ New character</button></div>`}
   ${gmChars.length ? `<div class="rost"><div class="rhead" style="cursor:default"><div class="rname">On the GM account</div>
       <div class="rstats"><span><b>${gmChars.length}</b><i>left over</i></span></div><div class="rtog"></div></div>
     <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
@@ -904,7 +906,7 @@ function charsView(){
 function graveyardView(fallen){
   const list = fallen.slice().sort((a,b)=>(+b.lost||0)-(+a.lost||0));
   const when = c => { const t = +c.lost; return t > 1 ? new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : ''; };
-  return `${artTitle('Graveyard')}
+  return `
     ${list.length ? `<div class="grave">${list.map(c => {
       const L = charLines(c);
       return `<div class="gr">
@@ -1828,7 +1830,7 @@ document.addEventListener('submit', e => {
     });
   }
   else if(kind==='setpw'){ rpc('wm_set_password',{p_token:net.token,p_new:String(v.pw||'')}).then(r=>{ ui.msg = r.ok ? 'Password changed.' : 'Could not change the password.'; render(); }).catch(()=>{ ui.msg='Could not reach the server.'; render(); }); return; }
-  else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; ui.msg = 'Saved.'; }
+  else if(kind==='settings'){ const u = me(); u.name = v.name.trim() || u.name; u.phone = (v.phone||'').trim().slice(0,30); u.showPhone = !!v.showPhone && !!u.phone; u.showEmail = !!v.showEmail; ui.msg = 'Saved.'; }
   else if(kind==='spq'){ ui.spQ = String(v.q||'').trim().slice(0,40); }
   else if(kind==='hexnote'){ if(isGM() && ui.mapSel) hexTouch(ui.mapSel, h=>{ h.n = String(v.n||'').trim().slice(0,60); }); }
   else if(kind==='rndAvail'){ if(!isGM()) return; randomTestAvail(+v.d||.45); ui.msg = 'Random availability set for test users.'; }
@@ -2362,9 +2364,9 @@ function rumorCard(r){
   const gm = isGM(), live = rumorLive(r), ev = db.ev2 || {};
   const crawls = rumorCrawls(r.id).map(k => { const [d,b] = k.split(','), e = ev[k], n = (e.seats||[]).length;
     const mine = (e.seats||[]).includes(db.session);
-    return `<li>${esc(shortDate(d))} ${rHHMM(RBLOCKS[+b])} <i>${n}/${e.max||6}${mine?' &middot; you':''}</i></li>`; }).join('');
+    return `<li><span>${esc(shortDate(d))} &middot; ${rHHMM(RBLOCKS[+b])}</span><i>${mine?'you &middot; ':''}${n}/${e.max||6}</i></li>`; }).join('');
   const tags = [r.where ? esc(r.where) : '', 'party of ' + esc(r.max || 6),
-    r.expires ? (r.expires < todayYmd() ? 'expired' : 'until ' + esc(shortDate(r.expires))) : ''].filter(Boolean);
+    r.expires ? (r.expires < todayYmd() ? 'expired' : 'until ' + esc(shortDate(r.expires))) : ''].filter(Boolean).map(t => `<span class="nw">${t}</span>`);
   return `<div class="card rumor${live?'':' stale'}">
     <h3>${esc(r.title) || 'Untitled rumor'}${r.retired?' <span class="losttag">retired</span>':''}</h3>
     <div class="chline">${tags.join(' <i>&middot;</i> ')}</div>
@@ -2457,7 +2459,7 @@ function nextCrawlBlock(){
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
   const live = all.filter(rumorLive), old = all.filter(r => !rumorLive(r));
-  return `${gameDateBlock()}${nextCrawlBlock()}${artTitle('Rumors')}
+  return `${gameDateBlock()}${nextCrawlBlock()}<div class="lab sect">RUMORS</div>
     ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
     ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
     ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
