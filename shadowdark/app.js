@@ -339,11 +339,11 @@ function render(){
     ${actBar()}
     <div class="card menu">
       <nav>
-        <a href="rumors.html" class="${ui.view==='rumors'?'on':''}">Rumors</a>
-        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">Calendar</a>
-        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}">Roster</a>
-        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}">Profile</a>
-        <button data-a="signout" class="btn">Sign off</button>
+        <a href="rumors.html" class="${ui.view==='rumors'?'on':''}"><span class="tl-f">Rumors</span><span class="tl-s">Rum</span></a>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Calendar</span><span class="tl-s">Cal</span></a>
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Rost</span></a>
+        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Prof</span></a>
+        <button data-a="signout" class="btn"><span class="tl-f">Sign off</span><span class="tl-s">Off</span></button>
       </nav>
     </div>
     <main class="pgframe">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
