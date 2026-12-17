@@ -1,7 +1,7 @@
 /* Take the edge off: soft corners, a little bloom, hand-drawn texture on chips, meters and rules. */
 html .btn,html input,html select,html textarea,html .wkh,html .pbtop>*,html .pbbot>*{border-radius:3px}
 html .panel,html .note{border-radius:5px}
-html .btn,html input,html select,html textarea,html .panel,html .note{box-shadow:0 0 4px rgba(222,214,197,.14)}
+/* no rectangular glows: they show as a box around the drawn line */
 html:not(.nocrt) table.mv .c{filter:url(#sd-wob)}
 html table.mv{border-spacing:0}
 .pbtop s,.pbbot span,.wkb span{border:5px solid transparent!important;border-image:url(v_sm.png) 10 round!important;
@@ -17,7 +17,7 @@ table.mv{position:relative;z-index:1}
 html .actbar,html .banner,html .upr,html .rq-g,html .menu .who,html .avc,html form[style*="dashed"]{
   border:5px solid transparent!important;border-image:url(v_sm.png) 10 round!important;border-radius:0!important;background-clip:padding-box}
 html .avc{border-width:3px!important;border-image-width:3px}
-html .avc.on{background-clip:padding-box}
+html body .avc.on{border-image:url(v_sm_fill.png) 10 fill round!important;background:none!important}
 html .rq-priv{border-left:5px solid transparent!important;border-image:url(v_sm.png) 0 0 0 10 stretch!important}
 html hr{border:0;border-top:5px solid transparent;border-image:url(v_sm.png) 10 0 0 0 stretch;height:0;margin:10px 0}
 html .rost{border-top:5px solid transparent!important;border-bottom:5px solid transparent!important;border-image:url(v_sm.png) 10 0 10 0 stretch!important}
@@ -27,3 +27,11 @@ html body .menu~.wrap{padding-top:0!important}
 /* pages with no frame of their own get one, so the active tab has a page to open into */
 html body main.pgframe{border:9px solid transparent;border-image:url(v_b4.png) 18 round;padding:6px 8px 4px;margin:0 0 14px;box-sizing:border-box}
 html body .menu+main{margin-top:0}
+html body .wrap:has(>.menu)+.wrap{padding-top:0!important}
+html body .menu+main>:first-child,html body .menu+main>:first-child>:first-child{margin-top:0!important}
+html body :is(.panel,.note,.card,main,.btn,button.btn,input,select,textarea,.menu nav a,.menu nav button){box-shadow:none!important}
+html body :is(.panel,.note,.card,main.pgframe,.menu nav a,.menu nav button){background-clip:padding-box!important}
+/* highlighted chips are the same hand-drawn shape, filled */
+html body .pbtop b{border:5px solid transparent!important;border-image:url(v_sm_fill.png) 10 fill round!important;background:none!important;padding:0 6px!important;color:#0b0b0b}
+html body .wk-cur .wkb span{border-image:url(v_sm_fill.png) 10 fill round!important;background:none!important;color:#0b0b0b}
+html body .meter u.on{border-image:url(v_sm_fill.png) 10 fill round!important;background:none!important}

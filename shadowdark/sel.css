@@ -1,11 +1,11 @@
-/* Selected = inverse video: bone block, dark text. Checkboxes are bone squares when on. */
+/* Selected = inverse video: the same hand-drawn shape, filled bone, with dark text. Checkboxes are bone squares when on. */
 html body .btn.on,html body .wrap .btn.on,html body .wrap button.btn.on,html body .card.av .avrow .btn.on{
-  background:#ded6c5!important;color:#0b0b0b!important;border:5px solid #ded6c5!important;border-image:none!important;
+  background:none!important;color:#0b0b0b!important;border:5px solid transparent!important;border-image:url(v_sm_fill.png) 10 fill round!important;
   opacity:1!important;text-shadow:none!important;box-shadow:none!important}
 html body input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px!important;height:20px!important;min-height:0!important;
   flex:none;margin:0 .6rem 0 0;padding:0!important;display:inline-grid;place-content:center;vertical-align:middle;cursor:pointer;
-  border:1px solid #8a857b!important;border-radius:0!important;background:transparent!important}
-html body input[type=checkbox]:checked{background:#ded6c5!important;border-color:#ded6c5!important}
+  border:4px solid transparent!important;border-image:url(v_sm.png) 10 round!important;border-radius:0!important;background:transparent!important}
+html body input[type=checkbox]:checked{border-image:url(v_sm_fill.png) 10 fill round!important}
 html body input[type=checkbox]:checked::after{content:'';width:8px;height:8px;background:#0b0b0b}
 html body input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
 html body input[type=checkbox]:focus-visible{outline:1px solid #ded6c5;outline-offset:2px}

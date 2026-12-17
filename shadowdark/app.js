@@ -318,7 +318,6 @@ function render(){
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
   app.innerHTML = `
     ${actBar()}
-    <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     <div class="card menu">
       <nav>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}">Calendar</a>
@@ -332,6 +331,7 @@ function render(){
       ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>
+    <div class="who">User: ${esc(me().name)}${isGM()?'<span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</div>
     <div class="small muted" style="text-align:center;margin-top:.5rem">data: <span id="netstat">${esc(net.status||'saved')}</span></div>`;
   if(_bk){ const _nb = document.getElementById('bnkeep'); if(_nb) _nb.replaceWith(_bk); }
   ui.msg = '';

@@ -75,7 +75,7 @@ table.mv td.dr{width:46px;font-size:11px;color:#58554d;text-align:left;padding:0
 table.mv td.dh{width:46px;font-size:11px;color:#807b71;text-align:right;
   padding:0 5px 0 0;white-space:nowrap}
 table.mv td.dh.we{color:#c2bbac}
-table.mv th.dh{width:46px}
+table.mv th.dh,table.mv tr.tmh td.dh,table.mv col.cdh{width:46px}
 table.mv tr.today td.dh{color:#ded6c5}
 table.mv tr.today td.dh::after{content:' \2039';color:#ded6c5}
 table.mv .n{font-size:10px;right:2px}
@@ -107,10 +107,10 @@ table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .c.crawl,.c.short{border-width:2px}
 .n{position:absolute;right:3px;bottom:0;font-size:13px;line-height:1;
   pointer-events:none}
-.c.ovr::after{content:"";position:absolute;top:4px;right:4px;width:4px;height:4px;
-  background:#ded6c5;display:block}
-.c.me::before{content:"";position:absolute;top:1px;left:1px;width:0;height:0;
-  display:block;border-left:7px solid #ded6c5;border-bottom:7px solid transparent}
+/* you are free then: the cell glows from inside */
+.c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 0 0 0 1px rgba(222,214,197,.35)}
+html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 0 0 0 1px rgba(222,214,197,.35),
+  0 0 calc(var(--g,0)*12px) calc(var(--g,0)*2px) rgba(222,214,197,calc(var(--g,0)*var(--g,0)*.5))}
 .sum{font-size:14px;color:#999388;padding:9px 2px 0;line-height:1.5}
 .key{font-size:14px;color:#7c786e;line-height:1.6}
 .key b{color:#c7bfb0;font-weight:400}
@@ -121,10 +121,9 @@ table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=5"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=5"><link rel="stylesheet" href="sel.css?v=2"><link rel="stylesheet" href="crt.css?v=3"><script src="crt.js"></script>
+<link rel="stylesheet" href="soft.css?v=10"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=18"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script>
 </head><body>
 <div class="wrap">
-<div class="who" id="navwho"></div>
 <div class="menu"><nav>
 <a href="calendar.html" class="on">Calendar</a>
 <a href="crawlers.html">Crawlers</a>
@@ -133,6 +132,7 @@ a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotte
 <button class="btn" id="navout">Sign off</button>
 </nav></div></div>
 <div class="wrap" id="app"><div class="note">Loading&hellip;</div></div>
+<div class="wrap"><div class="who" id="navwho"></div></div>
 <div class="st" id="st"></div>
 <script>
 const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
@@ -209,8 +209,7 @@ function keyBlock(){
           'crawl is on &mdash; ' + MIN + '+ signed up')
     + row(sw({gm:true,ev:true,seats:MAX,n:MAX,num:true}),
           'crawl is full &mdash; ' + MAX + ' seats taken')
-    + row(sw({gm:true,n:2},' me'), 'corner mark: you are free then')
-    + row(sw({gm:true,n:2},' ovr'), 'dot: you changed just that date')
+    + row(sw({gm:true,n:2},' me'), 'glowing inside: you are free then')
     + '</div>';
 }
 
@@ -294,15 +293,6 @@ function render(){
     const mo = dates[0].toLocaleDateString(undefined,{month:'short',year:'numeric'}).toUpperCase();
     h+='<div class="pbtop"><b>CALENDAR</b><s>'+esc(mo)+'</s>'+meter+'<span>'
       +esc((sj.name||String(sj.email||'').split('@')[0]||'').replace(/^\[TESTEE\]\s*/i,'').toUpperCase().slice(0,10))+'</span></div>'; }
-  if(isGM()){
-    h+='<div class="lab">VIEWING AS</div><div class="row">';
-    h+='<button class="btn'+(who===null?' on':'')+'" data-who="">GM</button>';
-    roster().forEach(u=>{ h+='<button class="btn'+(who===u.email?' on':'')
-      +'" data-who="'+u.email+'">'+(u.name||u.email.split('@')[0]).replace(/^\[TESTEE\]\s*/i,'').slice(0,8)+'</button>'; });
-    h+='</div>';
-    if(!roster().length) h+='<div class="lab" style="color:#8a6a2a">'
-      +'No players yet — tap Add test players below.</div>';
-  }
   h+='<div class="row">';
   if(isGM() && who===null){
     h+='<div class="lab">Click a cell to schedule or remove a crawl.</div>';
@@ -312,14 +302,14 @@ function render(){
   h+='</div>';
   const f=dates[0];
   h+='<div class="wk"><button data-nav="-1">&lsaquo;</button><span>'
-    +f.toLocaleDateString(undefined,{month:'long',year:'numeric'})
-    +(monthOff===0?'  (this month)':'')+'</span><button data-nav="1">&rsaquo;</button></div>';
+    +f.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</span><button data-nav="1">&rsaquo;</button></div>';
 
   /* days down, time across. the data is still (day, block); only the axes moved,
      so the merge borders swap: up/down is now the next day, left/right the next block. */
-  h+='<table class="mv"><tr><th class="dh"></th>';
-  for(let b=0;b<8;b++) h+='<th title="'+h12(BLOCKS[b])+'">'+hhmm(BLOCKS[b])+'</th>';
-  h+='<th class="dh"></th></tr>';
+  h+='<table class="mv"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'<col class="cdh"></colgroup>';
+  let tmh='<td class="dh"></td>';
+  for(let b=0;b<8;b++) tmh+='<th title="'+h12(BLOCKS[b])+'">'+hhmm(BLOCKS[b])+'</th>';
+  tmh+='<td class="dh"></td>';
   const todayIso=iso(new Date());
   /* The game week runs Friday to Thursday and advances at midnight, Thursday night. */
   let wkCls='';
@@ -334,6 +324,7 @@ function render(){
       h+='<tr class="wkh '+wkCls+'"><td colspan="10"><div class="wkb"><span>WEEK OF '
         +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
         +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
+      h+='<tr class="tmh '+wkCls+'">'+tmh+'</tr>';
     }
     const wkEnd = d===dates.length-1 || dow(dates[d+1])===WK0;
     h+='<tr class="'+wkCls+(isToday?' today':'')+(wkEnd?' wkend':'')+'"><td class="dh'+(wknd?' we':'')+'">'
@@ -350,7 +341,6 @@ function render(){
       if(!boxed&&!filled) cls+=' e';
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
       if(freeOf(target,d,b,dates)) cls+=' me';
-      if(overridden(target,d,b,dates)) cls+=' ovr';
       const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
       const g = filled?lvl/MAX:0;
       let fill='background-color:'+bg+';';
