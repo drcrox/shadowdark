@@ -140,3 +140,18 @@ html body .cstat .srow b{min-width:2.6em!important}
 html body main.pgframe .mrow{border:0!important;border-image:none!important;background:none!important;padding:.5rem 0!important;margin:0!important;border-bottom:1px dashed #2e2c29!important}
 html body main.pgframe .mrow:last-child{border-bottom:0!important}
 html body .gsky .gskl{color:#7d786d;letter-spacing:.04em}
+
+/* ===== pop-up forms (new character, new rumor): one frame, compact, fits a phone ===== */
+html body .pwrap{padding:12px!important;align-items:flex-start!important}
+html body .pbox{max-width:400px!important;width:100%!important;margin:4vh auto auto!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+html body .pwrap form.card{padding:10px 14px 12px!important;max-height:88vh;overflow:auto;box-sizing:border-box}
+html body .pwrap form.card h3{margin:.1rem 0 .5rem;font-size:1rem}
+html body .pwrap .cs-f{border:0!important;padding:0!important;margin:0 0 .45rem!important}
+html body .pwrap .cs-f label{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:#7d786d;margin:0 0 2px}
+html body .pwrap .cs-f input,html body .pwrap .cs-f select,html body .pwrap .cs-f textarea{display:block;width:100%;box-sizing:border-box;
+  border:1px solid #514e48!important;background:#0b0b0b!important;color:#ded6c5!important;border-radius:3px}
+html body .pwrap .cs-f textarea{min-height:64px!important;height:64px;padding:6px 10px!important;font-size:16px!important;border-image:none!important}
+html body .pwrap .chgrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 .6rem!important;margin:0!important}
+html body .pwrap .cs-acts{margin-top:.5rem!important}
+html body main.pgframe .pwrap form.card.rumor,html body main.pgframe .pwrap form.card{border:9px solid transparent!important;border-image:url(v_b4.png) 18 round!important;background:#070707!important;background-clip:padding-box!important;padding:10px 14px 12px!important;margin:0!important}
+html body .pwrap{background:rgba(7,7,7,.9)!important}
