@@ -2426,7 +2426,7 @@ function gameDateBlock(){
   return `<div class="card gamedate"><div class="lab">IN THE REACHES &middot; ${m.years.toUpperCase()}</div>
     <b>${gcTitle(w)}</b>
     <div class="chline">${esc(m.seasons)} &middot; ${m.gw} &middot; ${adv}</div>
-    ${w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : ''}</div>`;
+    ${w.sky.length ? `<div class="gsky"><span class="gskl">Celestial events:</span> ${w.sky.map(esc).join(' &middot; ')}</div>` : ''}</div>`;
 }
 function gameCalSetting(){
   const st = gcStart(), d = new Date(st + 'T00:00');
@@ -2446,7 +2446,7 @@ function gameLookupText(v){
   return `<b>${gcTitle(w)}</b>`
     + `<div class="chline">${m.years} &middot; ${esc(m.seasons)} &middot; ${m.gw} &middot; real week ${w.realWeek} of the campaign</div>`
     + `<div class="chline">Real week: ${esc(w.real.text)}</div>`
-    + (w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : '');
+    + (w.sky.length ? `<div class="gsky"><span class="gskl">Celestial events:</span> ${w.sky.map(esc).join(' &middot; ')}</div>` : '');
 }
 function gameLookup(){
   const v = ui.gcLook || todayYmd();

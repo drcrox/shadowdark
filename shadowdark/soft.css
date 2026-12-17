@@ -139,3 +139,4 @@ html body input:not([type=checkbox]):not([type=radio]),html body select{min-heig
 html body .cstat .srow b{min-width:2.6em!important}
 html body main.pgframe .mrow{border:0!important;border-image:none!important;background:none!important;padding:.5rem 0!important;margin:0!important;border-bottom:1px dashed #2e2c29!important}
 html body main.pgframe .mrow:last-child{border-bottom:0!important}
+html body .gsky .gskl{color:#7d786d;letter-spacing:.04em}
