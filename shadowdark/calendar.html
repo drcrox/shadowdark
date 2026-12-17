@@ -71,6 +71,10 @@ table.mv tr.today td.dr{color:#ded6c5}
 table{border-collapse:separate;border-spacing:0;margin:0 auto;
   width:100%;table-layout:fixed}
 table.mv th{font-size:10px;letter-spacing:-.05em}
+/* times stacked hour over minutes, so they never run together on a narrow phone */
+table.mv th.tm{letter-spacing:0;line-height:1;padding:0 0 4px;white-space:nowrap;overflow:hidden}
+table.mv th.tm b{display:block;font-weight:400;font-size:11px;color:#a29c90}
+table.mv th.tm i{display:block;font-style:normal;font-size:9px;color:#6c6860;margin-top:1px}
 table.mv td.dr{width:46px;font-size:11px;color:#58554d;text-align:left;padding:0 0 0 5px}
 table.mv td.dh{width:46px;font-size:11px;color:#807b71;text-align:right;
   padding:0 5px 0 0;white-space:nowrap}
@@ -308,7 +312,7 @@ function render(){
      so the merge borders swap: up/down is now the next day, left/right the next block. */
   h+='<table class="mv"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'<col class="cdh"></colgroup>';
   let tmh='<td class="dh"></td>';
-  for(let b=0;b<8;b++) tmh+='<th title="'+h12(BLOCKS[b])+'">'+hhmm(BLOCKS[b])+'</th>';
+  for(let b=0;b<8;b++) {const t=hhmm(BLOCKS[b]); tmh+='<th class="tm" title="'+h12(BLOCKS[b])+'"><b>'+t.slice(0,2)+'</b><i>'+t.slice(2)+'</i></th>';}
   tmh+='<td class="dh"></td>';
   const todayIso=iso(new Date());
   /* The game week runs Friday to Thursday and advances at midnight, Thursday night. */
