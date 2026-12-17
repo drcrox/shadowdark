@@ -2395,35 +2395,56 @@ function rumorForm(r){
 /* In-game date (gamecal.js). The GM sets the real Friday week 1 begins on. */
 const GC_DEFAULT_START = '2027-01-01';
 const gcStart = () => (db.gamecal && db.gamecal.start) || GC_DEFAULT_START;
+/* game weeks per real week (the GM sets it; 1 until set) */
+const gcRate = () => Math.max(1, +((db.gamecal && db.gamecal.rate) || 1));
+const gcFor = d => window.GameCal ? window.GameCal.forDate(d, gcStart(), null, gcRate()) : null;
+function gcTitle(w){
+  const sp = w.span || [w];
+  const one = x => x.festival ? esc(x.period) + ' <i>festival week</i>' : esc(x.period) + ' <i>week ' + x.weekOfMonth + ' of 4</i>';
+  if(sp.length > 1 && sp.every(x => !x.festival && x.period === sp[0].period))
+    return esc(sp[0].period) + ' <i>weeks ' + sp[0].weekOfMonth + '&ndash;' + sp[sp.length-1].weekOfMonth + ' of 4</i>';
+  return sp.map(one).join(' <i>&rarr;</i> ');
+}
+function gcMeta(w){
+  const sp = w.span || [w], last = sp[sp.length-1];
+  const seasons = [...new Set(sp.map(x => x.season))].join('/');
+  const years = sp[0].year === last.year ? 'Year ' + sp[0].year : 'Years ' + sp[0].year + '&ndash;' + last.year;
+  const gw = sp.length > 1 ? 'game weeks ' + sp[0].weekOfYear + '&ndash;' + last.weekOfYear : 'game week ' + sp[0].weekOfYear;
+  return { seasons, years, gw: gw + ' of 52' };
+}
 function gameDateBlock(){
   if(!window.GameCal) return '';
-  const G = window.GameCal, start = gcStart(), w = G.forDate(new Date(), start);
+  const start = gcStart(), w = gcFor(new Date());
   if(!w){
     const d = new Date(start + 'T00:00');
     return `<div class="card gamedate"><div class="lab">IN THE REACHES</div>
       <b>Game time begins ${esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b></div>`;
   }
+  const m = gcMeta(w), r = gcRate();
   const dow = new Date().getDay(), left = (4 - dow + 7) % 7 + 1;   /* advances at midnight Thursday night */
-  return `<div class="card gamedate"><div class="lab">IN THE REACHES &middot; YEAR ${w.year}</div>
-    <b>${w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>'}</b>
-    <div class="chline">${esc(w.season)} &middot; game week ${w.weekOfYear} of 52 &middot; ${left===1 ? 'advances tonight' : 'advances in ' + left + ' days'}</div>
+  const adv = (left===1 ? 'advances tonight' : 'advances in ' + left + ' days') + (r > 1 ? ' (' + r + ' weeks)' : '');
+  return `<div class="card gamedate"><div class="lab">IN THE REACHES &middot; ${m.years.toUpperCase()}</div>
+    <b>${gcTitle(w)}</b>
+    <div class="chline">${esc(m.seasons)} &middot; ${m.gw} &middot; ${adv}</div>
     ${w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : ''}</div>`;
 }
 function gameCalSetting(){
   const st = gcStart(), d = new Date(st + 'T00:00');
   return `<div class="card" style="margin-top:1rem">${artTitle('Game calendar')}
-    <p class="small muted">The real date game week 1 (January, Year 1) begins. Any date works: it is moved back to the Friday that starts its week. Each Friday to Thursday after it is one game week; it advances at midnight Thursday night.</p>
+    <p class="small muted">The real date game week 1 (January, Year 1) begins. Any date works: it is moved back to the Friday that starts its week. Each real Friday to Thursday moves the world on by the number of game weeks below, at midnight Thursday night.</p>
     <div class="row" style="align-items:end"><div><label>Week 1 begins</label><input type="date" id="gcstart" value="${esc(ui.gcPending || st)}"></div>
+    <div style="flex:0 0 auto"><label>Game weeks per real week</label><select id="gcrate">${[1,2,3,4].map(n=>`<option ${n===(+ui.gcRatePending||gcRate())?'selected':''}>${n}</option>`).join('')}</select></div>
     <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div>
-    <p class="small" id="gcnote">${ui.gcNote ? esc(ui.gcNote) : 'Currently: week 1 begins ' + esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})) + '.'}</p></div>`;
+    <p class="small" id="gcnote">${ui.gcNote ? esc(ui.gcNote) : 'Currently: week 1 begins ' + esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})) + ', ' + gcRate() + ' game week' + (gcRate()===1?'':'s') + ' per real week.'}</p></div>`;
 }
 /* GM tool: pick any real date, see the game week it falls in */
 function gameLookupText(v){
   if(!window.GameCal || !/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return '';
-  const w = window.GameCal.forDate(v, gcStart());
+  const w = gcFor(v);
   if(!w) return '<span class="muted">Before game time begins.</span>';
-  return `<b>${w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>'}</b>`
-    + `<div class="chline">Year ${w.year} &middot; ${esc(w.season)} &middot; game week ${w.weekOfYear} of 52 &middot; week ${w.session} of the campaign</div>`
+  const m = gcMeta(w);
+  return `<b>${gcTitle(w)}</b>`
+    + `<div class="chline">${m.years} &middot; ${esc(m.seasons)} &middot; ${m.gw} &middot; real week ${w.realWeek} of the campaign</div>`
     + `<div class="chline">Real week: ${esc(w.real.text)}</div>`
     + (w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : '');
 }
@@ -2466,7 +2487,7 @@ function rumorsView(){
     ${isGM() && old.length ? `<div class="lab" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}`;
 }
 document.addEventListener('input', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; }, true);
-document.addEventListener('change', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; }, true);
+document.addEventListener('change', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; if(e.target && e.target.id === 'gcrate') ui.gcRatePending = e.target.value; }, true);
 document.addEventListener('input', e => {
   const el = e.target;
   if(!ui.prumor || !el.name || !el.closest || !el.closest('form[data-f=prumor]')) return;
@@ -2492,9 +2513,23 @@ document.addEventListener('click', e => {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ ui.gcNote = 'Pick a date first.'; render(); return; }
     const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() - 5 + 7) % 7));   /* back to that week's Friday */
     const fri = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    db.gamecal = Object.assign({}, db.gamecal, { start: fri }); ui.gcPending = null;
-    ui.gcNote = 'Saved. Week 1 begins ' + d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})
-      + (fri !== v ? ' (the Friday of the week you picked).' : '.');
+    const rate = Math.max(1, +(ui.gcRatePending || gcRate()));
+    let start = fri, kept = '';
+    /* changing only the speed keeps the world where it is today: move week 1 so this real week still shows the same game week */
+    if(rate !== gcRate() && fri === gcStart() && window.GameCal){
+      const now = gcFor(new Date());
+      if(now){
+        const G = now.session, nNew = Math.floor((G - 1) / rate) + 1;
+        const f = new Date(); f.setHours(0,0,0,0); f.setDate(f.getDate() - ((f.getDay() - 5 + 7) % 7));
+        f.setDate(f.getDate() - (nNew - 1) * 7);
+        start = f.getFullYear() + '-' + String(f.getMonth()+1).padStart(2,'0') + '-' + String(f.getDate()).padStart(2,'0');
+        kept = ' The world stays where it is now; week 1 moved to keep it there.';
+      }
+    }
+    db.gamecal = Object.assign({}, db.gamecal, { start, rate }); ui.gcPending = null; ui.gcRatePending = null;
+    const sd = new Date(start + 'T00:00');
+    ui.gcNote = 'Saved. Week 1 begins ' + sd.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})
+      + (fri !== v && !kept ? ' (the Friday of the week you picked)' : '') + ', ' + rate + ' game week' + (rate===1?'':'s') + ' per real week.' + kept;
     save(); render(); return;
   }
   if(a === 'rumSeat'){

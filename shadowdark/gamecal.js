@@ -81,10 +81,17 @@
   }
 
   // Real date -> game week (or null before the campaign).
-  function forDate(date, startFriday, names) {
+  // rate = game weeks per real week (default 1). With rate 2, real week n covers
+  // game weeks 2n-1 and 2n; the first is returned, and w.span lists them all.
+  function forDate(date, startFriday, names, rate) {
+    rate = Math.max(1, Math.floor(rate || 1));
     var n = sessionOf(date, startFriday);
     if (n < 1) return null;
-    var w = week(n, names);
+    var first = (n - 1) * rate + 1, span = [];
+    for (var i = 0; i < rate; i++) span.push(week(first + i, names));
+    var w = week(first, names);
+    w.realWeek = n; w.rate = rate; w.span = span;
+    w.sky = span.reduce(function (a, x) { x.sky.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }, []);
     var r = realWeek(n, startFriday);
     w.real = { start: r.start, end: r.end, friday: r.friday,
                text: fmt(r.start).replace(/ \d{4}$/, '') + ' to ' + fmt(r.end).replace(/ \d{4}$/, '') };
