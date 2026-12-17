@@ -929,7 +929,7 @@ const BASIC_GEAR = {'Arrows (20)':1,'Backpack':0,'Caltrops (one bag)':1,'Crossbo
 const CRAWLING_KIT = [['Backpack',0],['Flint and steel',1],['Torch',1],['Torch',1],['Rations (3)',1],['Iron spikes (10)',1],['Grappling hook',1],['Rope, 60\'',1]];
 const ARMORS = {'None':{ac:10,dex:1,slots:0,metal:0},'Leather armor':{ac:11,dex:1,slots:1,metal:0},'Chainmail':{ac:13,dex:1,slots:2,metal:1},'Plate mail':{ac:15,dex:0,slots:3,metal:1}};
 const BACKGROUNDS = ['Urchin','Wanted','Cult Initiate',"Thieves' Guild",'Banished','Orphaned',"Wizard's Apprentice",'Jeweler','Herbalist','Barbarian','Mercenary','Sailor','Acolyte','Soldier','Ranger','Scout','Minstrel','Scholar','Noble','Chirurgeon'];
-const DEITIES = {Lawful:['Saint Terragnis','Madeera the Covenant'],Neutral:['Gede','Ord'],Chaotic:['Memnon','Shune the Vile','Ramlaat']};
+const DEITIES = {Lawful:['Saint Terragnis','Madeera the Covenant'],Neutral:['Gede','Ord'],Chaotic:['Memnon','Shune the Vile','Ramlaat','The Lost']};
 const TALENT_LEVELS = [1,3,5,7,9];
 const HD = {Fighter:8,Priest:6,Thief:4,Wizard:4};
 const SPELLS = {
@@ -2232,6 +2232,13 @@ function modOf(n){ const m = Math.floor((n - 10) / 2); return (m >= 0 ? '+' : ''
 
 const chDeity = c => c.deity || (c.choices && c.choices.deity) || '';
 const CH_DEITIES = [].concat(...Object.values(DEITIES));
+/* Lawful and Chaotic characters follow a god of their own alignment; Neutral
+   characters (and anyone who hasn't picked an alignment yet) may follow any. */
+const deitiesFor = al => (al === 'Lawful' || al === 'Chaotic') ? DEITIES[al] : CH_DEITIES;
+function deityOpts(al, cur){
+  return '<option value="">None</option>' + deitiesFor(al).map(d =>
+    `<option value="${esc(d)}"${d===cur?' selected':''}>${esc(d)}</option>`).join('');
+}
 /* A character is just a name, race, class, alignment, deity, level and a note. No sheet. */
 /* Name - lvl N / Race Class / Alignment - Deity */
 function charLines(c){
@@ -2262,6 +2269,7 @@ function charField(l, k, c, ph, list){
 }
 function charForm(c){
   if(!c.deity && c.choices && c.choices.deity) c.deity = c.choices.deity;
+  if(c.deity && !deitiesFor(c.alignment).includes(c.deity)) c.deity = '';
   const dl = (id, a) => `<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
   return `<form class="card char simple" data-f="pchar">
     <h3>${c.name ? esc(c.name) : 'New character'}</h3>
@@ -2269,10 +2277,13 @@ function charForm(c){
     <div class="chgrid">
       ${charField('Race','ancestry',c,'','dl-race')}${charField('Class','class',c,'','dl-class')}
       ${charField('Level','level',c,'1')}
-      ${charField('Alignment','alignment',c,'','dl-align')}${charField('Deity','deity',c,'','dl-deity')}
+      <div class="cs-f"><label>Alignment</label><select name="alignment"><option value="">—</option>${
+        (ALIGNMENTS.includes(c.alignment) || !c.alignment ? ALIGNMENTS : ALIGNMENTS.concat([c.alignment]))
+        .map(a=>`<option value="${esc(a)}"${a===c.alignment?' selected':''}>${esc(a)}</option>`).join('')}</select></div>
+      <div class="cs-f wide"><label>Deity</label><select name="deity">${deityOpts(c.alignment, c.deity)}</select></div>
     </div>
     <div class="cs-f"><label>Note</label><textarea name="notes" placeholder="Anything worth knowing about them">${esc(c.notes||'')}</textarea></div>
-    ${dl('dl-race',ANCESTRIES)}${dl('dl-class',CLASSES.filter(x=>x!=='None'))}${dl('dl-align',ALIGNMENTS)}${dl('dl-deity',CH_DEITIES)}
+    ${dl('dl-race',ANCESTRIES)}${dl('dl-class',CLASSES.filter(x=>x!=='None'))}
     <div class="cs-acts">
       <button type="button" class="btn" data-a="charSave">Save character</button>
       <button type="button" class="btn ghost" data-a="charCancel">Cancel</button>
@@ -2293,7 +2304,7 @@ function setCharField(c, n, v){
 function readCharForm(){
   const f = document.querySelector('form[data-f=pchar]');
   if(!f || !ui.pchar) return;
-  f.querySelectorAll('input[name],textarea[name]').forEach(el => setCharField(ui.pchar, el.name, el.value));
+  f.querySelectorAll('input[name],textarea[name],select[name]').forEach(el => setCharField(ui.pchar, el.name, el.value));
 }
 /* The app re-renders on every click, which would rebuild this form from
    ui.pchar and throw away whatever had been typed. So each keystroke is
@@ -2302,6 +2313,12 @@ document.addEventListener('input', e => {
   const el = e.target;
   if(!ui.pchar || !el.name || !el.closest || !el.closest('form[data-f=pchar]')) return;
   setCharField(ui.pchar, el.name, el.value);
+  if(el.name === 'alignment'){
+    /* swap the deity list to what this alignment allows; a god that no longer fits is cleared */
+    const dsel = el.form && el.form.querySelector('select[name=deity]');
+    if(!deitiesFor(el.value).includes(ui.pchar.deity)) ui.pchar.deity = '';
+    if(dsel) dsel.innerHTML = deityOpts(el.value, ui.pchar.deity);
+  }
   if(el.classList.contains('t')){
     const m = el.closest('.cs-stat').querySelector('input.m');
     if(m && !m.dataset.touched){

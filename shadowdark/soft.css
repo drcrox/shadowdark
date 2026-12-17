@@ -155,3 +155,6 @@ html body .pwrap .chgrid{display:grid!important;grid-template-columns:1fr 1fr!im
 html body .pwrap .cs-acts{margin-top:.5rem!important}
 html body main.pgframe .pwrap form.card.rumor,html body main.pgframe .pwrap form.card{border:9px solid transparent!important;border-image:url(v_b4.png) 18 round!important;background:#070707!important;background-clip:padding-box!important;padding:10px 14px 12px!important;margin:0!important}
 html body .pwrap{background:rgba(7,7,7,.9)!important}
+
+html body .pwrap .chgrid .cs-f.wide{grid-column:1/-1}
+html body .pwrap form.rumor .chgrid{grid-template-columns:5.5rem 1fr!important}
