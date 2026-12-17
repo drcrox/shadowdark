@@ -1565,6 +1565,8 @@ function hexTouch(k, f){ const h = MAP().hexes[k]; f(h); h.by = db.session; h.at
 /* ============ EVENTS ============ */
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
+  /* a tap inside a pop-up form lands on its backdrop's data-a: ignore it, or the redraw steals focus */
+  if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return;
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
   /* GM-only actions: map editing, scheduling and editing crawls, test members. Players only
@@ -2325,7 +2327,8 @@ document.addEventListener('input', e => {
       return;
     }
     if(a === 'charCancel'){
-      if(t.closest('[data-stop]') && t.dataset.a !== 'charCancel') return;
+      /* the backdrop carries charCancel: a click anywhere inside the form box must not close it */
+      if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return;
       ui.pchar = null; render(); return;
     }
     if(a === 'charSave'){
@@ -2504,7 +2507,7 @@ document.addEventListener('click', e => {
   if(a === 'rumNew'){ if(!isGM()) return; ui.prumor = blankRumor(); render(); return; }
   if(a === 'rumEdit'){ if(!isGM()) return; const r = (db.rumors||[]).find(x => x.id === t.dataset.v);
     if(r){ ui.prumor = JSON.parse(JSON.stringify(r)); render(); } return; }
-  if(a === 'rumCancel'){ ui.prumor = null; render(); return; }
+  if(a === 'rumCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.prumor = null; render(); return; }
   if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
   if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }
   if(a === 'gcSave'){
