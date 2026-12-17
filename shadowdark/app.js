@@ -328,7 +328,7 @@ function render(){
         <button data-a="signout" class="btn">Sign off</button>
       </nav>
     </div>
-    <main>${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
+    <main class="${ui.view==='chars'||ui.view==='edit'?'pgframe':''}">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
       ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? usersPage() : ui.view==='map' ? mapView() : editView()
     }</main>
     <div class="bar" style="margin-top:1.5rem"></div>

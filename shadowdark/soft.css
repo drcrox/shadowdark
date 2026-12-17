@@ -24,3 +24,6 @@ html .rost{border-top:5px solid transparent!important;border-bottom:5px solid tr
 html .rhead{border-bottom:5px solid transparent!important;border-image:url(v_sm.png) 0 0 10 0 stretch!important}
 html .losttag,html .mrow,html .savebar{border:5px solid transparent!important;border-image:url(v_sm.png) 10 round!important;border-radius:0!important;background-clip:padding-box}
 html body .menu~.wrap{padding-top:0!important}
+/* pages with no frame of their own get one, so the active tab has a page to open into */
+html body main.pgframe{border:9px solid transparent;border-image:url(v_b4.png) 18 round;padding:6px 8px 4px;margin:0 0 14px;box-sizing:border-box}
+html body .menu+main{margin-top:0}

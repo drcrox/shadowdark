@@ -1,20 +1,20 @@
-/* Menu: plain rounded buttons inside a hand-drawn tray. Active page is a filled bone block. */
-html body .menu{position:static!important;transform:none!important;width:auto!important;box-sizing:border-box;
-  margin:10px 0 12px!important;padding:0!important;display:block!important;
-  border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;z-index:5;position:relative}
-html body .menu nav{display:flex!important;flex-wrap:nowrap!important;gap:3px!important;align-items:stretch;width:auto;box-sizing:border-box;
-  padding:4px!important;background:#0e0d0c!important;background-clip:padding-box!important;
-  border:9px solid transparent!important;border-image:url(v_b4.png) 18 round!important;border-radius:0!important;
-  box-shadow:0 0 7px rgba(222,214,197,.10)}
+/* Menu: hand-drawn folder tabs sitting flush on the page. The active tab is taller and opens straight into the page below it. */
+html body .menu{position:relative!important;transform:none!important;width:auto!important;box-sizing:border-box;z-index:6;
+  margin:12px 0 0!important;padding:0 4px!important;display:block!important;
+  border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
+html body .menu nav{display:flex!important;flex-wrap:nowrap!important;gap:0!important;align-items:flex-end!important;width:auto;box-sizing:border-box;
+  padding:0!important;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important}
 html body .menu nav :is(a,button),html body .wrap .menu nav button.btn{flex:1 1 0!important;min-width:0!important;box-sizing:border-box;
-  height:34px!important;line-height:24px!important;margin:0!important;padding:0 1px!important;
+  height:34px!important;line-height:26px!important;margin:0 0 -8px!important;padding:0 1px!important;
   border:5px solid transparent!important;border-image:url(v_sm.png) 10 round!important;border-radius:0!important;
   font-size:10px!important;letter-spacing:.03em;text-transform:uppercase!important;text-align:center!important;
-  color:#7d786d;opacity:1;background:#0b0b0b!important;background-clip:padding-box!important;box-shadow:none!important;
+  color:#6c6860;background:#0e0d0c!important;background-clip:padding-box!important;box-shadow:none!important;
   white-space:nowrap;overflow:hidden}
-html body .menu nav a.on{background:#ded6c5!important;background-clip:padding-box!important;color:#0b0b0b!important;
-  box-shadow:0 0 9px rgba(222,214,197,.28)!important}
+html body .menu nav :is(a,button):nth-child(2n){height:32px!important}
+html body .menu nav a.on{height:44px!important;line-height:36px!important;margin-bottom:-9px!important;
+  border-width:5px 5px 0 5px!important;border-image:url(v_sm.png) 10 10 10 10 round!important;
+  background:#070707!important;background-clip:padding-box!important;color:#ded6c5!important;position:relative;z-index:7;overflow:visible}
 html body .menu nav :is(a,button):hover{color:#ded6c5}
-html body .menu nav a.on:hover{color:#0b0b0b}
 html body .menu nav button,html body .wrap .menu nav button.btn{flex:0 0 auto!important;padding:0 6px!important;color:#58554d!important}
 html body .wrap .menu nav .btn,html body .menu nav a{text-transform:uppercase!important}
+html body .wrap:has(>.menu){padding-bottom:0!important}
