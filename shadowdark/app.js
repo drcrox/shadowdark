@@ -48,7 +48,7 @@ const shared = () => { const o = {}; Object.keys(db).forEach(k => { if(!RESERVED
 function adopt(data, version, email){ const keepGM = db && db.gm;
   db = norm(JSON.parse(JSON.stringify(data))); if(keepGM) db.gm = keepGM; net.real = email; db.session = (email===CFG.gmEmail && ui.actAs && db.users.some(u=>u.email===ui.actAs&&u.test)) ? ui.actAs : (ssSet('sd-actas',null), ui.actAs=null, email); net.version = version; net.last = JSON.stringify(shared()); }
 // When two people save at once: keep the server's copy, then re-apply what this person owns.
-function merge(R, L, me){
+function merge(R, L, me, base){
   const gm = (net.real||me) === CFG.gmEmail, out = JSON.parse(JSON.stringify(R));
   out.tomb = { chars: uniq([...(R.tomb.chars||[]), ...(L.tomb.chars||[])]), events: uniq([...(R.tomb.events||[]), ...(L.tomb.events||[])]), users: uniq([...(R.tomb.users||[]), ...(L.tomb.users||[])]) };
   const um = new Map(R.users.map(u=>[u.email,u])); L.users.forEach(u => { if(u.email===me || !um.has(u.email)) um.set(u.email,u); }); out.users = [...um.values()].filter(u => !out.tomb.users.includes(u.email));
@@ -70,6 +70,24 @@ function merge(R, L, me){
   out.events = [...em.values()].filter(e => !out.tomb.events.includes(e.id));
   out.events.forEach(e => { e.signups = (e.signups||[]).filter(x => !out.tomb.users.includes(x.owner)); });
   out.tomb.users.forEach(em => { delete out.pavail[em]; });
+  /* Everything the old merge doesn't know about (rumors, crawls, availability, game calendar...):
+     three-way against what we last loaded. If we changed it here, ours wins; otherwise the
+     server's copy stands. Keyed maps (crawls, availability) are merged entry by entry. */
+  const B = base || {}, HANDLED = ['users','chars','events','allowed','avail','pavail','tomb','map','session','gm'];
+  const J = x => JSON.stringify(x === undefined ? null : x);
+  const ENTRY = ['ev2','rec','av2'];
+  new Set([...Object.keys(L), ...Object.keys(R)]).forEach(k => {
+    if(HANDLED.includes(k)) return;
+    if(ENTRY.includes(k) && L[k] && typeof L[k] === 'object'){
+      const o = {...(R[k]||{})}, b = B[k] || {};
+      new Set([...Object.keys(L[k]), ...Object.keys(b)]).forEach(e => {
+        if(J(L[k][e]) === J(b[e])) return;              // untouched here
+        if(L[k][e] === undefined) delete o[e]; else o[e] = L[k][e];
+      });
+      out[k] = o; return;
+    }
+    if(J(L[k]) !== J(B[k])){ if(L[k] === undefined) delete out[k]; else out[k] = L[k]; }
+  });
   return norm(out);
 }
 let saveTimer = null;
@@ -115,7 +133,7 @@ async function push(){
       const r = await rpc('wm_save', { p_token: net.token, p_data: shared(), p_base: net.version });
       if(!r.ok){ setStatus('signed out'); db.session = null; net.token = ''; localStorage.removeItem(TOKEN_KEY); render(); return; }
       if(!r.conflict){ net.version = r.version; net.last = JSON.stringify(shared()); setStatus('saved'); break; }
-      const email = db.session, m = merge(norm(r.data), norm(shared()), email);
+      const email = db.session, m = merge(norm(r.data), norm(shared()), email, net.last ? JSON.parse(net.last) : {});
       Object.keys(db).forEach(k => delete db[k]); Object.assign(db, m); db.session = email; net.version = r.version; render();
       if(i===3) setStatus('could not save, try again');
     }
