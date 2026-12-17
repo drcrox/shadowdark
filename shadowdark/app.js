@@ -2407,34 +2407,13 @@ function gameDateBlock(){
     ${w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : ''}</div>`;
 }
 function gameCalSetting(){
-  const st = gcStart();
+  const st = gcStart(), d = new Date(st + 'T00:00');
   return `<div class="card" style="margin-top:1rem">${artTitle('Game calendar')}
-    <p class="small muted">The real Friday that begins game week 1 (January, Year 1). Each Friday to Thursday after it is one game week; it advances at midnight Thursday night.</p>
+    <p class="small muted">The real date game week 1 (January, Year 1) begins. Any date works: it is moved back to the Friday that starts its week. Each Friday to Thursday after it is one game week; it advances at midnight Thursday night.</p>
     <div class="row" style="align-items:end"><div><label>Week 1 begins</label><input type="date" id="gcstart" value="${esc(ui.gcPending || st)}"></div>
-    <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div></div>`;
+    <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div>
+    <p class="small" id="gcnote">${ui.gcNote ? esc(ui.gcNote) : 'Currently: week 1 begins ' + esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})) + '.'}</p></div>`;
 }
-/* GM tool: pick any real date, see the game week it falls in */
-function gameLookupText(v){
-  if(!window.GameCal || !/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return '';
-  const w = window.GameCal.forDate(v, gcStart());
-  if(!w) return '<span class="muted">Before game time begins.</span>';
-  return `<b>${w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>'}</b>`
-    + `<div class="chline">Year ${w.year} &middot; ${esc(w.season)} &middot; game week ${w.weekOfYear} of 52 &middot; week ${w.session} of the campaign</div>`
-    + `<div class="chline">Real week: ${esc(w.real.text)}</div>`
-    + (w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : '');
-}
-function gameLookup(){
-  const v = ui.gcLook || todayYmd();
-  return `<div class="card gamelook" style="margin-top:1rem">${artTitle('Game date lookup')}
-    <p class="small muted">Pick a real date to see where it falls in the Reaches.</p>
-    <input type="date" id="gclook" value="${esc(v)}">
-    <div id="gclookout" class="gamedate">${gameLookupText(v)}</div></div>`;
-}
-document.addEventListener('input', e => {
-  if(!e.target || e.target.id !== 'gclook') return;
-  ui.gcLook = e.target.value;
-  const o = document.getElementById('gclookout'); if(o) o.innerHTML = gameLookupText(ui.gcLook);
-}, true);
 function nextCrawlBlock(){
   const ev = db.ev2 || {}, t = todayYmd();
   const k = Object.keys(ev).filter(x => ev[x] && x.split(',')[0] >= t).sort()[0];
@@ -2485,9 +2464,13 @@ document.addEventListener('click', e => {
   if(a === 'gcSave'){
     if(!isRealGM()) return;
     const v = ui.gcPending || gcStart();   /* the click re-renders the form first, so the typed value is kept as it's entered */
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ ui.msg = 'Pick a date.'; render(); return; }
-    if(new Date(v + 'T00:00').getDay() !== 5){ ui.msg = 'Week 1 has to begin on a Friday.'; render(); return; }
-    db.gamecal = Object.assign({}, db.gamecal, { start: v }); ui.gcPending = null; ui.msg = 'Game calendar saved.'; save(); render(); return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ ui.gcNote = 'Pick a date first.'; render(); return; }
+    const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() - 5 + 7) % 7));   /* back to that week's Friday */
+    const fri = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    db.gamecal = Object.assign({}, db.gamecal, { start: fri }); ui.gcPending = null;
+    ui.gcNote = 'Saved. Week 1 begins ' + d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})
+      + (fri !== v ? ' (the Friday of the week you picked).' : '.');
+    save(); render(); return;
   }
   if(a === 'rumSeat'){
     if(isGM()) return;
