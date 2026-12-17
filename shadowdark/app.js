@@ -159,7 +159,8 @@ async function boot(){
   if(net.token){
     try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } if(claimSignup()) save();
   if(r && r.must_change) db.mustChange = true; { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
-    catch(e){ ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
+    catch(e){ if(db && db.session){ console.error(e); ui.loading = false; const ap = document.getElementById('app'); if(ap) ap.innerHTML = '<div class="card" style="margin:1rem">Something went wrong drawing this page. Reload it; if it keeps happening, tell the GM.</div>'; return; }  /* a drawing bug must not look like being signed out, or the page loops back to login */
+      ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
     net.token = ''; localStorage.removeItem(TOKEN_KEY);
   }
   db = norm(null); db.session = null; ui.loading = false; render();
@@ -2414,6 +2415,28 @@ function gameCalSetting(){
     <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div>
     <p class="small" id="gcnote">${ui.gcNote ? esc(ui.gcNote) : 'Currently: week 1 begins ' + esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})) + '.'}</p></div>`;
 }
+/* GM tool: pick any real date, see the game week it falls in */
+function gameLookupText(v){
+  if(!window.GameCal || !/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return '';
+  const w = window.GameCal.forDate(v, gcStart());
+  if(!w) return '<span class="muted">Before game time begins.</span>';
+  return `<b>${w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>'}</b>`
+    + `<div class="chline">Year ${w.year} &middot; ${esc(w.season)} &middot; game week ${w.weekOfYear} of 52 &middot; week ${w.session} of the campaign</div>`
+    + `<div class="chline">Real week: ${esc(w.real.text)}</div>`
+    + (w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : '');
+}
+function gameLookup(){
+  const v = ui.gcLook || todayYmd();
+  return `<div class="card gamelook" style="margin-top:1rem">${artTitle('Game date lookup')}
+    <p class="small muted">Pick a real date to see where it falls in the Reaches.</p>
+    <input type="date" id="gclook" value="${esc(v)}">
+    <div id="gclookout" class="gamedate">${gameLookupText(v)}</div></div>`;
+}
+document.addEventListener('input', e => {
+  if(!e.target || e.target.id !== 'gclook') return;
+  ui.gcLook = e.target.value;
+  const o = document.getElementById('gclookout'); if(o) o.innerHTML = gameLookupText(ui.gcLook);
+}, true);
 function nextCrawlBlock(){
   const ev = db.ev2 || {}, t = todayYmd();
   const k = Object.keys(ev).filter(x => ev[x] && x.split(',')[0] >= t).sort()[0];
