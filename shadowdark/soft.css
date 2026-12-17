@@ -97,3 +97,13 @@ html body .char.simple .chlvl,html body .grave .chlvl{font-size:.82rem;color:#a2
 html body .char.simple .chline{margin-top:1px}
 html body .grave h3{text-decoration:none!important}
 html body .grave h3 s{text-decoration-thickness:1px}
+html body .card.gamedate{margin:0 0 .8rem}
+html body .card.gamedate b{display:block;font-weight:400;font-size:1.15rem;color:#ded6c5;margin:.15rem 0}
+html body .card.gamedate b i{font-style:normal;font-size:.85rem;color:#a29c90}
+html body .card.gamedate .chline{font-size:.82rem;color:#7d786d}
+html body .card.gamedate .gsky{margin-top:.3rem;font-size:.82rem;color:#c7bfb0;letter-spacing:.04em}
+html body .gamelook #gclookout{margin-top:.6rem}
+html body .gamelook #gclookout b{display:block;font-weight:400;font-size:1.1rem;color:#ded6c5}
+html body .gamelook #gclookout b i{font-style:normal;font-size:.85rem;color:#a29c90}
+html body .gamelook #gclookout .chline{font-size:.82rem;color:#7d786d}
+html body .gamelook #gclookout .gsky{margin-top:.2rem;font-size:.82rem;color:#c7bfb0}

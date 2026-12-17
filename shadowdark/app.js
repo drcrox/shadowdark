@@ -581,13 +581,13 @@ function settingsView(){
     const sub = `<div class="subtabs"><button class="btn sm${tab==='me'?' on':''}" data-a="ptab" data-v="me">My profile</button>`
       + `<button class="btn sm${tab==='users'?' on':''}" data-a="ptab" data-v="users">Users</button></div>`;
     if(tab==='users') return sub + usersPage();
-    return sub + profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
+    return sub + profileCard() + gameLookup() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
   }
   return profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
     + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
 function usersPage(){
-  return requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
+  return gameCalSetting() + requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
 }
 async function loadReqs(){
   if(!isRealGM()) return;
@@ -2371,6 +2371,52 @@ function rumorForm(r){
       <button type="button" class="btn ghost" data-a="rumCancel">Cancel</button></div>
   </form>`;
 }
+/* In-game date (gamecal.js). The GM sets the real Friday week 1 begins on. */
+const GC_DEFAULT_START = '2027-01-01';
+const gcStart = () => (db.gamecal && db.gamecal.start) || GC_DEFAULT_START;
+function gameDateBlock(){
+  if(!window.GameCal) return '';
+  const G = window.GameCal, start = gcStart(), w = G.forDate(new Date(), start);
+  if(!w){
+    const d = new Date(start + 'T00:00');
+    return `<div class="card gamedate"><div class="lab">IN THE REACHES</div>
+      <b>Game time begins ${esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b></div>`;
+  }
+  const dow = new Date().getDay(), left = (4 - dow + 7) % 7 + 1;   /* advances at midnight Thursday night */
+  return `<div class="card gamedate"><div class="lab">IN THE REACHES &middot; YEAR ${w.year}</div>
+    <b>${w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>'}</b>
+    <div class="chline">${esc(w.season)} &middot; game week ${w.weekOfYear} of 52 &middot; ${left===1 ? 'advances tonight' : 'advances in ' + left + ' days'}</div>
+    ${w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : ''}</div>`;
+}
+function gameCalSetting(){
+  const st = gcStart();
+  return `<div class="card" style="margin-top:1rem">${artTitle('Game calendar')}
+    <p class="small muted">The real Friday that begins game week 1 (January, Year 1). Each Friday to Thursday after it is one game week; it advances at midnight Thursday night.</p>
+    <div class="row" style="align-items:end"><div><label>Week 1 begins</label><input type="date" id="gcstart" value="${esc(ui.gcPending || st)}"></div>
+    <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div></div>`;
+}
+/* GM tool: pick any real date, see the game week it falls in */
+function gameLookupText(v){
+  if(!window.GameCal || !/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return '';
+  const w = window.GameCal.forDate(v, gcStart());
+  if(!w) return '<span class="muted">Before game time begins.</span>';
+  return `<b>${w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>'}</b>`
+    + `<div class="chline">Year ${w.year} &middot; ${esc(w.season)} &middot; game week ${w.weekOfYear} of 52 &middot; week ${w.session} of the campaign</div>`
+    + `<div class="chline">Real week: ${esc(w.real.text)}</div>`
+    + (w.sky.length ? `<div class="gsky">${w.sky.map(esc).join(' &middot; ')}</div>` : '');
+}
+function gameLookup(){
+  const v = ui.gcLook || todayYmd();
+  return `<div class="card gamelook" style="margin-top:1rem">${artTitle('Game date lookup')}
+    <p class="small muted">Pick a real date to see where it falls in the Reaches.</p>
+    <input type="date" id="gclook" value="${esc(v)}">
+    <div id="gclookout" class="gamedate">${gameLookupText(v)}</div></div>`;
+}
+document.addEventListener('input', e => {
+  if(!e.target || e.target.id !== 'gclook') return;
+  ui.gcLook = e.target.value;
+  const o = document.getElementById('gclookout'); if(o) o.innerHTML = gameLookupText(ui.gcLook);
+}, true);
 function nextCrawlBlock(){
   const ev = db.ev2 || {}, t = todayYmd();
   const k = Object.keys(ev).filter(x => ev[x] && x.split(',')[0] >= t).sort()[0];
@@ -2391,12 +2437,14 @@ function nextCrawlBlock(){
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
   const live = all.filter(rumorLive), old = all.filter(r => !rumorLive(r));
-  return `${nextCrawlBlock()}${artTitle('Rumors')}
+  return `${gameDateBlock()}${nextCrawlBlock()}${artTitle('Rumors')}
     ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
     ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
     ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
     ${isGM() && old.length ? `<div class="lab" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}`;
 }
+document.addEventListener('input', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; }, true);
+document.addEventListener('change', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; }, true);
 document.addEventListener('input', e => {
   const el = e.target;
   if(!ui.prumor || !el.name || !el.closest || !el.closest('form[data-f=prumor]')) return;
@@ -2416,6 +2464,13 @@ document.addEventListener('click', e => {
   if(a === 'rumCancel'){ ui.prumor = null; render(); return; }
   if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
   if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }
+  if(a === 'gcSave'){
+    if(!isRealGM()) return;
+    const v = ui.gcPending || gcStart();   /* the click re-renders the form first, so the typed value is kept as it's entered */
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ ui.msg = 'Pick a date.'; render(); return; }
+    if(new Date(v + 'T00:00').getDay() !== 5){ ui.msg = 'Week 1 has to begin on a Friday.'; render(); return; }
+    db.gamecal = Object.assign({}, db.gamecal, { start: v }); ui.gcPending = null; ui.msg = 'Game calendar saved.'; save(); render(); return;
+  }
   if(a === 'rumSeat'){
     if(isGM()) return;
     const e = (db.ev2||{})[t.dataset.k]; if(!e) return; e.seats = e.seats || [];
