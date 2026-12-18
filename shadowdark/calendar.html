@@ -129,7 +129,7 @@ table.mv .c{height:auto;aspect-ratio:1/1}
 /* a bank of TV screens: each cell is its own rounded, scanlined, glass-fronted screen. --tv is the strength, 0 to 1 */
 /* a booked crawl glows pale bone-green. --glow is the colour (r,g,b), --gi the intensity 0 to 1.
    It lives on the cell's wrapper (.gw), because the wobble filter on the cell itself clips anything outside it. */
-:root{--glow:196,222,176;--gi:1.6;--si:0}   /* crawl glow colour and strength; --si is how hard lit screens glow */
+:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:238,190,140;--ovi:.6}  /* --ovc/--ovi: pale bone-orange glow where the GM and a player overlap */   /* crawl glow colour and strength; --si is how hard lit screens glow */
 .gw{position:relative;isolation:isolate}
 td.gw{z-index:20}
 .gw::before,.gw::after{content:'';position:absolute;pointer-events:none;
@@ -137,6 +137,9 @@ td.gw{z-index:20}
 .gw::before{z-index:8;box-shadow:0 0 calc(var(--gk)*24px) calc(var(--gk)*7px) rgba(var(--gc),calc(var(--gk)*.8))}
 .gw::after{z-index:7;box-shadow:inset 0 0 calc(var(--gk)*18px) calc(var(--gk)*3px) rgba(var(--gc),calc(var(--gk)*.5))}
 .c.crawl,.c.short{border-color:transparent!important}   /* no outline: the screen itself glows */
+.gw.ov::before{box-shadow:0 0 calc(var(--gk)*14px) calc(var(--gk)*2px) rgba(var(--gc),calc(var(--gk)*.4))}
+.gw.ov::after{background:rgba(var(--gc),calc(var(--gk)*.16));mix-blend-mode:screen;
+  box-shadow:inset 0 0 calc(var(--gk)*18px) calc(var(--gk)*3px) rgba(var(--gc),calc(var(--gk)*.6))}
 .gw.cr::before{box-shadow:0 0 calc(var(--gk)*14px) calc(var(--gk)*2px) rgba(var(--gc),calc(var(--gk)*.45))}
 .gw.cr::after{background:rgba(var(--gc),calc(var(--gk)*.42));mix-blend-mode:screen;
   box-shadow:inset 0 0 calc(var(--gk)*20px) calc(var(--gk)*5px) rgba(var(--gc),calc(var(--gk)*.9))}
@@ -268,7 +271,7 @@ function keyBlock(){
     const n=o.n||0, lvl=Math.min(n,MAX);
     const tag = o.num&&n>0 ? '<i class="n" style="color:'
       +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</i>' : '';
-    return '<span class="kwrap'+(/crawl|short/.test(extra||'')?' gw cr" style="--gk:'+(/short/.test(extra)?'calc(var(--gi)*.55)':'var(--gi)')+';--gc:var(--glow)':'')+'"><span class="c kw'+(extra||'')+'" style="'
+    return '<span class="kwrap'+(/ov/.test(extra||'')?' gw ov" style="--gk:var(--ovi);--gc:var(--ovc)':/crawl|short/.test(extra||'')?' gw cr" style="--gk:'+(/short/.test(extra)?'calc(var(--gi)*.55)':'var(--gi)')+';--gc:var(--glow)':'')+'"><span class="c kw'+(extra||'')+'" style="'
       +cellLook(o)+'"></span>'+tag+'</span>';
   };
   const row=(sws,txt)=>'<div class="keyrow">'+sws+'<span>'+txt+'</span></div>';
@@ -279,6 +282,7 @@ function keyBlock(){
     + row(sw({}), 'nobody free')
     + row(sw({gm:true}), 'GM free, no players yet')
     + wrow(ramp, '1 to 6 players free &mdash; the more free, the brighter')
+    + row(sw({gm:true,n:2,num:true},' ov'), 'GM and players both free &mdash; a crawl could run')
     + row(sw({gm:true,ev:true,seats:1,n:1,num:true},' short'),
           'crawl booked, still short &mdash; needs ' + MIN + ' to run')
     + row(sw({gm:true,ev:true,seats:MIN,n:MIN,num:true},' crawl'),
@@ -528,7 +532,8 @@ function render(){
         .map(u=>u.name||u.email.split('@')[0]);
       const tag = n>0 ? '<span class="n" style="color:'
         +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</span>' : '';
-      h+='<td'+((ev!==undefined||g>0)?' class="gw'+(ev!==undefined?' cr':'')+'"':'')+' style="'+tdSt+(ev!==undefined?'--gk:'+(seats>=MIN?'var(--gi)':'calc(var(--gi)*.55)')+';--gc:var(--glow)':(g>0?'--gk:calc(var(--si)*'+(g*g).toFixed(3)+');--gc:222,214,197':''))+'"><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
+      const ov=(ev===undefined&&gmOK&&n>0);   /* GM and at least one player free together: a crawl could run here */
+      h+='<td'+((ev!==undefined||ov||g>0)?' class="gw'+(ev!==undefined?' cr':ov?' ov':'')+'"':'')+' style="'+tdSt+(ev!==undefined?'--gk:'+(seats>=MIN?'var(--gi)':'calc(var(--gi)*.55)')+';--gc:var(--glow)':ov?'--gk:var(--ovi);--gc:var(--ovc)':(g>0?'--gk:calc(var(--si)*'+(g*g).toFixed(3)+');--gc:222,214,197':''))+'"><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
     }
