@@ -5,14 +5,15 @@
  * Model
  *   One real week = one game week (10 days). Time only moves at the end of
  *   the real week, so the site only ever needs the game WEEK.
- *   Real week n = Friday through Thursday; it advances at midnight Thursday
- *   night, matching the site's calendar. Session 1 starts on startFriday.
+ *   Real week n = Monday through Sunday; it advances at midnight Sunday
+ *   night, matching the site's calendar. Session 1 starts on the Monday of
+ *   the start date (any date works; it is moved back to its Monday).
  *   Year = 52 game weeks (520 days), starting 1 January.
  *   Each quarter block is 13 weeks: month, month, month, plus one festival week
  *   that falls after week 2 of the first month (Jan, Apr, Jul, Oct).
  *
  * Settings the GM controls (store in wm_state, not in code):
- *   startFriday: 'YYYY-MM-DD', the real Friday that begins week 1 (DB.gamecal.start)
+ *   start: 'YYYY-MM-DD', a real date in the week that begins week 1 (DB.gamecal.start)
  */
 (function (root) {
   'use strict';
@@ -34,18 +35,22 @@
       { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   }
 
-  // Week number for a real date. Week = Fri..Thu starting on that week's Friday.
+  function mondayOf(ms) {            // back to the Monday of that week (UTC ms)
+    return ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY;
+  }
+
+  // Week number for a real date. Week = Mon..Sun starting on that week's Monday.
   // Returns 0 or less for dates before the campaign's first week.
-  function sessionOf(date, startFriday) {
+  function sessionOf(date, startDate) {
     var d = typeof date === 'string' ? parseDate(date) : Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-    var diff = Math.round((d - parseDate(startFriday)) / DAY);
+    var diff = Math.round((d - mondayOf(parseDate(startDate))) / DAY);
     return Math.floor(diff / 7) + 1;
   }
 
-  // Real Friday..Thursday span of a week.
-  function realWeek(session, startFriday) {
-    var fri = parseDate(startFriday) + (session - 1) * 7 * DAY;
-    return { start: fri, end: fri + 6 * DAY, friday: fri };
+  // Real Monday..Sunday span of a week.
+  function realWeek(session, startDate) {
+    var mon = mondayOf(parseDate(startDate)) + (session - 1) * 7 * DAY;
+    return { start: mon, end: mon + 6 * DAY, monday: mon };
   }
 
   // Everything about one game week. Session 1 = day count 0.
@@ -83,36 +88,36 @@
   // Real date -> game week (or null before the campaign).
   // rate = game weeks per real week (default 1). With rate 2, real week n covers
   // game weeks 2n-1 and 2n; the first is returned, and w.span lists them all.
-  function forDate(date, startFriday, names, rate) {
+  function forDate(date, startDate, names, rate) {
     rate = Math.max(1, Math.floor(rate || 1));
-    var n = sessionOf(date, startFriday);
+    var n = sessionOf(date, startDate);
     if (n < 1) return null;
     var first = (n - 1) * rate + 1, span = [];
     for (var i = 0; i < rate; i++) span.push(week(first + i, names));
     var w = week(first, names);
     w.realWeek = n; w.rate = rate; w.span = span;
     w.sky = span.reduce(function (a, x) { x.sky.forEach(function (k) { if (a.indexOf(k) < 0) a.push(k); }); return a; }, []);
-    var r = realWeek(n, startFriday);
-    w.real = { start: r.start, end: r.end, friday: r.friday,
+    var r = realWeek(n, startDate);
+    w.real = { start: r.start, end: r.end, monday: r.monday,
                text: fmt(r.start).replace(/ \d{4}$/, '') + ' to ' + fmt(r.end).replace(/ \d{4}$/, '') };
     return w;
   }
 
   // A character at `currentSession` jumps `weeks` game weeks ahead.
-  function lock(currentSession, weeks, startFriday, names) {
+  function lock(currentSession, weeks, startDate, names) {
     var back = currentSession + weeks;
-    var r = realWeek(back, startFriday);
+    var r = realWeek(back, startDate);
     return {
       locked: weeks > 0,
       backAtSession: back,
       sessionsLocked: weeks,
-      backOnFriday: r.friday,
-      backOnFridayText: fmt(r.friday),
+      backOnMonday: r.monday,
+      backOnMondayText: fmt(r.monday),
       returnsInWorld: week(back, names)
     };
   }
 
-  var api = { NAMES: NAMES, sessionOf: sessionOf, realWeek: realWeek, week: week, forDate: forDate, lock: lock, fmt: fmt };
+  var api = { NAMES: NAMES, sessionOf: sessionOf, realWeek: realWeek, week: week, forDate: forDate, lock: lock, fmt: fmt, mondayOf: mondayOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GameCal = api;
 })(typeof window !== 'undefined' ? window : this);

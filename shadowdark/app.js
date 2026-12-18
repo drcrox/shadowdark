@@ -2412,9 +2412,12 @@ function rumorForm(r){
       <button type="button" class="btn ghost" data-a="rumCancel">Cancel</button></div>
   </form>`;
 }
-/* In-game date (gamecal.js). The GM sets the real Friday week 1 begins on. */
-const GC_DEFAULT_START = '2027-01-01';
-const gcStart = () => (db.gamecal && db.gamecal.start) || GC_DEFAULT_START;
+/* In-game date (gamecal.js). The GM sets the real Monday week 1 begins on. */
+const GC_DEFAULT_START = '2027-01-04';
+/* weeks run Monday to Sunday: any saved date is read as the Monday of its week */
+const gcMonday = v => { const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const gcStart = () => gcMonday((db.gamecal && db.gamecal.start) || GC_DEFAULT_START);
 /* game weeks per real week (the GM sets it; 1 until set) */
 const gcRate = () => Math.max(1, +((db.gamecal && db.gamecal.rate) || 1));
 const gcFor = d => window.GameCal ? window.GameCal.forDate(d, gcStart(), null, gcRate()) : null;
@@ -2441,7 +2444,7 @@ function gameDateBlock(){
       <b>Game time begins ${esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b></div>`;
   }
   const m = gcMeta(w), r = gcRate();
-  const dow = new Date().getDay(), left = (4 - dow + 7) % 7 + 1;   /* advances at midnight Thursday night */
+  const dow = new Date().getDay(), left = (7 - dow) % 7 + 1;   /* advances at midnight Sunday night */
   const adv = (left===1 ? 'advances tonight' : 'advances in ' + left + ' days') + (r > 1 ? ' (' + r + ' weeks)' : '');
   return `<div class="card gamedate"><div class="lab">IN THE REACHES &middot; ${m.years.toUpperCase()}</div>
     <b>${gcTitle(w)}</b>
@@ -2451,7 +2454,7 @@ function gameDateBlock(){
 function gameCalSetting(){
   const st = gcStart(), d = new Date(st + 'T00:00');
   return `<div class="card" style="margin-top:1rem">${artTitle('Game calendar')}
-    <p class="small muted">The real date game week 1 (January, Year 1) begins. Any date works: it is moved back to the Friday that starts its week. Each real Friday to Thursday moves the world on by the number of game weeks below, at midnight Thursday night.</p>
+    <p class="small muted">The real date game week 1 (January, Year 1) begins. Any date works: it is moved back to the Monday that starts its week. Each real Monday to Sunday moves the world on by the number of game weeks below, at midnight Sunday night.</p>
     <div class="row" style="align-items:end"><div><label>Week 1 begins</label><input type="date" id="gcstart" value="${esc(ui.gcPending || st)}"></div>
     <div style="flex:0 0 auto"><label>Game weeks per real week</label><select id="gcrate">${[1,2,3,4].map(n=>`<option ${n===(+ui.gcRatePending||gcRate())?'selected':''}>${n}</option>`).join('')}</select></div>
     <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div>
@@ -2531,16 +2534,16 @@ document.addEventListener('click', e => {
     if(!isRealGM()) return;
     const v = ui.gcPending || gcStart();   /* the click re-renders the form first, so the typed value is kept as it's entered */
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ ui.gcNote = 'Pick a date first.'; render(); return; }
-    const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() - 5 + 7) % 7));   /* back to that week's Friday */
-    const fri = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   /* back to that week's Monday */
+    const mon = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const rate = Math.max(1, +(ui.gcRatePending || gcRate()));
-    let start = fri, kept = '';
+    let start = mon, kept = '';
     /* changing only the speed keeps the world where it is today: move week 1 so this real week still shows the same game week */
-    if(rate !== gcRate() && fri === gcStart() && window.GameCal){
+    if(rate !== gcRate() && mon === gcStart() && window.GameCal){
       const now = gcFor(new Date());
       if(now){
         const G = now.session, nNew = Math.floor((G - 1) / rate) + 1;
-        const f = new Date(); f.setHours(0,0,0,0); f.setDate(f.getDate() - ((f.getDay() - 5 + 7) % 7));
+        const f = new Date(); f.setHours(0,0,0,0); f.setDate(f.getDate() - ((f.getDay() + 6) % 7));
         f.setDate(f.getDate() - (nNew - 1) * 7);
         start = f.getFullYear() + '-' + String(f.getMonth()+1).padStart(2,'0') + '-' + String(f.getDate()).padStart(2,'0');
         kept = ' The world stays where it is now; week 1 moved to keep it there.';
@@ -2549,7 +2552,7 @@ document.addEventListener('click', e => {
     db.gamecal = Object.assign({}, db.gamecal, { start, rate }); ui.gcPending = null; ui.gcRatePending = null;
     const sd = new Date(start + 'T00:00');
     ui.gcNote = 'Saved. Week 1 begins ' + sd.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})
-      + (fri !== v && !kept ? ' (the Friday of the week you picked)' : '') + ', ' + rate + ' game week' + (rate===1?'':'s') + ' per real week.' + kept;
+      + (mon !== v && !kept ? ' (the Monday of the week you picked)' : '') + ', ' + rate + ' game week' + (rate===1?'':'s') + ' per real week.' + kept;
     save(); render(); return;
   }
   if(a === 'rumSeat'){
