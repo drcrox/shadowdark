@@ -236,7 +236,7 @@ function st(t,ms){const e=document.getElementById('st');e.textContent=t;
 
 let DB=null, VER=null, ME=null, token=localStorage.getItem(TOKEN);
 let who=null, mode='week', gmMode='crawl', saving=false;
-/* rolling window: this game week (Friday-Thursday) first, then the next ones.
+/* rolling window: this week (Monday-Sunday) first, then the next ones.
    WEEKS_OPEN weeks show their grid, the rest collapse to a one-line summary. */
 const WEEKS=3, WEEKS_OPEN=2;
 const TV=(()=>{ const q=new URLSearchParams(location.search).get('tv'); const v=q===null?NaN:parseFloat(q); return isFinite(v)?Math.max(0,Math.min(1,v)):0.7; })();   /* how much each cell looks like its own CRT screen */
@@ -303,9 +303,10 @@ function mondayOf(d){const x=new Date(d);const w=(x.getDay()+6)%7;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
   +'-'+String(d.getDate()).padStart(2,'0');
 const dow=d=>(d.getDay()+6)%7;   /* monday-first index into the recurring week */
-function weekDates(){   /* from this game week's Friday, WEEKS weeks forward */
+const WK0=0;   /* first day of the displayed week: 0 = Monday */
+function weekDates(){   /* from this week's Monday, WEEKS weeks forward */
   const n=new Date(), f=new Date(n.getFullYear(), n.getMonth(), n.getDate());
-  f.setDate(f.getDate()-((dow(f)-4+7)%7));
+  f.setDate(f.getDate()-((dow(f)-WK0+7)%7));
   return [...Array(WEEKS*7)].map((_,i)=>new Date(f.getFullYear(),f.getMonth(),f.getDate()+i));}
 function freeOf(email,d,b,dates){
   const w=dow(dates[d]);
@@ -418,8 +419,8 @@ function render(){
   h+='<div class="panel grid">';
   { const sj = isGM() ? (who ? ((DB.users||[]).find(u=>u.email===who)||{}) : {name:'GM'}) : ((DB.users||[]).find(u=>u.email===ME)||{});
     const nowIso=iso(new Date()), onScreen=nowIso>=iso(dates[0])&&nowIso<=iso(dates[dates.length-1]);
-    const gwk=(dow(new Date())-4+7)%7; let meter='<i></i>';
-    if(onScreen){ meter='<div class="meter" title="game week, Friday to Thursday">';
+    const gwk=(dow(new Date())-WK0+7)%7; let meter='<i></i>';
+    if(onScreen){ meter='<div class="meter" title="week, Monday to Sunday">';
       for(let k=0;k<7;k++) meter+='<u'+(k<=gwk?' class="on"':'')+'></u>'; meter+='</div>'; }
     const m0=dates[0].toLocaleDateString(undefined,{month:'short'}).toUpperCase(), m1=dates[dates.length-1].toLocaleDateString(undefined,{month:'short'}).toUpperCase();
     const mo = (m0===m1?m0:m0+'-'+m1)+' '+dates[0].getFullYear();
@@ -455,9 +456,9 @@ function render(){
   let tmh='<td class="dh"></td>';
   for(let b=0;b<8;b++) {const t=hhmm(BLOCKS[b]); tmh+='<th class="tm" title="'+h12(BLOCKS[b])+'"><b>'+t.slice(0,2)+'</b><i>'+t.slice(2)+'</i></th>';}
   const todayIso=iso(new Date());
-  /* The game week runs Friday to Thursday and advances at midnight, Thursday night. */
+  /* The week runs Monday to Sunday and advances at midnight, Sunday night. */
   let wkCls='';
-  const WK0=4, sinceFri=(dow(new Date())-WK0+7)%7, adv=7-sinceFri;
+  const sinceStart=(dow(new Date())-WK0+7)%7, adv=7-sinceStart;
   for(let d=0;d<dates.length;d++){
     const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
     const wkIdx=Math.floor(d/7);
