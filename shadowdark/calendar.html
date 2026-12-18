@@ -52,7 +52,7 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .wk-fut{--wc:#514e48}.wk-past{--wc:#3a3833}.wk-cur{--wc:#ded6c5}
 .wk-cur .wkb span{background:#ded6c5;color:#0b0b0b}
 .wk-past .wkb span{color:#58554d}
-table.mv tr.wk-fut td.dh,table.mv tr.wk-past td.dh,table.mv tr.wk-cur td.dh{padding-left:8px}
+table.mv tr.wk-fut td.dh,table.mv tr.wk-past td.dh,table.mv tr.wk-cur td.dh{padding-left:0}
 table.mv tr.wk-fut td.dr,table.mv tr.wk-past td.dr,table.mv tr.wk-cur td.dr{padding-right:8px}
 .meter{flex:1;display:flex;gap:3px;align-items:center}
 .meter u{flex:1;height:8px;border:1px solid #514e48;text-decoration:none}
@@ -91,12 +91,17 @@ table.mv th.tm{letter-spacing:0;line-height:1;padding:0 0 4px;white-space:nowrap
 table.mv th.tm b{display:block;font-weight:400;font-size:11px;color:#a29c90}
 table.mv th.tm i{display:block;font-style:normal;font-size:9px;color:#6c6860;margin-top:1px}
 table.mv td.dr{width:46px;font-size:11px;color:#58554d;text-align:center;padding:0}
-table.mv td.dh{width:46px;font-size:11px;color:#807b71;text-align:right;
-  padding:0 5px 0 0;white-space:nowrap}
+table.mv td.dh{width:46px;font-size:11px;color:#807b71;text-align:center;line-height:1;
+  padding:0;white-space:nowrap}
 table.mv td.dh.we{color:#c2bbac}
+table.mv td.dh b{display:block;font-weight:400;font-size:11px}
+table.mv td.dh i{display:block;font-style:normal;font-size:9px;color:#6c6860;margin-top:1px}
+table.mv td.dh.we i{color:#8a857b}
+table.mv tr.today td.dh i{color:#ded6c5}
 table.mv th.dh,table.mv tr.tmh td.dh,table.mv col.cdh{width:46px}
 table.mv tr.today td.dh{color:#ded6c5}
-table.mv tr.today td.dh::after{content:' \2039';color:#ded6c5}
+table.mv tr.today td.dh{position:relative}
+table.mv tr.today td.dh::after{content:'\2039';color:#ded6c5;position:absolute;right:2px;top:50%;transform:translateY(-55%);font-size:15px;line-height:1}
 table.mv .n{font-size:10px;right:2px}
 .cstat{display:block;padding:11px 2px 2px}
 .cstat .srow{display:flex;align-items:baseline;gap:9px;margin:0 0 7px;font-size:13px;
@@ -420,10 +425,9 @@ function render(){
 
   /* days down, time across. the data is still (day, block); only the axes moved,
      so the merge borders swap: up/down is now the next day, left/right the next block. */
-  h+='<table class="mv'+(booking?' picking':'')+'"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'<col class="cdh"></colgroup>';
+  h+='<table class="mv'+(booking?' picking':'')+'"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'</colgroup>';
   let tmh='<td class="dh"></td>';
   for(let b=0;b<8;b++) {const t=hhmm(BLOCKS[b]); tmh+='<th class="tm" title="'+h12(BLOCKS[b])+'"><b>'+t.slice(0,2)+'</b><i>'+t.slice(2)+'</i></th>';}
-  tmh+='<td class="dh"></td>';
   const todayIso=iso(new Date());
   /* The game week runs Friday to Thursday and advances at midnight, Thursday night. */
   let wkCls='';
@@ -438,7 +442,7 @@ function render(){
           if(EV()[iso(dates[dd])+','+b]!==undefined) bk++;
           else if(freeOf(CFG.gm,dd,b,dates) && countFree(dd,b,dates)>=MIN) op++;
         }
-        h+='<tr class="wkgap"><td colspan="10"></td></tr><tr class="wkc"><td colspan="10"><button class="btn later" data-later="1">&#9656; WEEK OF '
+        h+='<tr class="wkgap"><td colspan="9"></td></tr><tr class="wkc"><td colspan="9"><button class="btn later" data-later="1">&#9656; WEEK OF '
           +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+' &middot; '
           +(bk?bk+' crawl'+(bk===1?'':'s'):'no crawls')+', '+op+' open</button></td></tr>';
       }
@@ -448,15 +452,15 @@ function render(){
       const wEnd=Math.min(d+6,dates.length-1), cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[wEnd]);
       const past=todayIso>iso(dates[wEnd]);
       wkCls=cur?'wk-cur':past?'wk-past':'wk-fut';
-      if(d>0) h+='<tr class="wkgap"><td colspan="10"></td></tr>';
-      h+='<tr class="wkh '+wkCls+'"><td colspan="10"><div class="wkb"><span>WEEK OF '
+      if(d>0) h+='<tr class="wkgap"><td colspan="9"></td></tr>';
+      h+='<tr class="wkh '+wkCls+'"><td colspan="9"><div class="wkb"><span>WEEK OF '
         +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
         +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
       h+='<tr class="tmh '+wkCls+'">'+tmh+'</tr>';
     }
     const wkEnd = d===dates.length-1 || dow(dates[d+1])===WK0;
     h+='<tr class="'+wkCls+(isToday?' today':'')+(wkEnd?' wkend':'')+'"><td class="dh'+(wknd?' we':'')+'">'
-      +DAYS[wd].toUpperCase()+'</td>';
+      +'<b>'+DAYS[wd].toUpperCase()+'</b><i>'+dates[d].getDate()+'</i></td>';
     for(let b=0;b<8;b++){
       const key=iso(dates[d])+','+b;
       const ev = EV()[key];
@@ -500,7 +504,7 @@ function render(){
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
     }
-    h+='<td class="dr">'+dates[d].getDate()+'</td></tr>';
+    h+='</tr>';
   }
   h+='</table>';
   /* Campaign figures. c.lost is already a timestamp, not a flag, so the
