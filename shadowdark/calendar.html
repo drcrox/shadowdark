@@ -127,8 +127,23 @@ td.t{font-size:13px;color:#8a857b;text-align:right;padding:0 5px 0 0;width:40px;
   border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
 table.mv .c{height:auto;aspect-ratio:1/1}
 /* a bank of TV screens: each cell is its own rounded, scanlined, glass-fronted screen. --tv is the strength, 0 to 1 */
-table.mv.tv td{padding:calc(var(--tv)*2.6px)}
-table.mv.tv .c{position:relative;overflow:hidden;border-radius:calc(var(--tv)*34%)}
+/* a booked crawl glows pale bone-green. --glow is the colour (r,g,b), --gi the intensity 0 to 1.
+   It lives on the cell's wrapper (.gw), because the wobble filter on the cell itself clips anything outside it. */
+:root{--glow:196,222,176;--gi:1.6;--si:0}   /* crawl glow colour and strength; --si is how hard lit screens glow */
+.gw{position:relative;isolation:isolate}
+td.gw{z-index:20}
+.gw::before,.gw::after{content:'';position:absolute;pointer-events:none;
+  left:var(--gin,0);top:var(--gin,0);right:var(--gin,0);bottom:var(--gin,0);border-radius:var(--grad,0)}
+.gw::before{z-index:8;box-shadow:0 0 calc(var(--gk)*24px) calc(var(--gk)*7px) rgba(var(--gc),calc(var(--gk)*.8))}
+.gw::after{z-index:7;box-shadow:inset 0 0 calc(var(--gk)*18px) calc(var(--gk)*3px) rgba(var(--gc),calc(var(--gk)*.5))}
+.c.crawl,.c.short{border-color:transparent!important}   /* no outline: the screen itself glows */
+.gw.cr::before{box-shadow:0 0 calc(var(--gk)*14px) calc(var(--gk)*2px) rgba(var(--gc),calc(var(--gk)*.45))}
+.gw.cr::after{background:rgba(var(--gc),calc(var(--gk)*.42));mix-blend-mode:screen;
+  box-shadow:inset 0 0 calc(var(--gk)*20px) calc(var(--gk)*5px) rgba(var(--gc),calc(var(--gk)*.9))}
+table.mv.tv td.gw{--gin:calc(var(--tv)*2.6px);--grad:calc(var(--tv)*34%)}
+table.mv td{border:1px solid transparent}
+table.mv.tv td{padding:calc(var(--tv)*2.6px);--gr:calc(var(--tv)*14px)}
+table.mv.tv .c{position:relative;border-radius:calc(var(--tv)*34%)}
 table.mv.tv .c::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;
   box-shadow:inset 0 0 calc(var(--tv)*11px) calc(var(--tv)*2px) rgba(0,0,0,calc(var(--tv)*.7));
   background:
@@ -245,10 +260,7 @@ function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   if(g>0) s += '--g:'+g.toFixed(2)+';--z:'+lvl+';';
   if(g>0) s += 'background-image:radial-gradient(circle at 50% 45%,rgba(222,214,197,'
     +(g*g*0.30).toFixed(3)+') 0%,rgba(222,214,197,0) 72%);';
-  if(boxed||filled){
-    s += 'border-style:'+((ev&&seats>=MIN)?'solid':'dashed')+';';
-    s += 'border-color:'+((ev&&seats>=MIN)?'#ded6c5':ev?'#979286':gm?'#7e7970':'#514e48')+';';
-  }
+  if(gm&&!ev) s += 'border-style:solid;border-color:#8f8a7f;';   /* GM free: a solid line */
   return s;
 }
 function keyBlock(){
@@ -256,7 +268,7 @@ function keyBlock(){
     const n=o.n||0, lvl=Math.min(n,MAX);
     const tag = o.num&&n>0 ? '<i class="n" style="color:'
       +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</i>' : '';
-    return '<span class="kwrap"><span class="c kw'+(extra||'')+'" style="'
+    return '<span class="kwrap'+(/crawl|short/.test(extra||'')?' gw cr" style="--gk:'+(/short/.test(extra)?'calc(var(--gi)*.55)':'var(--gi)')+';--gc:var(--glow)':'')+'"><span class="c kw'+(extra||'')+'" style="'
       +cellLook(o)+'"></span>'+tag+'</span>';
   };
   const row=(sws,txt)=>'<div class="keyrow">'+sws+'<span>'+txt+'</span></div>';
@@ -267,11 +279,11 @@ function keyBlock(){
     + row(sw({}), 'nobody free')
     + row(sw({gm:true}), 'GM free, no players yet')
     + wrow(ramp, '1 to 6 players free &mdash; the more free, the brighter')
-    + row(sw({gm:true,ev:true,seats:1,n:1,num:true}),
+    + row(sw({gm:true,ev:true,seats:1,n:1,num:true},' short'),
           'crawl booked, still short &mdash; needs ' + MIN + ' to run')
-    + row(sw({gm:true,ev:true,seats:MIN,n:MIN,num:true}),
+    + row(sw({gm:true,ev:true,seats:MIN,n:MIN,num:true},' crawl'),
           'crawl is on &mdash; ' + MIN + '+ signed up')
-    + row(sw({gm:true,ev:true,seats:MAX,n:MAX,num:true}),
+    + row(sw({gm:true,ev:true,seats:MAX,n:MAX,num:true},' crawl'),
           'crawl is full &mdash; ' + MAX + ' seats taken')
     + (isGM()?'':row(sw({gm:true,n:2},' me'), 'glowing inside: you are free then'))
     + '</div>';
@@ -495,22 +507,28 @@ function render(){
         if(dd!==d && dow(dates[Math.max(d,dd)])===WK0) return false;   /* never join across the week break */
         if(EV()[iso(dates[dd])+','+bb]!==undefined) return false;
         return freeOf(CFG.gm,dd,bb,dates)||countFree(dd,bb,dates)>0; };
-      const sty=(ev!==undefined&&seats>=MIN)?'solid':'dashed';
+      const sty=(ev!==undefined)?(seats>=MIN?'solid':'dashed'):(gmOK?'solid':'dashed');
       const col=(ev!==undefined&&seats>=MIN)?'#ded6c5':(ev!==undefined)?'#979286'
                :gmOK?'#7e7970':'#514e48';
-      let bs='';
-      if(boxed||filled){
-        bs+='border-top-style:'   +((solo||!same(d-1,b))?sty:'none')+';';
-        bs+='border-bottom-style:'+((solo||!same(d+1,b))?sty:'none')+';';
-        bs+='border-left-style:'  +((solo||!same(d,b-1))?sty:'none')+';';
-        bs+='border-right-style:' +((solo||!same(d,b+1))?sty:'none')+';';
-        bs+='border-color:'+col+';';
+      /* GM availability is drawn as one outline around each run of consecutive free cells, not round each cell.
+         It lives on the wrapper (td), which is continuous across the gaps between the screens. */
+      const gmAt=(dd,bb)=>{ if(dd<0||dd>=dates.length||bb<0||bb>7) return false;
+        if(dd!==d && dow(dates[Math.max(d,dd)])===WK0) return false;   /* never join across the week break */
+        return freeOf(CFG.gm,dd,bb,dates); };
+      let tdSt='';
+      if(gmOK){
+        const T=!gmAt(d-1,b), Bt=!gmAt(d+1,b), L=!gmAt(d,b-1), R=!gmAt(d,b+1), c='#8f8a7f';
+        tdSt='border-top-color:'+(T?c:'transparent')+';border-bottom-color:'+(Bt?c:'transparent')+';border-left-color:'
+          +(L?c:'transparent')+';border-right-color:'+(R?c:'transparent')+';'
+          +'border-top-left-radius:'+(T&&L?'var(--gr)':'0')+';border-top-right-radius:'+(T&&R?'var(--gr)':'0')
+          +';border-bottom-left-radius:'+(Bt&&L?'var(--gr)':'0')+';border-bottom-right-radius:'+(Bt&&R?'var(--gr)':'0')+';';
       }
+      const bs='';
       const names=roster().filter(u=>freeOf(u.email,d,b,dates))
         .map(u=>u.name||u.email.split('@')[0]);
       const tag = n>0 ? '<span class="n" style="color:'
         +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</span>' : '';
-      h+='<td><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
+      h+='<td'+((ev!==undefined||g>0)?' class="gw'+(ev!==undefined?' cr':'')+'"':'')+' style="'+tdSt+(ev!==undefined?'--gk:'+(seats>=MIN?'var(--gi)':'calc(var(--gi)*.55)')+';--gc:var(--glow)':(g>0?'--gk:calc(var(--si)*'+(g*g).toFixed(3)+');--gc:222,214,197':''))+'"><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+'</td>';
     }
