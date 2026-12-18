@@ -129,7 +129,7 @@ table.mv .c{height:auto;aspect-ratio:1/1}
 /* a bank of TV screens: each cell is its own rounded, scanlined, glass-fronted screen. --tv is the strength, 0 to 1 */
 /* a booked crawl glows pale bone-green. --glow is the colour (r,g,b), --gi the intensity 0 to 1.
    It lives on the cell's wrapper (.gw), because the wobble filter on the cell itself clips anything outside it. */
-:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:238,190,140;--ovi:.6;--gol:130,175,235;--gog:130,175,235;--goa:.45;--gor:8}   /* GM-free outline: colour, glow colour, glow strength and radius */  /* --ovc/--ovi: pale bone-orange glow where the GM and a player overlap */   /* crawl glow colour and strength; --si is how hard lit screens glow */
+:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:238,190,140;--ovi:.42;--gol:130,175,235;--gog:130,175,235;--goa:.45;--gor:8}   /* GM-free outline: colour, glow colour, glow strength and radius */  /* --ovc/--ovi: pale bone-orange glow where the GM and a player overlap */   /* crawl glow colour and strength; --si is how hard lit screens glow */
 .gw{position:relative;isolation:isolate}
 td.gw{z-index:20}
 .gw::before,.gw::after{content:'';position:absolute;pointer-events:none;
@@ -163,7 +163,8 @@ table.mv.room td.tvc{border:0;padding:3px 3px 7px;border-radius:8px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 4px rgba(0,0,0,.75),0 3px 5px -1px rgba(0,0,0,.9)}
 .kwrap.tvk .c.kw{border-radius:15%/20%;box-shadow:0 0 0 1px #040404}
 /* the GM is free: the TV's bottom-right power light comes on, green */
-i.led{position:absolute;right:3.5px;bottom:1.5px;width:5px;height:5px;border-radius:50%;z-index:30;pointer-events:none;
+i.led{position:absolute;right:3px;bottom:1px;width:6px;height:6px;border-radius:50%!important;z-index:30;pointer-events:none;   /* !important: the site squares every corner otherwise */
+ 
   background:radial-gradient(circle at 38% 34%,#f0fff0,#86ec96 55%,#3fbf5c);
   box-shadow:0 0 3px 1px rgba(120,235,140,.95),0 0 8px 3px rgba(110,225,130,.5)}
 table.mv.room .c{aspect-ratio:4/3;border-radius:15%/20%;box-shadow:0 0 0 1px #040404,0 0 0 2px rgba(255,255,255,.07)}
