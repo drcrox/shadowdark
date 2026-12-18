@@ -87,7 +87,7 @@ table.mv.picking .c.pick{cursor:pointer;outline:1px solid #ded6c5;outline-offset
 .upc .upw{flex:1;font-size:13px;color:#b5ae9f;line-height:1.35}.upc .upw b{font-weight:400;color:#ded6c5}
 .upc .upw i{font-style:normal;color:#7d786d;font-size:12px}
 /* times stacked hour over minutes, so they never run together on a narrow phone */
-table.mv th.tm{letter-spacing:0;line-height:1;padding:0 0 4px;white-space:nowrap;overflow:hidden}
+table.mv th.tm{letter-spacing:0;line-height:1;padding:0;white-space:nowrap;overflow:hidden;width:46px;text-align:center;vertical-align:middle}
 table.mv th.tm b{display:block;font-weight:400;font-size:11px;color:#a29c90}
 table.mv th.tm i{display:block;font-style:normal;font-size:9px;color:#6c6860;margin-top:1px}
 table.mv td.dr{width:46px;font-size:11px;color:#58554d;text-align:center;padding:0}
@@ -98,7 +98,12 @@ table.mv td.dh b{display:block;font-weight:400;font-size:11px}
 table.mv td.dh i{display:block;font-style:normal;font-size:9px;color:#6c6860;margin-top:1px}
 table.mv td.dh.we i{color:#8a857b}
 table.mv tr.today td.dh i{color:#ded6c5}
-table.mv th.dh,table.mv tr.tmh td.dh,table.mv col.cdh{width:46px}
+table.mv th.dh,table.mv col.cdh{width:46px}
+table.mv tr.tmh td.dh{width:auto;padding-bottom:4px}
+table.mv tr.tmh td.dh:first-child{width:46px}
+table.mv tr.tmh td.dh.today{color:#ded6c5;border-bottom:2px solid #ded6c5}
+table.mv tr.tmh td.dh.today i{color:#ded6c5}
+table.mv tr.tmh td.dh.today::after{content:none}
 table.mv tr.today td.dh{color:#ded6c5}
 table.mv tr.today td.dh{position:relative}
 table.mv tr.today td.dh::after{content:'\2039';color:#ded6c5;position:absolute;right:2px;top:50%;transform:translateY(-55%);font-size:15px;line-height:1}
@@ -494,45 +499,11 @@ function render(){
       }
     } }
 
-  /* days down, time across. the data is still (day, block); only the axes moved,
-     so the merge borders swap: up/down is now the next day, left/right the next block. */
-  h+='<table class="mv'+(TV>0?' tv':'')+(ROOM?' room':'')+(booking?' picking':'')+'" style="--tv:'+TV+'"><colgroup><col class="cdh">'+'<col>'.repeat(8)+'</colgroup>';
-  let tmh='<td class="dh"></td>';
-  for(let b=0;b<8;b++) {const t=hhmm(BLOCKS[b]); tmh+='<th class="tm" title="'+h12(BLOCKS[b])+'"><b>'+t.slice(0,2)+'</b><i>'+t.slice(2)+'</i></th>';}
+  /* days across, times down (the same way round as the availability editor). The data is still (day, block). */
+  h+='<table class="mv'+(TV>0?' tv':'')+(ROOM?' room':'')+(booking?' picking':'')+'" style="--tv:'+TV+'"><colgroup><col class="cdh">'+'<col>'.repeat(7)+'</colgroup>';
   const todayIso=iso(new Date());
-  /* The week runs Monday to Sunday and advances at midnight, Sunday night. */
-  let wkCls='';
-  const sinceStart=(dow(new Date())-WK0+7)%7, adv=7-sinceStart;
-  for(let d=0;d<dates.length;d++){
-    const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
-    const wkIdx=Math.floor(d/7);
-    if(wkIdx>=WEEKS_OPEN && !laterOpen){
-      if(d%7===0){
-        let bk=0, op=0;
-        for(let dd=d; dd<Math.min(d+7,dates.length); dd++) for(let b=0;b<8;b++){
-          if(EV()[iso(dates[dd])+','+b]!==undefined) bk++;
-          else if(freeOf(CFG.gm,dd,b,dates) && countFree(dd,b,dates)>=MIN) op++;
-        }
-        h+='<tr class="wkgap"><td colspan="9"></td></tr><tr class="wkc"><td colspan="9"><button class="btn later" data-later="1">&#9656; WEEK OF '
-          +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+' &middot; '
-          +(bk?bk+' crawl'+(bk===1?'':'s'):'no crawls')+', '+op+' open</button></td></tr>';
-      }
-      continue;
-    }
-    if(d===0||wd===WK0){
-      const wEnd=Math.min(d+6,dates.length-1), cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[wEnd]);
-      const past=todayIso>iso(dates[wEnd]);
-      wkCls=cur?'wk-cur':past?'wk-past':'wk-fut';
-      if(d>0) h+='<tr class="wkgap"><td colspan="9"></td></tr>';
-      h+='<tr class="wkh '+wkCls+'"><td colspan="9"><div class="wkb"><span>WEEK OF '
-        +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
-        +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
-      h+='<tr class="tmh '+wkCls+'">'+tmh+'</tr>';
-    }
-    const wkEnd = d===dates.length-1 || dow(dates[d+1])===WK0;
-    h+='<tr class="'+wkCls+(isToday?' today':'')+(wkEnd?' wkend':'')+'"><td class="dh'+(wknd?' we':'')+'">'
-      +'<b>'+DAYS[wd].toUpperCase()+'</b><i>'+dates[d].getDate()+'</i></td>';
-    for(let b=0;b<8;b++){
+  const cell=(d,b)=>{
+    const wd=dow(dates[d]);
       const key=iso(dates[d])+','+b;
       const ev = EV()[key];
       const seats = ev ? (ev.seats||[]).length : 0;
@@ -568,11 +539,48 @@ function render(){
       const ov=(ev===undefined&&gmOK&&n>0);   /* GM and at least one player free together: a crawl could run here */
       const tcl=[]; if(ev!==undefined||ov||g>0) tcl.push('gw'); if(ev!==undefined) tcl.push('cr'); else if(ov) tcl.push('ov');
       tcl.push('tvc'); if(gmOK) tcl.push('gm');   /* the GM is free: the whole cell glows blue */
-      h+='<td'+(tcl.length?' class="'+tcl.join(' ')+'"':'')+' style="'+tdSt+(ev!==undefined?'--gk:'+(seats>=MIN?'var(--gi)':'calc(var(--gi)*.55)')+';--gc:var(--glow)':ov?'--gk:var(--ovi);--gc:var(--ovc)':(g>0?'--gk:calc(var(--si)*'+(g*g).toFixed(3)+');--gc:222,214,197':''))+'"><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
+      return '<td'+(tcl.length?' class="'+tcl.join(' ')+'"':'')+' style="'+tdSt+(ev!==undefined?'--gk:'+(seats>=MIN?'var(--gi)':'calc(var(--gi)*.55)')+';--gc:var(--glow)':ov?'--gk:var(--ovi);--gc:var(--ovc)':(g>0?'--gk:calc(var(--si)*'+(g*g).toFixed(3)+');--gc:222,214,197':''))+'"><button class="'+cls+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+(gmOK&&ROOM?'<i class="led"></i>':'')+'</td>';
+  };
+  /* The week runs Monday to Sunday and advances at midnight, Sunday night. */
+  const sinceStart=(dow(new Date())-WK0+7)%7, adv=7-sinceStart;
+  for(let d=0;d<dates.length;){
+    let e=d+1; while(e<dates.length && dow(dates[e])!==WK0) e++;   /* days d..e-1 are one week */
+    const wkIdx=Math.floor(d/7);
+    if(wkIdx>=WEEKS_OPEN && !laterOpen){
+      let bk=0, op=0;
+      for(let dd=d; dd<e; dd++) for(let b=0;b<8;b++){
+        if(EV()[iso(dates[dd])+','+b]!==undefined) bk++;
+        else if(freeOf(CFG.gm,dd,b,dates) && countFree(dd,b,dates)>=MIN) op++;
+      }
+      h+='<tr class="wkgap"><td colspan="8"></td></tr><tr class="wkc"><td colspan="8"><button class="btn later" data-later="1">&#9656; WEEK OF '
+        +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+' &middot; '
+        +(bk?bk+' crawl'+(bk===1?'':'s'):'no crawls')+', '+op+' open</button></td></tr>';
+      d=e; continue;
     }
+    const cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[e-1]);
+    const past=todayIso>iso(dates[e-1]);
+    const wkCls=cur?'wk-cur':past?'wk-past':'wk-fut';
+    if(d>0) h+='<tr class="wkgap"><td colspan="8"></td></tr>';
+    h+='<tr class="wkh '+wkCls+'"><td colspan="8"><div class="wkb"><span>WEEK OF '
+      +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
+      +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
+    h+='<tr class="tmh '+wkCls+'"><td class="dh"></td>';
+    for(let k=d;k<e;k++){
+      const wd=dow(dates[k]);
+      h+='<td class="dh'+(wd>=5?' we':'')+(iso(dates[k])===todayIso?' today':'')+'"><b>'+DAYS[wd].toUpperCase()+'</b><i>'+dates[k].getDate()+'</i></td>';
+    }
+    for(let k=e;k<d+7;k++) h+='<td class="dh"></td>';
     h+='</tr>';
+    for(let b=0;b<8;b++){
+      const t=hhmm(BLOCKS[b]);
+      h+='<tr class="'+wkCls+(b===7?' wkend':'')+'"><th class="tm" title="'+h12(BLOCKS[b])+'"><b>'+t.slice(0,2)+'</b><i>'+t.slice(2)+'</i></th>';
+      for(let k=d;k<e;k++) h+=cell(k,b);
+      for(let k=e;k<d+7;k++) h+='<td></td>';
+      h+='</tr>';
+    }
+    d=e;
   }
   h+='</table>'+(ROOM?'<div class="floor"></div>':'');
   /* Campaign figures. c.lost is already a timestamp, not a flag, so the
