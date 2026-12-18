@@ -129,7 +129,7 @@ table.mv .c{height:auto;aspect-ratio:1/1}
 /* a bank of TV screens: each cell is its own rounded, scanlined, glass-fronted screen. --tv is the strength, 0 to 1 */
 /* a booked crawl glows pale bone-green. --glow is the colour (r,g,b), --gi the intensity 0 to 1.
    It lives on the cell's wrapper (.gw), because the wobble filter on the cell itself clips anything outside it. */
-:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:238,190,140;--ovi:.42;--gol:130,175,235;--gog:130,175,235;--goa:.45;--gor:8}   /* GM-free outline: colour, glow colour, glow strength and radius */  /* --ovc/--ovi: pale bone-orange glow where the GM and a player overlap */   /* crawl glow colour and strength; --si is how hard lit screens glow */
+:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:236,232,216;--ovi:.16;--gol:130,175,235;--gog:130,175,235;--goa:.45;--gor:8}   /* GM-free outline: colour, glow colour, glow strength and radius */  /* --ovc/--ovi: very faint pale bone glow where the GM and a player overlap */   /* crawl glow colour and strength; --si is how hard lit screens glow */
 .gw{position:relative;isolation:isolate}
 td.gw{z-index:20}
 .gw::before,.gw::after{content:'';position:absolute;pointer-events:none;
