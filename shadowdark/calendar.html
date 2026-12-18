@@ -34,6 +34,14 @@ html,body{background:#070707;margin:0;-webkit-text-size-adjust:100%;
 .pbtop s{text-decoration:none;padding:3px 8px;border:1px solid #514e48;white-space:nowrap}
 .pbtop span{white-space:nowrap}
 .wkgap td{height:12px;padding:0}
+.wrap button.btn.earlbtn,.wrap button.btn.later{display:block;width:100%;text-align:left;margin:0 0 12px;
+  font-size:11px;letter-spacing:.14em;padding:7px 8px;opacity:1}
+.wrap button.btn.later{margin:0}
+.earl{margin:-4px 0 14px;padding:0 4px}
+.earl .er{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #2a2a2a;font-size:12px;color:#8a857b;line-height:1.4}
+.earl .er b{font-weight:400;color:#ded6c5}.earl .er i{font-style:normal;color:#635f58;font-size:11px}
+.earl .er>span{white-space:nowrap;color:#635f58;font-size:11px}
+.earl .btn{margin-top:6px}
 .wkh td{padding:0 8px 8px}
 .wkh:first-of-type td{padding-top:0}
 .wkb{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.14em;color:#6c6860;margin-top:-9px}
@@ -174,7 +182,11 @@ function st(t,ms){const e=document.getElementById('st');e.textContent=t;
   if(ms!==0) e._t=setTimeout(()=>e.style.display='none',ms||1800);}
 
 let DB=null, VER=null, ME=null, token=localStorage.getItem(TOKEN);
-let who=null, mode='week', gmMode='crawl', monthOff=0, saving=false;
+let who=null, mode='week', gmMode='crawl', saving=false;
+/* rolling window: this game week (Friday-Thursday) first, then the next ones.
+   WEEKS_OPEN weeks show their grid, the rest collapse to a one-line summary. */
+const WEEKS=3, WEEKS_OPEN=2;
+let earlOpen=false, earlN=5, laterOpen=false;
 /* every crawl starts from a rumor: calendar.html?rumor=ID puts the calendar in booking mode */
 let RUM=new URLSearchParams(location.search).get('rumor');
 const todayIsoStr=()=>iso(new Date());
@@ -239,10 +251,10 @@ function mondayOf(d){const x=new Date(d);const w=(x.getDay()+6)%7;
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
   +'-'+String(d.getDate()).padStart(2,'0');
 const dow=d=>(d.getDay()+6)%7;   /* monday-first index into the recurring week */
-function weekDates(){   /* every day of the shown month */
-  const n=new Date(), f=new Date(n.getFullYear(), n.getMonth()+monthOff, 1);
-  const last=new Date(f.getFullYear(), f.getMonth()+1, 0).getDate();
-  return [...Array(last)].map((_,i)=>new Date(f.getFullYear(),f.getMonth(),i+1));}
+function weekDates(){   /* from this game week's Friday, WEEKS weeks forward */
+  const n=new Date(), f=new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  f.setDate(f.getDate()-((dow(f)-4+7)%7));
+  return [...Array(WEEKS*7)].map((_,i)=>new Date(f.getFullYear(),f.getMonth(),f.getDate()+i));}
 function freeOf(email,d,b,dates){
   const w=dow(dates[d]);
   if(mode==='usual') return !!recOf(email)[w+','+b];
@@ -306,7 +318,8 @@ function render(){
     const gwk=(dow(new Date())-4+7)%7; let meter='<i></i>';
     if(onScreen){ meter='<div class="meter" title="game week, Friday to Thursday">';
       for(let k=0;k<7;k++) meter+='<u'+(k<=gwk?' class="on"':'')+'></u>'; meter+='</div>'; }
-    const mo = dates[0].toLocaleDateString(undefined,{month:'short',year:'numeric'}).toUpperCase();
+    const m0=dates[0].toLocaleDateString(undefined,{month:'short'}).toUpperCase(), m1=dates[dates.length-1].toLocaleDateString(undefined,{month:'short'}).toUpperCase();
+    const mo = (m0===m1?m0:m0+'-'+m1)+' '+dates[0].getFullYear();
     h+='<div class="pbtop"><s>'+esc(mo)+'</s>'+meter+'<span>'
       +esc((sj.name||String(sj.email||'').split('@')[0]||'').replace(/^\[TESTEE\]\s*/i,'').toUpperCase().slice(0,10))+'</span></div>'; }
   const booking=RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null;
@@ -318,9 +331,20 @@ function render(){
   } else if(isGM()){
     h+='<div class="lab">Crawls start from a rumor. Tap a crawl to cancel it.</div>';
   }
-  const f=dates[0];
-  h+='<div class="wk"><button data-nav="-1">&lsaquo;</button><span>'
-    +f.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'</span><button data-nav="1">&rsaquo;</button></div>';
+  { const winStart=iso(dates[0]);
+    const past=Object.keys(EV()).filter(k=>k.split(',')[0]<winStart).sort().reverse();
+    if(past.length){
+      h+='<button class="btn earlbtn" data-earl="1">'+(earlOpen?'&#9662;':'&#9666;')+' EARLIER &middot; '+past.length+' crawl'+(past.length===1?'':'s')+' played</button>';
+      if(earlOpen){
+        h+='<div class="earl">';
+        past.slice(0,earlN).forEach(k=>{ const ev=EV()[k]||{}, dd=new Date(k.split(',')[0]+'T00:00'), r=rumorById(ev.rumor), seats=ev.seats||[];
+          const names=seats.map(e=>{const u=(DB.users||[]).find(x=>x.email===e);return u?u.name:String(e).split('@')[0];});
+          h+='<div class="er"><div><b>'+DAYS[dow(dd)].toUpperCase()+' '+dd.toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dd.getDate()+'</b> '+esc(r?r.title:'Crawl')
+            +(names.length?'<br><i>'+esc(names.join(', '))+'</i>':'')+'</div><span>'+seats.length+' went</span></div>'; });
+        if(past.length>earlN) h+='<button class="btn" data-more="1">Show older</button>';
+        h+='</div>';
+      }
+    } }
 
   /* days down, time across. the data is still (day, block); only the axes moved,
      so the merge borders swap: up/down is now the next day, left/right the next block. */
@@ -334,6 +358,20 @@ function render(){
   const WK0=4, sinceFri=(dow(new Date())-WK0+7)%7, adv=7-sinceFri;
   for(let d=0;d<dates.length;d++){
     const wd=dow(dates[d]), wknd=wd>=5, isToday=iso(dates[d])===todayIso;
+    const wkIdx=Math.floor(d/7);
+    if(wkIdx>=WEEKS_OPEN && !laterOpen){
+      if(d%7===0){
+        let bk=0, op=0;
+        for(let dd=d; dd<Math.min(d+7,dates.length); dd++) for(let b=0;b<8;b++){
+          if(EV()[iso(dates[dd])+','+b]!==undefined) bk++;
+          else if(freeOf(CFG.gm,dd,b,dates) && countFree(dd,b,dates)>=MIN) op++;
+        }
+        h+='<tr class="wkgap"><td colspan="10"></td></tr><tr class="wkc"><td colspan="10"><button class="btn later" data-later="1">&#9656; WEEK OF '
+          +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+' &middot; '
+          +(bk?bk+' crawl'+(bk===1?'':'s'):'no crawls')+', '+op+' open</button></td></tr>';
+      }
+      continue;
+    }
     if(d===0||wd===WK0){
       const wEnd=Math.min(d+6,dates.length-1), cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[wEnd]);
       const past=todayIso>iso(dates[wEnd]);
@@ -499,7 +537,9 @@ document.addEventListener('click',async e=>{
   const rt=e.target.closest('[data-ret]'); if(rt){ who=null; syncAct(); render(); return; }
   const g=e.target.closest('[data-gm]'); if(g){ if(ME!==CFG.gm) return; gmMode=g.dataset.gm; render(); return; }
   const m=e.target.closest('[data-mode]'); if(m){ mode=m.dataset.mode; render(); return; }
-  const nv=e.target.closest('[data-nav]'); if(nv){ monthOff+=+nv.dataset.nav; render(); return; }
+  if(e.target.closest('[data-earl]')){ earlOpen=!earlOpen; render(); return; }
+  if(e.target.closest('[data-more]')){ earlN+=5; render(); return; }
+  if(e.target.closest('[data-later]')){ laterOpen=true; render(); return; }
   const a=e.target.closest('[data-act]');
   if(a){
     const dates=weekDates(), target=isGM()?(who||CFG.gm):ME;
