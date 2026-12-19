@@ -8,9 +8,10 @@
  *   Real week n = Monday through Sunday; it advances at midnight Sunday
  *   night, matching the site's calendar. Session 1 starts on the Monday of
  *   the start date (any date works; it is moved back to its Monday).
- *   Year = 52 game weeks (520 days), starting 1 January.
- *   Each quarter block is 13 weeks: month, month, month, plus one festival week
- *   that falls after week 2 of the first month (Jan, Apr, Jul, Oct).
+ *   Year = 52 game weeks (520 days), starting on the Monday nearest 1 January.
+ *   Each quarter block is 13 weeks: month, month, month, then one festival week
+ *   (Awakening after March, Midnight Sun after June, Harvest after September,
+ *   Long Dark after December, which closes the year). Festival days belong to no month.
  *
  * Settings the GM controls (store in wm_state, not in code):
  *   start: 'YYYY-MM-DD', a real date in the week that begins week 1 (DB.gamecal.start)
@@ -21,7 +22,7 @@
   var NAMES = {
     month: ['January','February','March','April','May','June','July','August','September','October','November','December'],
     season: ['Spring','Summer','Fall','Winter'],
-    festival: ['Long Dark','Awakening','Midnight Sun','Harvest'] // Jan, Apr, Jul, Oct
+    festival: ['Awakening','Midnight Sun','Harvest','Long Dark'] // after Mar, Jun, Sep, Dec
   };
 
   var DAY = 86400000;
@@ -58,18 +59,15 @@
     names = names || NAMES;
     var D = (session - 1) * 10;
     var doy = D % 520, s = D % 130, q = Math.floor(doy / 130);
-    var isFest = s >= 20 && s < 30;
-    var mi = q * 3 + (s < 50 ? 0 : s < 90 ? 1 : 2);
-    var sn = (mi <= 1 || mi === 11) ? 3 : Math.floor((mi - 2) / 3);
-    var wk;                           // week 1..4 within the month
-    if (s < 20) wk = Math.floor(s / 10) + 1;
-    else if (s < 50) wk = Math.floor((s - 30) / 10) + 3;
-    else if (s < 90) wk = Math.floor((s - 50) / 10) + 1;
-    else wk = Math.floor((s - 90) / 10) + 1;
+    var isFest = s >= 120;            // the last 10 days of each 130-day quarter
+    var mq = isFest ? 2 : Math.floor(s / 40);          // month within the quarter (a festival follows the quarter's last month)
+    var mi = q * 3 + mq;
+    var sn = (mi <= 1 || mi === 11) ? 3 : Math.floor((mi - 2) / 3);   // Winter Dec-Feb, Spring Mar-May, Summer Jun-Aug, Fall Sep-Nov
+    var wk = isFest ? null : Math.floor((s - mq * 40) / 10) + 1;       // week 1..4 within the month
 
     var c = D % 1560, sky = [];       // 3-year cycle; a week matches if it contains the day
     if (c >= 1296 && c <= 1305) sky.push("Blood Moon");
-    if (c >= 921 && c <= 939) sky.push("Ord's Chariot");
+    if (c >= 900 && c <= 909) sky.push("Ord's Chariot");     // Year 2's Harvest week
     if (D % 60 === 0) sky.push('Dark night');
 
     var year = Math.floor(D / 520) + 1;

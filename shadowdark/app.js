@@ -2413,7 +2413,7 @@ function rumorForm(r){
   </form>`;
 }
 /* In-game date (gamecal.js). The GM sets the real Monday week 1 begins on. */
-const GC_DEFAULT_START = '2027-01-04';
+const GC_DEFAULT_START = '1917-05-14';   /* a Monday: Year 110 begins 29 Dec 2025 */
 /* weeks run Monday to Sunday: any saved date is read as the Monday of its week */
 const gcMonday = v => { const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
