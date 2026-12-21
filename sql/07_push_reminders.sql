@@ -1,12 +1,12 @@
 -- Western Reaches: web push, stage 3. Crawl reminders. Needs 05 and 06 first.
 -- Safe to run more than once.
 --
--- Two reminders per crawl that has 2+ players, both in Denver time:
---   eve   the evening before, from 6:00 PM until midnight
---   morn  the morning of, from 8:00 AM until the crawl starts
+-- Two reminders per crawl that has 2+ players:
+--   h24  24 hours before the start (until 2 hours before; after that it is stale)
+--   h2   2 hours before the start (until the crawl starts)
 -- A job runs every 10 minutes. wm_push_sent remembers what already went out, so
--- nothing repeats. A crawl that turns "on" after its window opens still gets the
--- reminder at the next tick; a missed window is skipped, never sent late.
+-- nothing repeats. A crawl that turns "on" after a window opens still gets that
+-- reminder at the next tick; a window already over is skipped, never sent late.
 -- For now reminders go only to the GM. To include seated players, add them to
 -- the recipient list in wm_push_reminders (marked below).
 
@@ -44,11 +44,13 @@ begin
      where r->>'id' = e->>'rumor' limit 1;
     lbl := left(coalesce(rtitle, 'Crawl'), 40) || ' at '
         || to_char(start_ts, 'FMHH12:MI AM') || ' (' || n || '/' || mx || ')';
-    if ln >= d::timestamp - interval '6 hours' and ln < d::timestamp then
-      crawl_key := k; kind := 'eve'; title := 'Crawl tomorrow'; body := lbl; seats := e->'seats'; return next;
+    if ln >= start_ts - interval '24 hours' and ln < start_ts - interval '2 hours' then
+      crawl_key := k; kind := 'h24'; seats := e->'seats'; body := lbl;
+      title := case when d > ln::date then 'Crawl tomorrow' else 'Crawl today' end;
+      return next;
     end if;
-    if ln >= d::timestamp + interval '8 hours' and ln < start_ts then
-      crawl_key := k; kind := 'morn'; title := 'Crawl today'; body := lbl; seats := e->'seats'; return next;
+    if ln >= start_ts - interval '2 hours' and ln < start_ts then
+      crawl_key := k; kind := 'h2'; title := 'Crawl in 2 hours'; body := lbl; seats := e->'seats'; return next;
     end if;
   end loop;
 end $$;
