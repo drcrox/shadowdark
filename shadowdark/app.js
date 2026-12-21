@@ -597,7 +597,7 @@ function settingsView(){
     const sub = `<div class="subtabs"><button class="btn sm${tab==='me'?' on':''}" data-a="ptab" data-v="me">My profile</button>`
       + `<button class="btn sm${tab==='users'?' on':''}" data-a="ptab" data-v="users">Users</button></div>`;
     if(tab==='users') return sub + usersPage();
-    return sub + profileCard() + gameLookup() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
+    return sub + profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
   }
   return profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
     + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
@@ -2449,29 +2449,6 @@ function gameCalSetting(){
     <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div>
     <p class="small" id="gcnote">${ui.gcNote ? esc(ui.gcNote) : 'Currently: week 1 begins ' + esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))+ '.'}</p></div>`;
 }
-/* GM tool: pick any real date, see the game week it falls in */
-function gameLookupText(v){
-  if(!window.GameCal || !/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return '';
-  const w = gcFor(v);
-  if(!w) return '<span class="muted">Before game time begins.</span>';
-  const m = gcMeta(w);
-  return `<b>${gcTitle(w)}</b>`
-    + `<div class="chline">${m.years} &middot; ${esc(m.seasons)} &middot; ${m.gw} &middot; real week ${w.realWeek} of the campaign</div>`
-    + `<div class="chline">Real week: ${esc(w.real.text)}</div>`
-    + (w.sky.length ? `<div class="gsky"><span class="gskl">Celestial events:</span> ${w.sky.map(esc).join(' &middot; ')}</div>` : '');
-}
-function gameLookup(){
-  const v = ui.gcLook || todayYmd();
-  return `<div class="card gamelook" style="margin-top:1rem">${artTitle('Game date lookup')}
-    <p class="small muted">Pick a real date to see where it falls in the Reaches.</p>
-    <input type="date" id="gclook" value="${esc(v)}">
-    <div id="gclookout" class="gamedate">${gameLookupText(v)}</div></div>`;
-}
-document.addEventListener('input', e => {
-  if(!e.target || e.target.id !== 'gclook') return;
-  ui.gcLook = e.target.value;
-  const o = document.getElementById('gclookout'); if(o) o.innerHTML = gameLookupText(ui.gcLook);
-}, true);
 function nextCrawlBlock(){
   const ev = db.ev2 || {}, t = todayYmd();
   const k = Object.keys(ev).filter(x => ev[x] && x.split(',')[0] >= t).sort()[0];

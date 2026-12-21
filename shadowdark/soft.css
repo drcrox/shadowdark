@@ -102,11 +102,6 @@ html body .card.gamedate b{display:block;font-weight:400;font-size:1.15rem;color
 html body .card.gamedate b i{font-style:normal;font-size:.85rem;color:#a29c90}
 html body .card.gamedate .chline{font-size:.82rem;color:#7d786d}
 html body .card.gamedate .gsky{margin-top:.3rem;font-size:.82rem;color:#c7bfb0;letter-spacing:.04em}
-html body .gamelook #gclookout{margin-top:.6rem}
-html body .gamelook #gclookout b{display:block;font-weight:400;font-size:1.1rem;color:#ded6c5}
-html body .gamelook #gclookout b i{font-style:normal;font-size:.85rem;color:#a29c90}
-html body .gamelook #gclookout .chline{font-size:.82rem;color:#7d786d}
-html body .gamelook #gclookout .gsky{margin-top:.2rem;font-size:.82rem;color:#c7bfb0}
 
 /* ===== one frame per page: sections inside it are split by hand-drawn rules, not boxed ===== */
 html body #app.wrap:has(>.panel){border:9px solid transparent;border-image:url(v_b4.png) 18 round;padding:6px 10px 4px!important;box-sizing:border-box}
