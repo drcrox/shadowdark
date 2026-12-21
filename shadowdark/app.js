@@ -236,9 +236,9 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
+const PAGE_FILES = {'home': 'home.html', 'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
-const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'rumors.html'; };
+const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'home.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
 const ui = { pwMsg:'', avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
@@ -331,7 +331,7 @@ function render(){
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
   if((PAGE==='map'||PAGE==='members') && !isRealGM()){ location.replace('calendar.html'); return; }   /* GM-only pages */
-  { const T = {calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  { const T = {home:'Home',calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
@@ -339,6 +339,7 @@ function render(){
     ${actBar()}
     <div class="card menu">
       <nav>
+        <a href="home.html" class="${ui.view==='home'?'on':''}"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
         <a href="rumors.html" class="${ui.view==='rumors'?'on':''}"><span class="tl-f">Rumors</span><span class="tl-s">Rum</span></a>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Calendar</span><span class="tl-s">Cal</span></a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Rost</span></a>
@@ -347,7 +348,7 @@ function render(){
       </nav>
     </div>
     <main class="pgframe">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='rumors' ? rumorsView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
+      ui.view==='home' ? homeView() : ui.view==='rumors' ? rumorsView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
     }<div class="foot"><span class="who">${esc(me().name)}${isGM()?' <span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</span><span id="netstat">${esc(net.status||'saved')}</span></div></main>`;
   if(_bk){ const _nb = document.getElementById('bnkeep'); if(_nb) _nb.replaceWith(_bk); }
   ui.msg = '';
@@ -2466,10 +2467,18 @@ function nextCrawlBlock(){
       : full ? '' : `<button class="btn sm" data-a="rumSeat" data-k="${esc(k)}">Join</button>`}</div>`}
   </div>`;
 }
+function homeView(){
+  const t = new Date();
+  const real = `<div class="card gamedate"><div class="lab">TODAY</div>
+    <b>${esc(t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b></div>`;
+  const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
+    <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
+  return real + gameDateBlock() + next;
+}
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
   const live = all.filter(rumorLive), old = all.filter(r => !rumorLive(r));
-  return `${gameDateBlock()}${nextCrawlBlock()}<div class="lab sect">RUMORS</div>
+  return `<div class="lab sect">RUMORS</div>
     ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
     ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
     ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
