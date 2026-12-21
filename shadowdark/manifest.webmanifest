@@ -1,0 +1,16 @@
+{
+  "name": "Shadowdark",
+  "short_name": "Shadowdark",
+  "description": "The Western Reaches crawl scheduler",
+  "start_url": "/shadowdark/index.html",
+  "scope": "/shadowdark/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
