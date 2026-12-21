@@ -152,3 +152,18 @@ html body .pwrap{background:rgba(7,7,7,.9)!important}
 html body .pwrap .chgrid .cs-f.wide{grid-column:1/-1}
 html body .pwrap form.rumor .chgrid{grid-template-columns:5.5rem 1fr!important}
 html body .card.gamedate .chline b.fest{display:inline;font-size:inherit;color:#ded6c5;font-weight:400;margin:0}
+
+/* manual character locks */
+html body .locktag{display:inline-block;font-size:.68rem;letter-spacing:.02em;color:#d9b66a;border:1px solid #6b5a30;padding:0 .35rem;margin-left:.35rem;font-weight:400;vertical-align:middle;white-space:nowrap}
+html body .card.lockcard{margin:0 0 .8rem}
+html body .lockl{list-style:none;margin:.35rem 0 0;padding:0}
+html body .lockl li{display:flex;justify-content:space-between;align-items:baseline;gap:.7rem;padding:.3rem 0;border-bottom:1px dashed #3a3732;color:#ded6c5}
+html body .lockl li:last-child{border-bottom:0}
+html body .lockl i{font-style:normal;color:#7d786d}
+html body .lockl em{font-style:normal;font-size:.85rem;text-align:right}
+html body .lockl em.lk{color:#d9b66a}
+html body .lockl em.av{color:#8fbf8f}
+html body .lockrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.55rem}
+html body .lockrow label{margin:0;color:#a29c90;font-size:.8rem}
+html body .lockrow input[type=date]{flex:1 1 9rem;min-height:34px}
+html body .lockrow .btn{padding:0 10px!important;min-height:0!important;height:30px;line-height:18px;font-size:.78rem}

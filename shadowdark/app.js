@@ -2251,17 +2251,31 @@ function charLines(c){
   return { lvl: lvl ? ' <span class="chlvl">- lvl ' + esc(lvl) + '</span>' : '',
            body: (l2 ? `<div class="chline">${esc(l2)}</div>` : '') + (l3 ? `<div class="chline">${esc(l3)}</div>` : '') };
 }
+/* Manual lock: the GM sets a "locked until" real date on a character. It only informs; it never blocks a sign-up. */
+const lockActive = c => !!c.lockUntil && !c.lost && String(c.lockUntil) > todayYmd();
+const lockDays = c => Math.round((parseYmd(c.lockUntil) - parseYmd(todayYmd())) / 86400000);
+const lockWhen = c => 'locked until ' + shortDate(c.lockUntil) + ' (' + lockDays(c) + (lockDays(c) === 1 ? ' day' : ' days') + ')';
+function lockRow(c){
+  if(!isGM() || ui.lockEdit !== c.id) return '';
+  return `<div class="lockrow"><label>Locked until</label>
+    <input type="date" data-lockdate value="${esc(c.lockUntil || '')}" min="${esc(todayYmd())}">
+    <button class="btn sm" data-a="lockSave" data-v="${esc(c.id)}">Set</button>
+    ${c.lockUntil ? `<button class="btn sm ghost" data-a="lockClear" data-v="${esc(c.id)}">Unlock</button>` : ''}
+    <button class="btn sm ghost" data-a="lockCancel">Cancel</button></div>`;
+}
 function plainCard(c){
   const mine = c.owner === db.session;
   const L = charLines(c);
   return `<div class="card char simple${c.lost?' lost':''}" data-cid="${esc(c.id)}">
-    <div class="chtop"><h3>${esc(c.name) || 'Unnamed'}${L.lvl}${c.lost ? ' <span class="losttag">lost</span>' : ''}</h3>
+    <div class="chtop"><h3>${esc(c.name) || 'Unnamed'}${L.lvl}${c.lost ? ' <span class="losttag">lost</span>' : ''}${lockActive(c) ? ' <span class="locktag">locked until ' + esc(shortDate(c.lockUntil)) + '</span>' : ''}</h3>
     ${(mine || isGM()) ? `<span class="chacts">
       <button class="btn sm" data-a="charEdit" data-v="${esc(c.id)}">Edit</button>
+      ${isGM() && !c.lost ? `<button class="btn sm ghost" data-a="lockEdit" data-v="${esc(c.id)}">${lockActive(c) ? 'Lock&hellip;' : 'Lock'}</button>` : ''}
       ${isGM() && !c.lost ? `<button class="btn sm ghost" data-a="charLost" data-v="${esc(c.id)}">Lost</button>` : ''}
       ${isGM() ? `<button class="btn sm danger" data-a="delChar" data-c="${esc(c.id)}">&times;</button>` : ''}</span>` : ''}</div>
     ${L.body}
     ${String(c.notes||'').trim() ? `<div class="chnote">${esc(c.notes).replace(/\n/g,'<br>')}</div>` : ''}
+    ${lockRow(c)}
   </div>`;
 }
 
@@ -2358,6 +2372,20 @@ document.addEventListener('input', e => {
       const i = db.chars.findIndex(x => x.id === c.id);
       if(i >= 0) db.chars[i] = c; else db.chars.push(c);
       ui.pchar = null; save(); render(); return;
+    }
+    if(a === 'lockEdit'){ if(!isGM()) return; ui.lockEdit = (ui.lockEdit === t.dataset.v) ? null : t.dataset.v; render(); return; }
+    if(a === 'lockCancel'){ ui.lockEdit = null; render(); return; }
+    if(a === 'lockSave' || a === 'lockClear'){
+      if(!isGM()) return;
+      const c = (db.chars||[]).find(x => x.id === t.dataset.v); if(!c) return;
+      if(a === 'lockClear') delete c.lockUntil;
+      else {
+        const el = document.querySelector('[data-lockdate]'), v = el ? el.value : '';
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= todayYmd()){ ui.msg = 'Pick a date after today, or press Unlock.'; render(); return; }
+        c.lockUntil = v;
+      }
+      c.at = Date.now();   /* the merge keeps whichever copy of a character is newer */
+      ui.lockEdit = null; save(); render(); return;
     }
     if(a === 'charLost'){
       /* only the GM marks a character lost, and it can't be undone here */
@@ -2514,6 +2542,17 @@ function nextCrawlBlock(){
       : full ? '' : `<button class="btn sm" data-a="rumSeat" data-k="${esc(k)}">Join</button>`}</div>`}
   </div>`;
 }
+function lockBlock(){
+  const gm = isGM(), me = db.session;
+  const living = (db.chars||[]).filter(c => !c.lost && (gm ? c.owner !== CFG.gmEmail : true));
+  const rows = living.filter(c => (c.owner === me && !gm) || lockActive(c))
+    .sort((a,b) => ((b.owner===me)-(a.owner===me)) || (lockActive(b)-lockActive(a)) || String(a.name).localeCompare(String(b.name)));
+  if(!rows.length) return gm ? `<div class="card lockcard"><div class="lab">CHARACTERS</div><div class="chline">No one is locked out.</div></div>` : '';
+  const who = c => c.owner === me ? '' : ' <i>&middot; ' + esc(userName(c.owner)) + '</i>';
+  return `<div class="card lockcard"><div class="lab">CHARACTERS</div>
+    <ul class="lockl">${rows.map(c => `<li><span>${esc(c.name) || 'Unnamed'}${who(c)}</span>${lockActive(c)
+      ? `<em class="lk">${esc(lockWhen(c))}</em>` : '<em class="av">available</em>'}</li>`).join('')}</ul></div>`;
+}
 function homeView(){
   const t = new Date(), st = festState();
   const fest = st.cur ? `<b class="fest">${esc(st.cur.n)}</b> festival week &middot; ${esc(festRange(st.cur))}`
@@ -2523,7 +2562,7 @@ function homeView(){
     <div class="chline">${seasonOf(t.getMonth())}${fest ? ' &middot; ' + fest : ''}</div></div>`;
   const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
     <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
-  return today + next;
+  return today + next + lockBlock();
 }
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
