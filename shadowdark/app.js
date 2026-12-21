@@ -604,7 +604,7 @@ function settingsView(){
     + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
 function usersPage(){
-  return gameCalSetting() + requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
+  return festivalSetting() + requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
 }
 async function loadReqs(){
   if(!isRealGM()) return;
@@ -2413,42 +2413,37 @@ function rumorForm(r){
       <button type="button" class="btn ghost" data-a="rumCancel">Cancel</button></div>
   </form>`;
 }
-/* In-game date (gamecal.js). The GM sets the real Monday week 1 begins on. */
-const GC_DEFAULT_START = '1917-05-14';   /* a Monday: Year 110 begins 29 Dec 2025 */
-/* weeks run Monday to Sunday: any saved date is read as the Monday of its week */
-const gcMonday = v => { const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
-const gcStart = () => gcMonday((db.gamecal && db.gamecal.start) || GC_DEFAULT_START);
-const gcFor = d => window.GameCal ? window.GameCal.forDate(d, gcStart()) : null;
-function gcTitle(w){
-  return w.festival ? esc(w.period) + ' <i>festival week</i>' : esc(w.period) + ' <i>week ' + w.weekOfMonth + ' of 4</i>';
+/* Festival weeks: the game runs on the real calendar. A festival is the real Monday-to-Sunday week
+   containing a fixed month/day, every year. It is only a label. The GM edits the four dates. */
+const FEST_DEFAULT = [{n:'Awakening',m:3,d:20},{n:'Midnight Sun',m:6,d:21},{n:'Harvest',m:9,d:22},{n:'Long Dark',m:12,d:21}];
+const festList = () => (Array.isArray(db.festivals) && db.festivals.length === 4) ? db.festivals : FEST_DEFAULT;
+function festWeek(f, year){
+  const x = new Date(year, f.m-1, f.d), mon = new Date(year, f.m-1, f.d - ((x.getDay()+6)%7));
+  return { n:f.n, start:mon, end:new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+6) };
 }
-function gcMeta(w){
-  return { seasons: w.season, years: 'Year ' + w.year, gw: 'game week ' + w.weekOfYear + ' of 52' };
-}
-function gameDateBlock(){
-  if(!window.GameCal) return '';
-  const start = gcStart(), w = gcFor(new Date());
-  if(!w){
-    const d = new Date(start + 'T00:00');
-    return `<div class="card gamedate"><div class="lab">IN THE REACHES</div>
-      <b>Game time begins ${esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}</b></div>`;
+function festState(){
+  const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let cur = null, next = null;
+  for(const y of [t.getFullYear()-1, t.getFullYear(), t.getFullYear()+1]) for(const f of festList()){
+    const w = festWeek(f, y);
+    if(w.start <= t && t <= w.end) cur = w;
+    else if(w.start > t && (!next || w.start < next.start)) next = w;
   }
-  const m = gcMeta(w);
-  const dow = new Date().getDay(), left = (7 - dow) % 7 + 1;   /* advances at midnight Sunday night */
-  const adv = (left===1 ? 'advances tonight' : 'advances in ' + left + ' days');
-  return `<div class="card gamedate"><div class="lab">IN THE REACHES &middot; ${m.years.toUpperCase()}</div>
-    <b>${gcTitle(w)}</b>
-    <div class="chline">${esc(m.seasons)} &middot; ${m.gw} &middot; ${adv}</div>
-    ${w.sky.length ? `<div class="gsky"><span class="gskl">Celestial events:</span> ${w.sky.map(esc).join(' &middot; ')}</div>` : ''}</div>`;
+  return { cur, next, t };
 }
-function gameCalSetting(){
-  const st = gcStart(), d = new Date(st + 'T00:00');
-  return `<div class="card" style="margin-top:1rem">${artTitle('Game calendar')}
-    <p class="small muted">The real date game week 1 (January, Year 1) begins. Any date works: it is moved back to the Monday that starts its week. Each real Monday to Sunday moves the world on one game week, at midnight Sunday night.</p>
-    <div class="row" style="align-items:end"><div><label>Week 1 begins</label><input type="date" id="gcstart" value="${esc(ui.gcPending || st)}"></div>
-    <div style="flex:0 0 auto"><button class="btn" data-a="gcSave">Save</button></div></div>
-    <p class="small" id="gcnote">${ui.gcNote ? esc(ui.gcNote) : 'Currently: week 1 begins ' + esc(d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))+ '.'}</p></div>`;
+const festRange = w => { const o = {month:'short', day:'numeric'};
+  return w.start.toLocaleDateString(undefined,o) + ' \u2013 ' + (w.start.getMonth()===w.end.getMonth() ? w.end.getDate() : w.end.toLocaleDateString(undefined,o)); };
+const seasonOf = m => ['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Fall','Fall','Fall','Winter'][m];
+function festivalSetting(){
+  const p = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
+  const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return `<div class="card" style="margin-top:1rem">${artTitle('Festival weeks')}
+    <p class="small muted">The game runs on the real calendar. Each festival is the Monday to Sunday week that contains the date you set here, every year.</p>
+    ${festList().map((f,i) => `<div class="row" style="align-items:end;margin-bottom:.4rem"><div style="flex:1.2"><label>${esc(f.n)}</label>
+      <select data-fest="${i}" data-k="m">${MN.map((n,j) => `<option value="${j+1}" ${p[i].m===j+1?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div style="flex:.6"><label>Day</label><input type="number" min="1" max="31" data-fest="${i}" data-k="d" value="${esc(p[i].d)}"></div></div>`).join('')}
+    <div class="row"><div style="flex:0 0 auto"><button class="btn" data-a="festSave">Save</button></div></div>
+    <p class="small" id="festnote">${ui.festNote ? esc(ui.festNote) : festState().next ? 'Next: ' + esc(festState().next.n) + ', ' + esc(festRange(festState().next)) + '.' : ''}</p></div>`;
 }
 function nextCrawlBlock(){
   const ev = db.ev2 || {}, t = todayYmd();
@@ -2468,12 +2463,15 @@ function nextCrawlBlock(){
   </div>`;
 }
 function homeView(){
-  const t = new Date();
-  const real = `<div class="card gamedate"><div class="lab">TODAY</div>
-    <b>${esc(t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b></div>`;
+  const t = new Date(), st = festState();
+  const fest = st.cur ? `<b class="fest">${esc(st.cur.n)}</b> festival week &middot; ${esc(festRange(st.cur))}`
+    : st.next ? `next festival: ${esc(st.next.n)}, ${esc(festRange(st.next))} (in ${Math.round((st.next.start - st.t)/86400000)} days)` : '';
+  const today = `<div class="card gamedate"><div class="lab">TODAY</div>
+    <b>${esc(t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b>
+    <div class="chline">${seasonOf(t.getMonth())}${fest ? ' &middot; ' + fest : ''}</div></div>`;
   const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
     <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
-  return real + gameDateBlock() + next;
+  return today + next;
 }
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
@@ -2484,8 +2482,13 @@ function rumorsView(){
     ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
     ${isGM() && old.length ? `<div class="lab" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}`;
 }
-document.addEventListener('input', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; }, true);
-document.addEventListener('change', e => { if(e.target && e.target.id === 'gcstart') ui.gcPending = e.target.value; }, true);
+function festEdit(e){
+  const el = e.target; if(!el || !el.dataset || el.dataset.fest === undefined) return;
+  ui.festPending = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
+  ui.festPending[+el.dataset.fest][el.dataset.k] = +el.value;
+}
+document.addEventListener('input', festEdit, true);
+document.addEventListener('change', festEdit, true);
 document.addEventListener('input', e => {
   const el = e.target;
   if(!ui.prumor || !el.name || !el.closest || !el.closest('form[data-f=prumor]')) return;
@@ -2505,17 +2508,13 @@ document.addEventListener('click', e => {
   if(a === 'rumCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.prumor = null; render(); return; }
   if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
   if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }
-  if(a === 'gcSave'){
+  if(a === 'festSave'){
     if(!isRealGM()) return;
-    const v = ui.gcPending || gcStart();   /* the click re-renders the form first, so the typed value is kept as it's entered */
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ ui.gcNote = 'Pick a date first.'; render(); return; }
-    const d = new Date(v + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   /* back to that week's Monday */
-    const mon = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    const start = mon;
-    const gc = Object.assign({}, db.gamecal, { start }); delete gc.rate; db.gamecal = gc; ui.gcPending = null;
-    const sd = new Date(start + 'T00:00');
-    ui.gcNote = 'Saved. Week 1 begins ' + sd.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})
-      + (mon !== v ? ' (the Monday of the week you picked)' : '') + '.';
+    const p = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
+    const ok = p.every(x => { const t = new Date(2024, x.m-1, x.d); return x.m>=1 && x.m<=12 && x.d>=1 && t.getMonth() === x.m-1; });
+    if(!ok){ ui.festNote = 'One of those dates does not exist. Check the day.'; render(); return; }
+    db.festivals = festList().map((f,i) => ({n:f.n, m:p[i].m, d:p[i].d}));
+    delete db.gamecal; ui.festPending = null; ui.festNote = 'Saved.';
     save(); render(); return;
   }
   if(a === 'rumSeat'){
