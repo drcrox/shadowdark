@@ -5,12 +5,12 @@ html body .menu{position:relative!important;transform:none!important;width:auto!
 html body .menu nav{display:flex!important;flex-wrap:nowrap!important;gap:4px!important;align-items:flex-end!important;width:auto;box-sizing:border-box;
   padding:0!important;background:none!important;border:0!important;border-image:none!important;box-shadow:none!important}
 html body .menu nav :is(a,button),html body .wrap .menu nav button.btn{flex:1 1 0!important;min-width:0!important;box-sizing:border-box;
-  height:21px!important;line-height:14px!important;margin:0 0 -6px!important;padding:1px 1px 0!important;
+  height:30px!important;line-height:22px!important;margin:0 0 -6px!important;padding:1px 1px 0!important;
   border:5px solid transparent!important;border-bottom-width:0!important;border-image:url(v_sm.png) 10 10 0 10 round!important;border-radius:0!important;
-  font-size:10px!important;letter-spacing:.03em;text-transform:uppercase!important;text-align:center!important;
+  font-size:13px!important;letter-spacing:.03em;text-transform:uppercase!important;text-align:center!important;
   color:#6c6860;background:#0e0d0c!important;background-clip:padding-box!important;box-shadow:none!important;
   white-space:nowrap;overflow:hidden}
-html body .menu nav a.on{height:21px!important;line-height:14px!important;margin-bottom:-6px!important;
+html body .menu nav a.on{height:30px!important;line-height:22px!important;margin-bottom:-6px!important;
   background:#070707!important;background-clip:padding-box!important;color:#ded6c5!important;position:relative;z-index:7;overflow:visible}
 html body .menu nav :is(a,button):hover{color:#ded6c5}
 html body .menu nav button,html body .wrap .menu nav button.btn{flex:0 0 auto!important;padding:1px 6px 0!important;color:#58554d!important}
@@ -19,8 +19,9 @@ html body .wrap:has(>.menu){padding-bottom:0!important}
 /* a dark strip just inside the active tab's sides hides the page's top line, so tab and page are one sheet */
 /* every tab is drawn in the same ink as the page frame, so the outline reads as one continuous line; inactive tabs are dimmed by their label only */
 html body .menu nav :is(a,button),html body .wrap .menu nav button.btn{opacity:1!important}
-html body .menu nav a:not(.on){color:#5e5a52!important}
-html body .wrap .menu nav button.btn{color:#4a4740!important}
+html body .menu nav a:not(.on){color:#9d978a!important}
+html body .menu nav button.btn,html body .wrap .menu nav button.btn{color:#8a8578!important}
+html body .wrap .menu nav button.btn{color:#8a8578!important}
 /* back tabs sit behind the page, so the page's top line runs unbroken across them; only the front tab cuts through it */
 html body .menu{z-index:auto!important;padding:0 16px!important}
 html body .menu nav :is(a,button):not(.on){position:relative;z-index:0}
@@ -31,11 +32,11 @@ html body .menu nav a.on{z-index:2!important}
 html body .menu nav a.on{border-image:none!important;border-color:transparent!important;background:none!important;isolation:isolate}
 html body .menu nav a.on::after{content:""!important;display:block!important;position:absolute!important;z-index:-1;
   left:-11px;right:-11px;top:-5px;bottom:-3px;
-  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2220%22%20height%3D%2224%22%20viewBox%3D%220%200%2020%2024%22%3E%3Cfilter%20id%3D%22b%22%20filterUnits%3D%22userSpaceOnUse%22%20x%3D%22-4%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2232%22%3E%3CfeGaussianBlur%20stdDeviation%3D%22.24%22/%3E%3C/filter%3E%3Cg%3E%3Crect%20x%3D%220%22%20y%3D%2218.03%22%20width%3D%2220%22%20height%3D%2224%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M8.75%2019.53%20V6.2%20Q8.75%202.6%2012.35%202.6%20H20%20V24%20H8.75Z%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M0%2019.53%20H5.55%20Q8.75%2019.53%208.75%2016.330000000000002%20C8.5%2013.330000000000002%209.05%2010.2%208.75%206.2%20Q8.75%202.6%2012.35%202.6%20H20%22%20fill%3D%22none%22%20stroke%3D%22%23ded6c5%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%221%22/%3E%3C/g%3E%3C/svg%3E") left top/20px 24px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2220%22%20height%3D%2224%22%20viewBox%3D%220%200%2020%2024%22%3E%3Cfilter%20id%3D%22b%22%20filterUnits%3D%22userSpaceOnUse%22%20x%3D%22-4%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2232%22%3E%3CfeGaussianBlur%20stdDeviation%3D%22.24%22/%3E%3C/filter%3E%3Cg%20transform%3D%22translate%2820%200%29%20scale%28-1%201%29%22%3E%3Crect%20x%3D%220%22%20y%3D%2218.03%22%20width%3D%2220%22%20height%3D%2224%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M8.75%2019.53%20V6.2%20Q8.75%202.6%2012.35%202.6%20H20%20V24%20H8.75Z%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M0%2019.53%20H5.55%20Q8.75%2019.53%208.75%2016.330000000000002%20C8.5%2013.330000000000002%209.05%2010.2%208.75%206.2%20Q8.75%202.6%2012.35%202.6%20H20%22%20fill%3D%22none%22%20stroke%3D%22%23ded6c5%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%221%22/%3E%3C/g%3E%3C/svg%3E") right top/20px 24px no-repeat!important}
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2220%22%20height%3D%2233%22%20viewBox%3D%220%200%2020%2033%22%3E%3Cfilter%20id%3D%22b%22%20filterUnits%3D%22userSpaceOnUse%22%20x%3D%22-4%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2232%22%3E%3CfeGaussianBlur%20stdDeviation%3D%22.24%22/%3E%3C/filter%3E%3Cg%3E%3Crect%20x%3D%220%22%20y%3D%2227.03%22%20width%3D%2220%22%20height%3D%2233%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M8.75%2028.53%20V6.2%20Q8.75%202.6%2012.35%202.6%20H20%20V33%20H8.75Z%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M0%2028.53%20H5.55%20Q8.75%2028.53%208.75%2025.33%20C8.5%2019.66%209.05%2013.75%208.75%206.2%20Q8.75%202.6%2012.35%202.6%20H20%22%20fill%3D%22none%22%20stroke%3D%22%23ded6c5%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%221%22/%3E%3C/g%3E%3C/svg%3E") left top/20px 33px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2220%22%20height%3D%2233%22%20viewBox%3D%220%200%2020%2033%22%3E%3Cfilter%20id%3D%22b%22%20filterUnits%3D%22userSpaceOnUse%22%20x%3D%22-4%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2232%22%3E%3CfeGaussianBlur%20stdDeviation%3D%22.24%22/%3E%3C/filter%3E%3Cg%20transform%3D%22translate%2820%200%29%20scale%28-1%201%29%22%3E%3Crect%20x%3D%220%22%20y%3D%2227.03%22%20width%3D%2220%22%20height%3D%2233%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M8.75%2028.53%20V6.2%20Q8.75%202.6%2012.35%202.6%20H20%20V33%20H8.75Z%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M0%2028.53%20H5.55%20Q8.75%2028.53%208.75%2025.33%20C8.5%2019.66%209.05%2013.75%208.75%206.2%20Q8.75%202.6%2012.35%202.6%20H20%22%20fill%3D%22none%22%20stroke%3D%22%23ded6c5%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%221%22/%3E%3C/g%3E%3C/svg%3E") right top/20px 33px no-repeat!important}
 html body .menu nav a.on::before{content:""!important;display:block!important;position:absolute!important;z-index:-1;margin:0!important;
-  left:8px;right:8px;top:-5px;bottom:-3px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2236%22%20height%3D%2224%22%20viewBox%3D%220%200%2036%2024%22%3E%3Cfilter%20id%3D%22b%22%20filterUnits%3D%22userSpaceOnUse%22%20x%3D%22-4%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2232%22%3E%3CfeGaussianBlur%20stdDeviation%3D%22.24%22/%3E%3C/filter%3E%3Crect%20x%3D%220%22%20y%3D%222.6%22%20width%3D%2236%22%20height%3D%2224%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M-1%202.6%20C8%202.3000000000000003%2014%202.9%2018%202.6%20S28%202.3000000000000003%2037%202.6%22%20fill%3D%22none%22%20stroke%3D%22%23ded6c5%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%221%22/%3E%3C/svg%3E") left top/36px 24px repeat-x!important}
+  left:8px;right:8px;top:-5px;bottom:-3px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2236%22%20height%3D%2233%22%20viewBox%3D%220%200%2036%2033%22%3E%3Cfilter%20id%3D%22b%22%20filterUnits%3D%22userSpaceOnUse%22%20x%3D%22-4%22%20y%3D%22-4%22%20width%3D%2260%22%20height%3D%2232%22%3E%3CfeGaussianBlur%20stdDeviation%3D%22.24%22/%3E%3C/filter%3E%3Crect%20x%3D%220%22%20y%3D%222.6%22%20width%3D%2236%22%20height%3D%2233%22%20fill%3D%22%23070707%22/%3E%3Cpath%20d%3D%22M-1%202.6%20C8%202.3%2014%202.9%2018%202.6%20S28%202.3%2037%202.6%22%20fill%3D%22none%22%20stroke%3D%22%23ded6c5%22%20stroke-width%3D%221.15%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-opacity%3D%221%22/%3E%3C/svg%3E") left top/36px 33px repeat-x!important}
 /* six tabs (GM): tighter labels so none clip on a phone */
-html body .menu nav:has(> :nth-child(6)) :is(a,button){font-size:9px!important;letter-spacing:0!important}
+html body .menu nav:has(> :nth-child(6)) :is(a,button){font-size:11px!important;letter-spacing:0!important}
 html body .menu nav:has(> :nth-child(6)) button,html body .wrap .menu nav:has(> :nth-child(6)) button.btn{padding:0 4px!important}
 
 /* narrow phones: short tab labels so none clip (Safari draws this face wider) */
@@ -43,7 +44,11 @@ html body .menu nav .tl-s{display:none}
 @media (max-width:440px){
   html body .menu nav .tl-f{display:none}
   html body .menu nav .tl-s{display:inline}
-  html body .menu nav :is(a,button){font-size:11px!important;letter-spacing:.06em!important}
+  html body .menu nav :is(a,button){font-size:14px!important;letter-spacing:.05em!important}
 }
 /* the front tab's label: crisp, no CRT bloom */
 html body .menu nav a.on{text-shadow:none!important}
+
+/* standalone app: keep the tabs clear of the top edge and the CRT vignette */
+html body .menu{margin-top:calc(26px + env(safe-area-inset-top))!important}
+html body .menu nav :is(a,button){text-shadow:0 0 5px rgba(222,214,197,.35)}
