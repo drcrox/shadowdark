@@ -167,3 +167,6 @@ html body .lockrow{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;marg
 html body .lockrow label{margin:0;color:#a29c90;font-size:.8rem}
 html body .lockrow input[type=date]{flex:1 1 9rem;min-height:34px}
 html body .lockrow .btn{padding:0 10px!important;min-height:0!important;height:30px;line-height:18px;font-size:.78rem}
+html body .card.pushcard{margin:0 0 .8rem}
+html body .card.pushcard b{display:block;font-weight:400;font-size:1.05rem;color:#ded6c5;margin:.15rem 0}
+html body .card.pushcard .cs-acts{display:flex;gap:.5rem;align-items:center;margin-top:.55rem}

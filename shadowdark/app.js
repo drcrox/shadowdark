@@ -601,7 +601,7 @@ function settingsView(){
     if(tab==='users') return sub + usersPage();
     return sub + profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
   }
-  return profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
+  return profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
     + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
 function usersPage(){
@@ -2483,7 +2483,7 @@ function notifyCard(){
     : s === 'unsupported' ? 'Not available here. On iPhone, add the site to your Home Screen first and open it from there.'
     : 'Checking...';
   return `<div class="card" style="margin-top:1rem">${artTitle('Notifications')}
-    <p class="small muted">Push alerts for this device. Right now: new access requests.</p>
+    <p class="small muted">${isRealGM() ? 'Push alerts for this device: new access requests, and crawls going on, full, short of players or cancelled, plus reminders.' : 'Push alerts for this device: when a crawl you joined goes on, fills, falls short of players or is cancelled, plus reminders 24 hours and 2 hours before.'}</p>
     <p class="small" id="pushnote">${ui.pushNote ? esc(ui.pushNote) : esc(line)}</p>
     <div class="row">${s === 'off' ? '<div style="flex:0 0 auto"><button class="btn" data-a="pushOn">Turn on</button></div>' : ''}
     ${s === 'on' ? '<div style="flex:0 0 auto"><button class="btn" data-a="pushTest">Send test</button></div><div style="flex:0 0 auto"><button class="btn ghost" data-a="pushOff">Turn off</button></div>' : ''}</div></div>`;
@@ -2542,6 +2542,26 @@ function nextCrawlBlock(){
       : full ? '' : `<button class="btn sm" data-a="rumSeat" data-k="${esc(k)}">Join</button>`}</div>`}
   </div>`;
 }
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+/* A nudge on Home until this device has push on (or the person says not now). */
+function pushPrompt(){
+  if(ui.pushState === undefined){ ui.pushState = 'checking'; pushRefresh(); return ''; }
+  const s = ui.pushState;
+  if(s === 'on' && ui.pushNote) return `<div class="card pushcard"><div class="lab">NOTIFICATIONS</div><div class="chline">${esc(ui.pushNote)}</div>
+    <div class="cs-acts"><button class="btn sm" data-a="pushTest">Send test</button></div></div>`;
+  let skipped = !!ui.pushSkipped; try{ skipped = skipped || localStorage.getItem('sd-push-skip') === '1'; }catch(e){}
+  if(skipped) return '';
+  if(s === 'off') return `<div class="card pushcard"><div class="lab">NOTIFICATIONS</div>
+    <b>Get crawl alerts on this device</b>
+    <div class="chline">We ping you when a crawl you joined goes on, fills up or is cancelled, and 24 hours and 2 hours before it starts.</div>
+    <div class="cs-acts"><button class="btn sm" data-a="pushOn">Turn on</button><button class="btn sm ghost" data-a="pushSkip">Not now</button></div></div>`;
+  if(s === 'unsupported' && isIOS() && !isStandalone()) return `<div class="card pushcard"><div class="lab">NOTIFICATIONS</div>
+    <b>Add this to your Home Screen first</b>
+    <div class="chline">On iPhone, alerts only work from the app icon. Tap the Share button in Safari, choose Add to Home Screen, then open Shadowdark from there and turn notifications on.</div>
+    <div class="cs-acts"><button class="btn sm ghost" data-a="pushSkip">Got it</button></div></div>`;
+  return '';
+}
 function lockBlock(){
   const gm = isGM(), me = db.session;
   const living = (db.chars||[]).filter(c => !c.lost && (gm ? c.owner !== CFG.gmEmail : true));
@@ -2562,7 +2582,7 @@ function homeView(){
     <div class="chline">${seasonOf(t.getMonth())}${fest ? ' &middot; ' + fest : ''}</div></div>`;
   const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
     <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
-  return today + next + lockBlock();
+  return pushPrompt() + today + next + lockBlock();
 }
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
@@ -2599,7 +2619,8 @@ document.addEventListener('click', e => {
   if(a === 'rumCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.prumor = null; render(); return; }
   if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
   if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }
-  if(a === 'pushOn'){ if(isRealGM()) pushOn(); return; }
+  if(a === 'pushOn'){ pushOn(); return; }
+  if(a === 'pushSkip'){ try{ localStorage.setItem('sd-push-skip','1'); }catch(e){} ui.pushSkipped = true; render(); return; }
   if(a === 'pushOff'){ pushOff(); return; }
   if(a === 'pushTest'){ pushTest(); return; }
   if(a === 'festSave'){
