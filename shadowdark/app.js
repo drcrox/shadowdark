@@ -5,6 +5,7 @@ const CFG = {
   artTitle: 'Shadowdark',          // big ASCII-art banner text
   subtitle: 'Crawl Net v1.0',
   gmEmail: 'dr.crox.gm@gmail.com',
+  vapidKey: 'BHYA8l7xMqWx7YClEQUTWn0ixOTvVvOvJscv9yZ8ezeBMllmH0jtaBTfCsrRwOnV2ju7WvVD7r6r3-WDCOWVEU4',   // public push key, safe in the page
   supabaseUrl: 'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   supabaseKey: 'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',   // public key, safe in the page; the data is locked behind the server login          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
@@ -598,7 +599,7 @@ function settingsView(){
     const sub = `<div class="subtabs"><button class="btn sm${tab==='me'?' on':''}" data-a="ptab" data-v="me">My profile</button>`
       + `<button class="btn sm${tab==='users'?' on':''}" data-a="ptab" data-v="users">Users</button></div>`;
     if(tab==='users') return sub + usersPage();
-    return sub + profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
+    return sub + profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
   }
   return profileCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
     + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
@@ -2434,6 +2435,57 @@ function festState(){
 const festRange = w => { const o = {month:'short', day:'numeric'};
   return w.start.toLocaleDateString(undefined,o) + ' \u2013 ' + (w.start.getMonth()===w.end.getMonth() ? w.end.getDate() : w.end.toLocaleDateString(undefined,o)); };
 const seasonOf = m => ['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Fall','Fall','Fall','Winter'][m];
+/* Push notifications (GM only for now). Works from the installed app; on iPhone only after Add to Home Screen. */
+const pushOK = () => ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+const b64u = v => { const p = '='.repeat((4 - v.length % 4) % 4), r = atob((v + p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+async function pushRefresh(){
+  try{
+    if(!pushOK()){ ui.pushState = 'unsupported'; }
+    else if(Notification.permission === 'denied'){ ui.pushState = 'denied'; }
+    else { const reg = await navigator.serviceWorker.ready; ui.pushState = (await reg.pushManager.getSubscription()) ? 'on' : 'off'; }
+  }catch(e){ ui.pushState = 'unsupported'; }
+  render();
+}
+function notifyCard(){
+  if(ui.pushState === undefined){ ui.pushState = 'checking'; pushRefresh(); }
+  const s = ui.pushState;
+  const line = s === 'on' ? 'On for this device.'
+    : s === 'off' ? 'Off for this device.'
+    : s === 'denied' ? 'Blocked. Allow notifications for this app in your phone settings, then come back.'
+    : s === 'unsupported' ? 'Not available here. On iPhone, add the site to your Home Screen first and open it from there.'
+    : 'Checking...';
+  return `<div class="card" style="margin-top:1rem">${artTitle('Notifications')}
+    <p class="small muted">Push alerts for this device. Right now: new access requests.</p>
+    <p class="small" id="pushnote">${ui.pushNote ? esc(ui.pushNote) : esc(line)}</p>
+    <div class="row">${s === 'off' ? '<div style="flex:0 0 auto"><button class="btn" data-a="pushOn">Turn on</button></div>' : ''}
+    ${s === 'on' ? '<div style="flex:0 0 auto"><button class="btn" data-a="pushTest">Send test</button></div><div style="flex:0 0 auto"><button class="btn ghost" data-a="pushOff">Turn off</button></div>' : ''}</div></div>`;
+}
+async function pushOn(){
+  try{
+    if(!pushOK()){ ui.pushNote = 'Not available here.'; return render(); }
+    if(await Notification.requestPermission() !== 'granted'){ ui.pushNote = 'Permission was not given.'; ui.pushState = undefined; return render(); }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64u(CFG.vapidKey) });
+    const j = sub.toJSON();
+    const r = await rpc('wm_push_subscribe', { p_token: net.token, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if(!r || !r.ok){ await sub.unsubscribe(); ui.pushNote = 'Could not save this device. Try again.'; }
+    else ui.pushNote = 'Turned on. Press Send test to check it.';
+  }catch(e){ ui.pushNote = 'Could not turn on: ' + (e && e.message ? e.message : 'error'); }
+  ui.pushState = undefined; render();
+}
+async function pushOff(){
+  try{
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if(sub){ await rpc('wm_push_unsubscribe', { p_token: net.token, p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+    ui.pushNote = 'Turned off.';
+  }catch(e){ ui.pushNote = 'Could not turn off.'; }
+  ui.pushState = undefined; render();
+}
+async function pushTest(){
+  try{ const r = await rpc('wm_push_test', { p_token: net.token }); ui.pushNote = (r && r.ok) ? 'Sent. It should arrive in a few seconds.' : 'Could not send.'; }
+  catch(e){ ui.pushNote = 'Could not send.'; }
+  render();
+}
 function festivalSetting(){
   const p = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
   const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -2508,6 +2560,9 @@ document.addEventListener('click', e => {
   if(a === 'rumCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.prumor = null; render(); return; }
   if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
   if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }
+  if(a === 'pushOn'){ if(isRealGM()) pushOn(); return; }
+  if(a === 'pushOff'){ pushOff(); return; }
+  if(a === 'pushTest'){ pushTest(); return; }
   if(a === 'festSave'){
     if(!isRealGM()) return;
     const p = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));

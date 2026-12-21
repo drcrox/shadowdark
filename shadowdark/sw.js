@@ -17,3 +17,21 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(r))
   );
 });
+
+// ---- push notifications ----------------------------------------------------
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Shadowdark', {
+    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png',
+    data: { url: d.url || '/shadowdark/home.html' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/shadowdark/home.html', self.location.origin).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(w => w.url.startsWith(self.location.origin + '/shadowdark/'));
+    return c ? c.focus().then(() => c.navigate(url).catch(() => {})) : clients.openWindow(url);
+  }));
+});
