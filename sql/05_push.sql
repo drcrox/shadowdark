@@ -19,6 +19,7 @@ create table if not exists public.wm_push_subs (
   created_at timestamptz not null default now()
 );
 alter table public.wm_push_subs enable row level security;
+grant select, delete on public.wm_push_subs to service_role;  -- the sender reads and prunes rows
 create index if not exists wm_push_subs_email on public.wm_push_subs (email);
 
 -- 2. where the sender lives: one row, filled in by hand, never readable from the page
