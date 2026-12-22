@@ -1,0 +1,119 @@
+/* Skins: other looks for the same pages. The default TV wall uses none of this.
+   Each skin only sets colours and type; the shared block below flattens the TV and hand-drawn art. */
+html[data-skin=terminal]{--bg:#04110a;--fg:#5cff8a;--dim:#35b866;--panel:#04110a;--line:#1f8a48;--on:#5cff8a;--ont:#04110a;--font:'Courier Prime',monospace;--r:0}
+html[data-skin=onebit]{--bg:#e9e6dc;--fg:#111;--dim:#222;--panel:#fff;--line:#111;--on:#111;--ont:#f4f2ea;--font:'Courier Prime',monospace;--r:0}
+html[data-skin=dos]{--bg:#000;--fg:#c0c0c0;--dim:#808080;--panel:#000;--line:#c0c0c0;--on:#c0c0c0;--ont:#000;--font:'DejaVu Sans Mono',Menlo,Consolas,'Courier New',monospace;--r:0}
+
+html[data-skin],html[data-skin] body{background:var(--bg)!important;color:var(--fg)!important;font-family:var(--font)!important;text-shadow:none}
+html[data-skin] body *:not(.st):not(.cp){color:inherit;font-family:inherit!important;text-shadow:none!important}
+html[data-skin] body :is(.lab,.cps,.er i,.er>span,.upw i,.cpl i,.tip i,.muted,.small){color:var(--dim)!important}
+html[data-skin] #sitebg{display:none}
+
+/* frames */
+html[data-skin] body :is(.card,.note,.panel,.cpbox){border:2px solid var(--line)!important;border-image:none!important;border-radius:var(--r)!important;
+  background:var(--panel)!important;box-shadow:none!important}
+html[data-skin] body .panel.grid{padding:12px 8px}
+html[data-skin] body :is(button.btn,.btn,.wk button,input,select,textarea){border:1.5px solid var(--line)!important;border-image:none!important;
+  border-radius:var(--r)!important;background:var(--panel)!important;color:var(--fg)!important;box-shadow:none!important;opacity:1}
+html[data-skin] body :is(input,select,textarea){-webkit-text-fill-color:var(--fg)!important}
+html[data-skin] body :is(button.btn.on,.btn.on,.card button.btn.on){background:var(--on)!important;color:var(--ont)!important}
+html[data-skin] body button:disabled{opacity:.45}
+
+/* tabs */
+html[data-skin] body .menu{padding:0!important;margin-bottom:10px!important}
+html[data-skin] body .menu nav{gap:4px!important}
+html[data-skin] body .menu nav :is(a,button),html[data-skin] body .wrap .menu nav button.btn{border:1.5px solid var(--line)!important;border-image:none!important;
+  margin:0!important;height:30px!important;line-height:24px!important;background:var(--panel)!important;color:var(--fg)!important;border-radius:var(--r)!important}
+html[data-skin] body .menu nav a.on{background:var(--on)!important;color:var(--ont)!important;margin:0!important;height:30px!important;line-height:24px!important}
+html[data-skin] body .menu nav :is(a,button)::before,html[data-skin] body .menu nav :is(a,button)::after{content:none!important}
+
+/* calendar: flat cells in place of TVs */
+html[data-skin] body .panel.grid.roomp .floor,html[data-skin] body .floor,html[data-skin] body i.led{display:none}
+html[data-skin] body table.mv td.tvc,html[data-skin] body table.mv td.gw,html[data-skin] body table.mv td.gm{background:none!important;box-shadow:none!important;padding:1px!important;border:1px solid transparent!important;border-radius:0}
+html[data-skin] body table.mv td::before,html[data-skin] body table.mv td.tvc::after,html[data-skin] body table.mv td.gw::after,html[data-skin] body table.mv .c::after{content:none!important}
+html[data-skin] body table.mv .c,html[data-skin] body .c.kw{background:var(--panel) none!important;border:1.5px solid var(--line)!important;border-radius:var(--r)!important;
+  box-shadow:none!important;filter:none!important;aspect-ratio:4/3}
+html[data-skin] body .kwrap,html[data-skin] body .kwrap.tvk{background:none!important;box-shadow:none!important;padding:0}
+/* GM is free: a small corner flag */
+html[data-skin] body table.mv td.gm::before{content:''!important;display:block;position:absolute;right:2px;bottom:2px;width:6px;height:6px;background:var(--fg);box-shadow:0 0 0 1px var(--panel);z-index:40;pointer-events:none}
+/* you are free */
+html[data-skin] body .c.me{border-width:3px!important;border-color:var(--fg)!important}
+html[data-skin] body table.mv .n{color:var(--fg)!important;background:var(--panel);padding:0 1px;font-size:11px;right:3px;bottom:2px}
+html[data-skin] body table.mv i.sdm{inset:6px 5px!important;background:var(--ont);opacity:1}
+html[data-skin] body table.mv td.cr .c{background:var(--on) none!important;border-color:var(--on)!important}
+html[data-skin] body table.mv td.cr.gm::before{background:var(--ont)}
+html[data-skin] body table.mv :is(td.dh,td.dr,th.tm) :is(b,i),html[data-skin] body table.mv td.dr{color:var(--fg)!important}
+html[data-skin] body :is(.pbtop b,.pbbot b,.wk-cur .wkb span){background:var(--on)!important;color:var(--ont)!important}
+html[data-skin] body :is(.wkb span,.wkb em){background:var(--panel);color:var(--fg)}
+html[data-skin] body .wk-cur .wkb span{background:var(--on)}
+html[data-skin] body .meter u{border-color:var(--line)}html[data-skin] body .meter u.on{background:var(--fg)}
+html[data-skin] body :is(.tip,.st){background:var(--panel)!important;border:2px solid var(--line)!important;color:var(--fg)!important}
+
+/* --- Vault terminal --- */
+html[data-skin=terminal] body{text-shadow:0 0 6px rgba(92,255,138,.6)}
+html[data-skin=terminal] body table.mv .c[data-n="1"]{background-color:#0a2c19!important}
+html[data-skin=terminal] body table.mv .c[data-n="2"]{background-color:#10492a!important}
+html[data-skin=terminal] body table.mv .c[data-n="3"]{background-color:#17663a!important}
+html[data-skin=terminal] body table.mv :is(.c[data-n="4"],.c[data-n="5"],.c[data-n="6"]){background-color:#1f8a4b!important}
+html[data-skin=terminal] body table.mv td.cr .c{background:var(--on) none!important;box-shadow:0 0 12px var(--on)!important}
+
+/* --- One-bit computer: black, white and dither only --- */
+html[data-skin=onebit] body :is(.card,.note,.panel,.cpbox,button.btn,.btn){box-shadow:3px 3px 0 #111!important}
+html[data-skin=onebit] body table.mv .c[data-n="1"]{background-image:radial-gradient(#111 1px,transparent 1.3px)!important;background-size:6px 6px!important}
+html[data-skin=onebit] body table.mv :is(.c[data-n="2"],.c[data-n="3"]){background-image:radial-gradient(#111 1.2px,transparent 1.5px)!important;background-size:4px 4px!important}
+html[data-skin=onebit] body table.mv :is(.c[data-n="4"],.c[data-n="5"],.c[data-n="6"]){background-image:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0)!important;background-size:4px 4px!important}
+html[data-skin=onebit] body table.mv td.cr .c{background:#111 none!important}
+
+/* hand-drawn image frames from soft.css: plain lines in every skin */
+html[data-skin] body #app.wrap:has(>.panel),html[data-skin] body #app.wrap>.panel,html[data-skin] body main.pgframe .card{border-image:none!important;border-color:var(--line)!important}
+html[data-skin] body #app.wrap:has(>.panel){border:0!important;padding:0!important}
+html[data-skin] body #app.wrap>.panel{border:2px solid var(--line)!important;padding:12px 8px!important}
+html[data-skin] body :is(.pbtop s,.pbtop b,.pbbot b,.pbbot span,.wkb span,.wkb em){border:1.5px solid var(--line)!important;border-image:none!important;background:var(--panel)!important;color:var(--fg)!important;padding:2px 7px!important}
+html[data-skin] body :is(.pbtop b,.pbbot b,.wk-cur .wkb span){background:var(--on)!important;color:var(--ont)!important}
+html[data-skin] body :is(.pbtop i,.pbbot i){border-image:none!important;border-top:1px solid var(--line)!important;height:0!important}
+html[data-skin] body .meter u{border:1.5px solid var(--line)!important;border-image:none!important;height:10px!important;background:none!important}
+html[data-skin] body .meter u.on{background:var(--fg)!important;border-image:none!important}
+html[data-skin] body .wkbox{border-image:none!important;border:1px solid var(--line)!important}
+html[data-skin] body table.mv :is(td.dh.today,tr.today td.dh){border-color:var(--fg)!important}
+
+/* every page gets one solid sheet behind its content */
+html[data-skin] body main.pgframe,html[data-skin] body #app.wrap:has(>.card){border:2px solid var(--line)!important;border-image:none!important;border-radius:var(--r)!important;background:var(--panel)!important;box-sizing:border-box;box-shadow:none}
+html[data-skin] body #app.wrap>.panel{background:var(--panel)!important}
+html[data-skin] body main.pgframe .card:not(.menu),html[data-skin] body main.pgframe .card.rumor{border:0!important;border-bottom:1px solid var(--line)!important;box-shadow:none!important;background:none!important}
+html[data-skin] body main.pgframe>.card:last-of-type{border-bottom:0!important}
+html[data-skin] body .menu,html[data-skin] body .wrap:has(>.menu){border:0!important;border-image:none!important;background:none!important;box-shadow:none!important}
+html[data-skin] body main.pgframe :is(hr,.rule){border-image:none!important;border-color:var(--line)!important}
+/* button text always reads against its fill */
+html[data-skin][data-skin] body :is(#app,main,.wrap,body) :is(button.btn,a.btn,.btn):not(.on){color:var(--fg)!important;-webkit-text-fill-color:var(--fg);opacity:1}
+html[data-skin][data-skin] body :is(#app,main,.wrap,body) :is(button.btn,a.btn,.btn).on{color:var(--ont)!important;-webkit-text-fill-color:var(--ont);background:var(--on)!important}
+html[data-skin] body main.pgframe :is(summary,.who,.nm,b,i,span,small){opacity:1}
+
+/* --- DOS: black screen, grey text, double-line boxes, shade blocks for players free --- */
+html[data-skin=dos] body::before{display:block;content:'C:\\SHADOWDARK>_';font:14px/1 var(--font);color:var(--fg);padding:8px 10px 0;max-width:430px;margin:0 auto}
+html[data-skin=dos] body :is(.card,.note,.panel,.cpbox,main.pgframe),html[data-skin=dos] body #app.wrap>.panel{border:4px double var(--line)!important}
+html[data-skin=dos] body main.pgframe .card:not(.menu){border-width:0 0 1px!important;border-style:solid!important}
+html[data-skin=dos] body table.mv .c{border:0!important;background:#000 none!important;position:relative;overflow:hidden}
+html[data-skin=dos] body table.mv .c::before{content:'·';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;white-space:nowrap;color:#666}
+html[data-skin=dos] body table.mv .c[data-n="1"]::before{content:'░░░░';color:var(--fg)}
+html[data-skin=dos] body table.mv .c[data-n="2"]::before,html[data-skin=dos] body table.mv .c[data-n="3"]::before{content:'▒▒▒▒';color:var(--fg)}
+html[data-skin=dos] body table.mv :is(.c[data-n="4"],.c[data-n="5"],.c[data-n="6"])::before{content:'▓▓▓▓';color:var(--fg)}
+html[data-skin=dos] body table.mv .c.me{outline:2px solid #fff;outline-offset:-2px}
+html[data-skin=dos] body table.mv .n{background:#000;color:#fff!important}
+html[data-skin=dos] body table.mv td.cr .c{background:#fff none!important}
+html[data-skin=dos] body table.mv td.cr .c::before{content:'SD';color:#000;font-size:15px;font-weight:700}
+html[data-skin=dos] body table.mv i.sdm,html[data-skin=dos] body table.mv td.cr .n{display:none}
+
+html[data-skin=dos] body table.mv .c::before{white-space:pre;text-align:center;line-height:13px}
+html[data-skin=dos] body table.mv .c[data-n="1"]::before{content:'░░░░\A░░░░'}
+html[data-skin=dos] body table.mv .c[data-n="2"]::before,html[data-skin=dos] body table.mv .c[data-n="3"]::before{content:'▒▒▒▒\A▒▒▒▒'}
+html[data-skin=dos] body table.mv :is(.c[data-n="4"],.c[data-n="5"],.c[data-n="6"])::before{content:'▓▓▓▓\A▓▓▓▓'}
+html[data-skin][data-skin] body .wrap .menu,html[data-skin][data-skin] body .menu{border:0!important;background:none!important;box-shadow:none!important}
+/* other players' names and section rules stay readable */
+html[data-skin][data-skin] body main.pgframe :is(summary,.card,.row,.pl) *:not(.btn):not(input):not(select){color:var(--fg)!important;opacity:1!important}
+html[data-skin] body main.pgframe :is(details,.card,.pl){border-image:none!important;border-color:var(--line)!important}
+html[data-skin][data-skin] body .rost :is(.rname,.rhead,.rname *){color:var(--fg)!important;opacity:1!important}
+html[data-skin][data-skin] body .rost *{border-image-source:none;border-color:var(--line)}
+
+/* popup buttons sit outside the page wrapper, so they need their own rule */
+html[data-skin][data-skin] body .cp button.btn{color:var(--fg)!important;-webkit-text-fill-color:var(--fg);background:var(--panel)!important;border:1.5px solid var(--line)!important;border-image:none!important}
+html[data-skin][data-skin] body .cp button.btn.quiet{color:var(--dim)!important;-webkit-text-fill-color:var(--dim)}
