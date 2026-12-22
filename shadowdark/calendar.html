@@ -228,6 +228,9 @@ html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 
   border:1px solid #cfc9bd;color:#d6cebe;font-size:12px;line-height:1.45;padding:7px 10px}
 .tip b{display:block;font-weight:400;color:#ded6c5;letter-spacing:.06em;margin-bottom:2px}
 .tip i{font-style:normal;color:#8a857b}
+.tip .ts{margin:2px 0 6px;padding-bottom:6px;border-bottom:1px solid #4a473f;overflow-wrap:anywhere}
+.tip .tn{color:#ded6c5;font-size:14px}
+.tip b.tf{display:inline;margin-right:6px}
 .st{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#141414;
   border:1px solid #cfc9bd;color:#d6cebe;font-size:12px;padding:8px 14px;display:none;z-index:9}
 /* acting-as bar, same as the other tabs */
@@ -474,11 +477,23 @@ function popHtml(dates){
   h+='<button class="btn quiet" data-popx="1">Close</button></div></div></div>';
   return h;
 }
+/* a booked slot: everything about the session, then who is free */
+function tipSession(ev){
+  if(!ev) return '';
+  const r=rumorById(ev.rumor), seats=ev.seats||[], max=ev.max||MAX;
+  const nm=e=>{const u=(DB.users||[]).find(x=>x.email===e);return u&&u.name?u.name:String(e).split('@')[0];};
+  return '<div class="ts"><div class="tn">'+esc(evName(ev,r))+'</div>'
+    +'<div>'+seats.length+'/'+max+' seats &middot; '+(seats.length<MIN?'needs '+(MIN-seats.length)+' more to run':'on')+'</div>'
+    +(r&&r.where?'<div>Location: '+esc(r.where)+'</div>':'')
+    +(whereTxt(ev)?'<div>Meet: '+esc(whereTxt(ev))+'</div>':(isGM()?'<div>Place not set</div>':''))
+    +'<div>Signed up: '+(seats.length?esc(seats.map(nm).join(', ')):'<i>nobody yet</i>')+'</div></div>';
+}
 function showTip(c){
   const tip=document.getElementById('tip'); if(!tip||!DB) return;
   const dates=weekDates(), d=+c.dataset.d, b=+c.dataset.b, i=slotInfo(d,b,dates);
-  tip.innerHTML='<b>'+i.head+'</b>'+(i.names.length
-    ? esc(i.names.join(', '))+' <i>('+i.names.length+' free)</i>' : '<i>nobody free</i>')
+  tip.innerHTML='<b>'+i.head+'</b>'+tipSession(EV()[iso(dates[d])+','+b])
+    +'<b class="tf">Free</b>'+(i.names.length
+    ? esc(i.names.join(', '))+' <i>('+i.names.length+')</i>' : '<i>nobody</i>')
     +(i.gm?'<br><i>GM is free</i>':'');
   tip.style.display='block';
   const r=c.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
