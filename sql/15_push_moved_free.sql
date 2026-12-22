@@ -18,11 +18,13 @@ declare f regprocedure := 'public.wm_push_crawl_diff(jsonb,jsonb)'; d text; a te
                           p_new->'rec'->(u->>'email')->((extract(isodow from split_part(mk, ',', 1)::date)::int - 1) || ',' || coalesce(nullif(split_part(mk, ',', 2), ''), '0')),
                           'false'::jsonb) not in ('false'::jsonb, '0'::jsonb, 'null'::jsonb)), '[]'::jsonb);
         if jsonb_array_length(ex) > 0 then
+          return next;   -- the normal "Crawl moved" row to the seated players goes first
           title := 'Crawl moved, seats open';
           body := left(coalesce(rtitle, n->>'title', o->>'title', 'Crawl'), 40) || ' is now ' || mlbl
                || ', ' || (mmx - nn) || ' of ' || mmx || ' seats open' || coalesce(', ' || plc, '');
           seats := ex;
           return next;
+          continue;
         end if;
       end if;
     end if;
