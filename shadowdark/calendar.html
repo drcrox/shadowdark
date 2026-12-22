@@ -274,7 +274,7 @@ const syncAct=()=>ssSet(ACT_KEY, who&&testee(who)?who:null);
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"];
 const BLOCKS=[570,660,750,840,930,1020,1110,1200];
 const RAMP=["#1d1c1a","#3c3a35","#56534d","#736e66","#928d82","#b7b1a3","#ded6c5"];
-const MAX=6,MIN=2;
+const MAX=6,MIN=3;
 const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+String(m%60).padStart(2,"0");
 const h12=m=>{let h=Math.floor(m/60),x=m%60,a=h>=12?"pm":"am";h=h%12||12;
   return h+":"+String(x).padStart(2,"0")+a;};
@@ -324,7 +324,7 @@ function editFields(key,ev){
   return '<div class="ed"><div class="lab">EDIT THIS SESSION</div>'
     +'<div class="edr"><label>Day<input type="date" id="pe-date" value="'+dy+'" min="'+iso(new Date())+'"></label>'
     +'<label>Time<select id="pe-time">'+BLOCKS.map((m,i)=>'<option value="'+i+'"'+(i==+bs?' selected':'')+'>'+t12(m)+'</option>').join('')+'</select></label>'
-    +'<label>Seats<input type="number" id="pe-max" min="2" max="12" value="'+(ev.max||MAX)+'"></label></div>'
+    +'<label>Seats<input type="number" id="pe-max" min="3" max="12" value="'+(ev.max||MAX)+'"></label></div>'
     +'<div class="edr"><label style="flex:1">Name (when no rumor)<input type="text" id="pe-name" maxlength="40" value="'+esc(ev.title||'')+'"></label></div>'
     +'<div class="edr"><label style="flex:1">Rumor<select id="pe-rum"><option value="">No rumor</option>'
     +rums.map(r=>'<option value="'+esc(r.id)+'"'+(r.id===ev.rumor?' selected':'')+'>'+esc(r.title||'Untitled rumor')+'</option>').join('')+'</select></label></div>'
@@ -763,7 +763,7 @@ document.addEventListener('click',async e=>{
     if(a.dataset.act==='saveedit' && isGM()){
       const k=a.dataset.k, ev=EV()[k]; if(!ev) return;
       const dy=document.getElementById('pe-date').value, bi=+document.getElementById('pe-time').value,
-        mx=Math.max(2,Math.min(12,+document.getElementById('pe-max').value||MAX)),
+        mx=Math.max(3,Math.min(12,+document.getElementById('pe-max').value||MAX)),
         rum=document.getElementById('pe-rum').value, on=document.getElementById('pe-online').checked,
         pl=(document.getElementById('pe-place').value||'').trim().slice(0,80), nk=dy+','+bi;
       if(!dy){ st('pick a day'); return; }
