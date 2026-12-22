@@ -296,6 +296,8 @@ let RUM=new URLSearchParams(location.search).get('rumor');
 const todayIsoStr=()=>iso(new Date());
 const rumorById=id=>(DB.rumors||[]).find(r=>r.id===id);
 const rumorLive=r=>r&&!r.retired&&!(r.expires&&r.expires<todayIsoStr());
+/* ?rumor=open is the GM's own booking mode: a session with no rumor behind it */
+const curBooking=()=>RUM==='open'?(isGM()?{id:'',title:'A session, no rumor',max:MAX}:null):(RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null);
 function endBooking(){ RUM=null; try{history.replaceState(null,'',location.pathname);}catch(_){} }
 
 /* --- new keys only. the old calendar never reads these. --- */
@@ -433,7 +435,7 @@ function popHtml(dates){
   }
   h+='<div class="cpl"><b>Free</b> '+(i.names.length?esc(i.names.join(', '))+' <i>('+i.names.length+')</i>':'<i>nobody</i>')
     +(i.gm?'<br><i>GM is free</i>':'')+'</div>';
-  if(!ev && isGM()) h+='<div class="cps">Crawls start from a rumor: post one on the Rumors tab.</div>';
+  if(!ev && isGM() && !over) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Rumors tab.</div>';
   h+='<div class="cprow">';
   if(ev){
     if(over) h+='<span class="cps" style="margin:0;flex:1">This crawl has passed.</span>';
@@ -442,6 +444,7 @@ function popHtml(dates){
     else if((ev.seats||[]).length>=(ev.max||MAX)) h+='<span class="cps" style="margin:0;flex:1">This crawl is full.</span>';
     else h+='<button class="btn" data-act="seat" data-k="'+key+'">Join crawl</button>';
   }
+  if(!ev && isGM() && !over) h+='<button class="btn" data-act="bookhere" data-k="'+key+'">Book a session here</button>';
   h+='<button class="btn quiet" data-popx="1">Close</button></div></div></div>';
   return h;
 }
@@ -476,14 +479,15 @@ function render(){
     const mo = (m0===m1?m0:m0+'-'+m1)+' '+dates[0].getFullYear();
     h+='<div class="pbtop"><s>'+esc(mo)+'</s>'+meter+'<span>'
       +esc((sj.name||String(sj.email||'').split('@')[0]||'').replace(/^\[TESTEE\]\s*/i,'').toUpperCase().slice(0,10))+'</span></div>'; }
-  const booking=RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null;
+  const booking=curBooking();
   if(RUM&&!booking) endBooking();
   if(booking){
     h+='<div class="sched"><div class="lab">SCHEDULING A CRAWL</div><b>'+esc(booking.title||'Untitled rumor')+'</b>'
       +'<p>Tap a lit slot to book it. Lit slots are times the GM is free with nothing booked yet.</p>'
       +'<button class="btn sm ghost" data-act="unbook">Cancel</button></div>';
   } else if(isGM()){
-    h+='<div class="lab">Crawls start from a rumor. Tap a crawl to cancel it.</div>';
+    h+='<div class="lab">Tap a crawl to cancel it, or book one without a rumor.</div>'
+      +'<div style="margin:.3rem 0 .6rem"><button class="btn sm" data-act="bookopen">+ Schedule a session (no rumor)</button></div>';
   }
   { const winStart=iso(dates[0]);
     const past=Object.keys(EV()).filter(k=>k.split(',')[0]<winStart).sort().reverse();
@@ -708,6 +712,12 @@ document.addEventListener('click',async e=>{
       render(); await persist(); st('six test players added'); return;
     }
     if(a.dataset.act==='unbook'){ endBooking(); render(); return; }
+    if(a.dataset.act==='bookopen' && isGM()){ RUM='open'; render(); return; }
+    if(a.dataset.act==='bookhere' && isGM()){
+      const k=a.dataset.k; if(EV()[k]){ st('there is already a crawl then'); return; }
+      if(k.split(',')[0]<iso(new Date())){ st('that time has passed'); return; }
+      EV()[k]={seats:[],max:MAX}; POP=null; st('session booked',2400); render(); await persist(); return;
+    }
     if(a.dataset.act==='seat' && !isGM()){
       const ev=EV()[a.dataset.k]; if(!ev) return; ev.seats=ev.seats||[];
       const i=ev.seats.indexOf(ME);
@@ -731,12 +741,12 @@ document.addEventListener('click',async e=>{
   const c=e.target.closest('.c'); if(!c) return;
   const d=+c.dataset.d, b=+c.dataset.b, dates=weekDates(), key=iso(dates[d])+','+b;
   const target=isGM()?(who||CFG.gm):ME;
-  const booking=RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null;
+  const booking=curBooking();
   if(booking){
     if(iso(dates[d])<iso(new Date())){ st('that time has passed'); return; }
     if(EV()[key]){ st('there is already a crawl then'); return; }
     if(!freeOf(CFG.gm,d,b,dates)){ st('the GM is not free then'); return; }
-    EV()[key]={seats:isGM()?[]:[ME],max:+booking.max||MAX,rumor:booking.id};
+    EV()[key]=Object.assign({seats:isGM()?[]:[ME],max:+booking.max||MAX},booking.id?{rumor:booking.id}:{});
     endBooking(); st(isGM()?'crawl booked':'crawl booked, and you are on it',2400);
     render(); await persist(); return;
   }
