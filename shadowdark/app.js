@@ -2536,7 +2536,7 @@ function nextCrawlBlock(){
   const status = seats.length < 2 ? 'needs ' + (2 - seats.length) + ' more to run' : full ? 'full' : 'on';
   return `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
     <b>${esc(shortDate(d))} &middot; ${rHHMM(RBLOCKS[+b])}</b>
-    <div class="nct">${esc(r ? r.title : 'Crawl')}${r && r.where ? ' <i>&middot; ' + esc(r.where) + '</i>' : ''}</div>
+    <div class="nct">${esc(r ? r.title : e.title || 'Crawl')}${r && r.where ? ' <i>&middot; ' + esc(r.where) + '</i>' : ''}</div>
     ${e.online ? '<div class="chline">Online</div>' : e.place ? '<div class="chline">Meet at ' + esc(e.place) + '</div>' : ''}
     <div class="chline">${seats.length}/${max} &middot; ${status}${names.length ? ' &middot; ' + esc(names.join(', ')) : ''}</div>
     ${isGM() ? '' : `<div class="cs-acts">${mine ? `<button class="btn sm ghost" data-a="rumSeat" data-k="${esc(k)}">Leave</button> <span class="muted small">you're on it</span>`

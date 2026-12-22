@@ -83,7 +83,8 @@ table.mv.picking .c:not(.pick){opacity:.3}
 table.mv.picking .c.pick{cursor:pointer;outline:1px solid #ded6c5;outline-offset:-4px}
 .sched{margin:0 0 10px}.sched b{display:block;font-weight:400;font-size:17px;color:#ded6c5;margin:2px 0 4px}
 .sched p{margin:0 0 8px;font-size:13px;color:#999388}
-.wh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.wchk{display:flex;gap:6px;align-items:center;font-size:14px;color:#ded6c5}.wchk input{width:20px;height:20px}.wplace{flex:1;min-width:150px;font-size:14px;padding:6px 8px;background:#0b0b0b;color:#ded6c5;border:1px solid #6e6e6e;font-family:inherit}.wplace:disabled{opacity:.35}
+.wh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}.ed{width:100%;margin:6px 0 4px}.edr{display:flex;gap:8px;margin:0 0 8px}.edr label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#999388;flex:1;min-width:0}.edr label:nth-child(2){flex:1.5}.edr label:nth-child(3){flex:.8}.edr input,.edr select{font-size:14px;padding:6px 6px;background:#0b0b0b;color:#ded6c5;border:1px solid #6e6e6e;font-family:inherit;width:100%;box-sizing:border-box}.cp .cprow .ed{flex:0 0 100%}
+.wchk{display:flex;gap:6px;align-items:center;font-size:14px;color:#ded6c5}.wchk input{width:20px;height:20px}.wplace{flex:1;min-width:150px;font-size:14px;padding:6px 8px;background:#0b0b0b;color:#ded6c5;border:1px solid #6e6e6e;font-family:inherit}.wplace:disabled{opacity:.35}
 .upc .upx{display:flex;align-items:center;gap:8px;padding:6px 0}
 .upc .upw{flex:1;font-size:13px;color:#b5ae9f;line-height:1.35}.upc .upw b{font-weight:400;color:#ded6c5}
 .upc .upw i{font-style:normal;color:#7d786d;font-size:12px}
@@ -300,11 +301,27 @@ const rumorLive=r=>r&&!r.retired&&!(r.expires&&r.expires<todayIsoStr());
 /* ?rumor=open is the GM's own booking mode: a session with no rumor behind it */
 const curBooking=()=>RUM==='open'?(isGM()?{id:'',title:'A session, no rumor',max:MAX}:null):(RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null);
 /* where a session meets: in person at a place, or online. Sticky between bookings. */
-let BK={online:false,place:''};
+let BK={online:false,place:'',name:''};
+const evName=(ev,r)=>r?r.title:(ev&&ev.title)||'Crawl';
+const nameField=()=>'<input type="text" class="wplace" data-bk="name" maxlength="40" placeholder="Session name (optional)" value="'+esc(BK.name)+'" style="width:100%;margin:0 0 6px">';
+const titleOf=b=>(!b.id&&BK.name.trim())?{title:BK.name.trim().slice(0,40)}:{};
 const whereOf=()=>BK.online?{online:true}:(BK.place.trim()?{place:BK.place.trim().slice(0,80)}:{});
 const whereTxt=ev=>ev&&ev.online?'Online':(ev&&ev.place?ev.place:'');
 const whereFields=()=>'<div class="wh"><label class="wchk"><input type="checkbox" data-bk="online"'+(BK.online?' checked':'')+'> Online</label>'
   +(BK.online?'':'<input type="text" class="wplace" data-bk="place" maxlength="80" placeholder="Meeting place" value="'+esc(BK.place)+'">')+'</div>';
+const t12=m=>{const h=Math.floor(m/60),mm=m%60;return ((h+11)%12+1)+':'+String(mm).padStart(2,'0')+(h<12?' AM':' PM');};
+function editFields(key,ev){
+  const [dy,bs]=key.split(','), rums=(DB.rumors||[]).filter(r=>rumorLive(r)||r.id===ev.rumor);
+  return '<div class="ed"><div class="lab">EDIT THIS SESSION</div>'
+    +'<div class="edr"><label>Day<input type="date" id="pe-date" value="'+dy+'" min="'+iso(new Date())+'"></label>'
+    +'<label>Time<select id="pe-time">'+BLOCKS.map((m,i)=>'<option value="'+i+'"'+(i==+bs?' selected':'')+'>'+t12(m)+'</option>').join('')+'</select></label>'
+    +'<label>Seats<input type="number" id="pe-max" min="2" max="12" value="'+(ev.max||MAX)+'"></label></div>'
+    +'<div class="edr"><label style="flex:1">Name (when no rumor)<input type="text" id="pe-name" maxlength="40" value="'+esc(ev.title||'')+'"></label></div>'
+    +'<div class="edr"><label style="flex:1">Rumor<select id="pe-rum"><option value="">No rumor</option>'
+    +rums.map(r=>'<option value="'+esc(r.id)+'"'+(r.id===ev.rumor?' selected':'')+'>'+esc(r.title||'Untitled rumor')+'</option>').join('')+'</select></label></div>'
+    +'<div class="wh"><label class="wchk"><input type="checkbox" id="pe-online"'+(ev.online?' checked':'')+' onchange="document.getElementById(\'pe-place\').style.display=this.checked?\'none\':\'\'"> Online</label>'
+    +'<input type="text" class="wplace" id="pe-place" maxlength="80" placeholder="Meeting place" value="'+esc(ev.place||'')+'"'+(ev.online?' style="display:none"':'')+'></div></div>';
+}
 function endBooking(){ RUM=null; try{history.replaceState(null,'',location.pathname);}catch(_){} }
 
 /* --- new keys only. the old calendar never reads these. --- */
@@ -434,7 +451,7 @@ function popHtml(dates){
   let h='<div class="cp"><div class="cpbox"><div class="cph">'+i.head+'</div>';
   if(ev){
     const seats=ev.seats||[], max=ev.max||MAX, r=rumorById(ev.rumor), mine=seats.includes(ME), full=seats.length>=max;
-    h+='<div class="cpt">'+esc(r?r.title:'Crawl')+'</div><div class="cps">'+seats.length+'/'+max+' seats'
+    h+='<div class="cpt">'+esc(evName(ev,r))+'</div><div class="cps">'+seats.length+'/'+max+' seats'
       +(seats.length<MIN?' &middot; needs '+(MIN-seats.length)+' more to run':' &middot; on')+'</div>'
       +(whereTxt(ev)?'<div class="cps">Where: '+esc(whereTxt(ev))+'</div>':(isGM()?'<div class="cps">Place not set</div>':''))
       +'<div class="cpl"><b>Signed up</b> '+(seats.length?esc(seats.map(nm).join(', ')):'<i>nobody yet</i>')+'</div>';
@@ -447,14 +464,13 @@ function popHtml(dates){
   h+='<div class="cprow">';
   if(ev){
     if(over) h+='<span class="cps" style="margin:0;flex:1">This crawl has passed.</span>';
-    else if(isGM()) h+='<div class="wh" style="width:100%"><label class="wchk"><input type="checkbox" id="pe-online"'+(ev.online?' checked':'')+' onchange="document.getElementById(\'pe-place\').style.display=this.checked?\'none\':\'\'"> Online</label>'
-      +'<input type="text" class="wplace" id="pe-place" maxlength="80" placeholder="Meeting place" value="'+esc(ev.place||'')+'"'+(ev.online?' style="display:none"':'')+'></div>'
-      +'<button class="btn" data-act="saveplace" data-k="'+key+'">Save place</button><button class="btn quiet" data-act="cancel" data-k="'+key+'">Cancel crawl</button>';
+    else if(isGM()) h+=editFields(key,ev)
+      +'<button class="btn" data-act="saveedit" data-k="'+key+'">Save changes</button><button class="btn quiet" data-act="cancel" data-k="'+key+'">Cancel crawl</button>';
     else if((ev.seats||[]).includes(ME)) h+='<button class="btn" data-act="seat" data-k="'+key+'">Leave crawl</button>';
     else if((ev.seats||[]).length>=(ev.max||MAX)) h+='<span class="cps" style="margin:0;flex:1">This crawl is full.</span>';
     else h+='<button class="btn" data-act="seat" data-k="'+key+'">Join crawl</button>';
   }
-  if(!ev && isGM() && !over) h+=whereFields()+'<button class="btn" data-act="bookhere" data-k="'+key+'">Book a session here</button>';
+  if(!ev && isGM() && !over) h+=nameField()+whereFields()+'<button class="btn" data-act="bookhere" data-k="'+key+'">Book a session here</button>';
   h+='<button class="btn quiet" data-popx="1">Close</button></div></div></div>';
   return h;
 }
@@ -493,7 +509,7 @@ function render(){
   if(RUM&&!booking) endBooking();
   if(booking){
     h+='<div class="sched"><div class="lab">SCHEDULING A CRAWL</div><b>'+esc(booking.title||'Untitled rumor')+'</b>'
-      +'<p>Where will you meet?</p>'+whereFields()
+      +(booking.id?'':'<p>Name this session</p>'+nameField())+'<p>Where will you meet?</p>'+whereFields()
       +'<p>Then tap a lit slot to book it. Lit slots are times the GM is free with nothing booked yet.</p>'
       +'<button class="btn sm ghost" data-act="unbook">Cancel</button></div>';
   } else if(isGM()){
@@ -508,7 +524,7 @@ function render(){
         h+='<div class="earl">';
         past.slice(0,earlN).forEach(k=>{ const ev=EV()[k]||{}, dd=new Date(k.split(',')[0]+'T00:00'), r=rumorById(ev.rumor), seats=ev.seats||[];
           const names=seats.map(e=>{const u=(DB.users||[]).find(x=>x.email===e);return u?u.name:String(e).split('@')[0];});
-          h+='<div class="er"><div><b>'+DAYS[dow(dd)].toUpperCase()+' '+dd.toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dd.getDate()+'</b> '+esc(r?r.title:'Crawl')
+          h+='<div class="er"><div><b>'+DAYS[dow(dd)].toUpperCase()+' '+dd.toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dd.getDate()+'</b> '+esc(evName(ev,r))
             +(names.length?'<br><i>'+esc(names.join(', '))+'</i>':'')+'</div><span>'+seats.length+' went</span></div>'; });
         if(past.length>earlN) h+='<button class="btn" data-more="1">Show older</button>';
         h+='</div>';
@@ -662,7 +678,7 @@ function render(){
         const names=seats.map(e=>{const u=(DB.users||[]).find(x=>x.email===e);return u?u.name:String(e).split('@')[0];});
         const mine=seats.includes(ME), full=seats.length>=(ev.max||MAX);
         h+='<div class="upx"><div class="upw"><b>'+DAYS[dow(dd)].toUpperCase()+' '+dd.getDate()+' '+hhmm(BLOCKS[+k.split(',')[1]])+'</b> '
-          +esc(r?r.title:'Crawl')+'<br><i>'+seats.length+'/'+(ev.max||MAX)+(seats.length<MIN?' &middot; needs '+(MIN-seats.length)+' more':' &middot; on')
+          +esc(evName(ev,r))+'<br><i>'+seats.length+'/'+(ev.max||MAX)+(seats.length<MIN?' &middot; needs '+(MIN-seats.length)+' more':' &middot; on')
           +(whereTxt(ev)?' &middot; '+esc(whereTxt(ev)):'')+(names.length?' &middot; '+esc(names.join(', ')):'')+'</i></div>'
           +(isGM()?'<button class="btn sm ghost" data-act="cancel" data-k="'+k+'">Cancel</button>'
             :mine?'<button class="btn sm ghost" data-act="seat" data-k="'+k+'">Leave</button>'
@@ -723,17 +739,28 @@ document.addEventListener('click',async e=>{
       render(); await persist(); st('six test players added'); return;
     }
     if(a.dataset.act==='unbook'){ endBooking(); render(); return; }
-    if(a.dataset.act==='saveplace' && isGM()){
-      const ev=EV()[a.dataset.k]; if(!ev) return;
-      const on=document.getElementById('pe-online').checked, pl=(document.getElementById('pe-place').value||'').trim().slice(0,80);
+    if(a.dataset.act==='saveedit' && isGM()){
+      const k=a.dataset.k, ev=EV()[k]; if(!ev) return;
+      const dy=document.getElementById('pe-date').value, bi=+document.getElementById('pe-time').value,
+        mx=Math.max(2,Math.min(12,+document.getElementById('pe-max').value||MAX)),
+        rum=document.getElementById('pe-rum').value, on=document.getElementById('pe-online').checked,
+        pl=(document.getElementById('pe-place').value||'').trim().slice(0,80), nk=dy+','+bi;
+      if(!dy){ st('pick a day'); return; }
+      if(dy<iso(new Date())){ st('that day has passed'); return; }
+      if(mx<(ev.seats||[]).length){ st((ev.seats||[]).length+' are already signed up, so seats cannot go below that'); return; }
+      if(nk!==k && EV()[nk]){ st('there is already a crawl then'); return; }
+      const nm=(document.getElementById('pe-name').value||'').trim().slice(0,40);
+      ev.max=mx; delete ev.rumor; delete ev.title; if(rum) ev.rumor=rum; else if(nm) ev.title=nm;
       delete ev.online; delete ev.place; if(on) ev.online=true; else if(pl) ev.place=pl;
-      st('place saved',2000); render(); await persist(); return;
+      let msg='changes saved';
+      if(nk!==k){ delete EV()[k]; EV()[nk]=ev; POP=null; msg='moved to '+dy+' '+t12(BLOCKS[bi]); }
+      st(msg,2600); render(); await persist(); return;
     }
     if(a.dataset.act==='bookopen' && isGM()){ RUM='open'; render(); return; }
     if(a.dataset.act==='bookhere' && isGM()){
       const k=a.dataset.k; if(EV()[k]){ st('there is already a crawl then'); return; }
       if(k.split(',')[0]<iso(new Date())){ st('that time has passed'); return; }
-      EV()[k]=Object.assign({seats:[],max:MAX},whereOf()); POP=null; st('session booked',2400); render(); await persist(); return;
+      EV()[k]=Object.assign({seats:[],max:MAX},whereOf(),titleOf({})); POP=null; st('session booked',2400); render(); await persist(); return;
     }
     if(a.dataset.act==='seat' && !isGM()){
       const ev=EV()[a.dataset.k]; if(!ev) return; ev.seats=ev.seats||[];
@@ -763,14 +790,14 @@ document.addEventListener('click',async e=>{
     if(iso(dates[d])<iso(new Date())){ st('that time has passed'); return; }
     if(EV()[key]){ st('there is already a crawl then'); return; }
     if(!freeOf(CFG.gm,d,b,dates)){ st('the GM is not free then'); return; }
-    EV()[key]=Object.assign({seats:isGM()?[]:[ME],max:+booking.max||MAX},booking.id?{rumor:booking.id}:{},whereOf());
+    EV()[key]=Object.assign({seats:isGM()?[]:[ME],max:+booking.max||MAX},booking.id?{rumor:booking.id}:{},whereOf(),titleOf(booking));
     endBooking(); st(isGM()?'crawl booked':'crawl booked, and you are on it',2400);
     render(); await persist(); return;
   }
   /* any other tap opens the cell popup: who is free, and the crawl with its join button */
   hideTip(); POP={d:d,b:b}; render();
 });
-document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.bk==='place') BK.place=t.value; });
+document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.bk==='place') BK.place=t.value; if(t.dataset&&t.dataset.bk==='name') BK.name=t.value; });
 document.addEventListener('change',e=>{ const t=e.target; if(t.dataset&&t.dataset.bk==='online'){ BK.online=t.checked; render(); } });
 (async()=>{
   if(!token){ document.getElementById('app').innerHTML=
