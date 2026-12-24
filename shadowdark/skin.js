@@ -9,7 +9,7 @@
   function apply(v){
     s=v; if(v==='tvs') h.removeAttribute('data-skin'); else h.setAttribute('data-skin',v);
     var off=false; try{off=localStorage.getItem('sd-crt')==='off'}catch(e){}
-    h.classList.toggle('nocrt', off||v==='onebit'||v==='dos');
+    h.classList.toggle('nocrt', off||v==='onebit');
     var m=document.querySelector('meta[name=theme-color]'); if(m) m.content=LIST[v][1];
   }
   apply(s);
