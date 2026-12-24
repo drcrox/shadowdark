@@ -9,8 +9,9 @@ const CFG = {
   supabaseUrl: 'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   supabaseKey: 'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',   // public key, safe in the page; the data is locked behind the server login          // mock only: visible in page source. The real version checks this on a server.        // whoever signs in with this email is the GM
 };
-const ANCESTRIES = ['Dwarf','Elf','Goblin','Halfling','Half-Orc','Human'];
-const CLASSES    = ['None','Fighter','Priest','Thief','Wizard'];   // 'None' = level 0 (no class yet)
+const ANCESTRIES = ['Dwarf','Elf','Goblin','Half-Elf','Half-Orc','Halfling','Human','Kobold'];
+// 'None' = level 0 (no class yet). Core four, then the Western Reaches classes.
+const CLASSES    = ['None','Fighter','Priest','Thief','Wizard','Bard','Basilisk Warrior','Delver','Desert Rider','Duelist','Green Knight','Knight of St. Ydris','Kyzian Archer','Monk of Yag-Kesh','Necromancer','Paladin','Pit Fighter','Ranger','Ras-Godai','Roustabout','Sea Wolf','Seer','Warlock','Witch','Wyrdling'];
 const ALIGNMENTS = ['Lawful','Neutral','Chaotic'];
 const STATS = ['STR','DEX','CON','INT','WIS','CHA'];
 
