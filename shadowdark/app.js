@@ -512,10 +512,7 @@ function profileCard(){
       <label class="chk" style="display:flex;align-items:center;margin:.5rem 0"><input type="checkbox" onchange="this.closest('form').querySelectorAll('[data-pw]').forEach(i=>{i.type=this.checked?'text':'password'})"> Show password</label>
       <p><button class="btn" type="submit">Change password</button>
         ${ui.pwMsg?' <span class="small">'+esc(ui.pwMsg)+'</span>':''}</p>
-    </form>
-    <label style="display:flex;flex-direction:column;gap:.4rem;margin:1.5rem 0 0">Look of the site
-      <select onchange="SD_SKIN.set(this.value)">${Object.entries(SD_SKIN.list).map(([k,v])=>`<option value="${k}"${SD_SKIN.get()===k?' selected':''}>${esc(v[0])}</option>`).join('')}</select></label>
-    <label style="display:flex;gap:.6rem;align-items:center;margin:1.5rem 0 0"><input type="checkbox" style="width:auto;min-height:0" ${localStorage.getItem('sd-crt')==='off'?'':'checked'} onchange="try{localStorage.setItem('sd-crt',this.checked?'on':'off')}catch(e){};document.documentElement.classList.toggle('nocrt',!this.checked)"> CRT screen effect (scanlines and glow, this device only)</label></div>`;
+    </form></div>`;
 }
 
 /* ============ AVAILABILITY EDITOR (Profile) ============

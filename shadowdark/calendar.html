@@ -247,7 +247,7 @@ html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=37"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=1"><script src="skin.js?v=1"></script>
+<link rel="stylesheet" href="soft.css?v=37"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=294c3b2f"><script src="skin.js?v=294c3b2f"></script>
 </head><body>
 <div class="wrap">
 <div class="menu"><nav>
@@ -355,17 +355,18 @@ function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   return s;
 }
 function keyBlock(){
-  const sw=o=>'<span class="kwrap'+(ROOM?' tvk':'')+(o.glow?' gw cr':'')+(o.run?' runk':'')+'" style="'
-    +(o.glow?'--gk:'+(o.glow==='short'?'calc(var(--gi)*.55)':'var(--gi)')+';--gc:var(--glow)':'')+'"><span class="c kw'
-    +(o.glow==='on'?' crawl':o.glow==='short'?' short':'')+'" style="background-color:#0d0d0d"></span>'
-    +(o.n?'<i class="n" style="color:'+(o.run?'#9fc1ee':o.glow?'#979286':'#5f5b53')+'">'+o.n+'</i>':'')
-    +(o.check?'<i class="sdm"></i>':'')+'</span>';
+  const bx='display:inline-block;width:2.2em;height:1.8em;line-height:1.8em;text-align:center;box-sizing:border-box;flex:none;';
+  const sw=(st,t)=>'<span style="'+bx+st+'">'+t+'</span>';
   const row=(sws,txt)=>'<div class="keyrow">'+sws+'<span>'+txt+'</span></div>';
   return '<div class="panel"><div class="lab">KEY</div>'
-    + row(sw({n:2}), 'dark TV &mdash; the number is how many players are free')
-    + row(sw({run:true,n:MIN}), 'blue outline &mdash; the GM and ' + MIN + '+ players are free, so a crawl could run')
-    + row(sw({glow:'short',n:1}), 'crawl booked, still short &mdash; needs ' + MIN + ' to run')
-    + row(sw({glow:'on',check:true}), 'check mark &mdash; the crawl is on (' + MIN + '+ signed up)')
+    + row(sw('color:#666;','&middot;'), 'nobody is free')
+    + row(sw('color:#a8a8a8;','2'), 'grey number &mdash; how many players are free')
+    + row(sw('color:#fff;font-weight:700;border:2.5px solid #fff;border-radius:255px 14px 225px 14px/14px 225px 14px 255px;','3'),
+          'boxed &mdash; the GM and ' + MIN + '+ players are free, so a crawl could run')
+    + row(sw('color:#fff;font-weight:700;border:2.5px dashed #fff;border-radius:14px 255px 14px 225px/225px 14px 255px 14px;','1'),
+          'dashed box &mdash; crawl booked, still short (needs ' + MIN + ' to run)')
+    + row(sw('background:#fff;color:#000;font-weight:700;font-size:1.3em;border-radius:225px 14px 255px 14px/14px 255px 14px 225px;','&#8730;'),
+          'tick &mdash; the crawl is on (' + MIN + '+ signed up)')
     + '</div>';
 }
 
@@ -443,6 +444,8 @@ function slotInfo(d,b,dates){
   const gm=freeOf(CFG.gm,d,b,dates);
   return {head:head, names:names, gm:gm};
 }
+/* one crawl a day: a booked crawl closes the rest of that day (except=its own key, so it can move within the day) */
+function dayTaken(day,except){ return Object.keys(EV()).some(k=>k!==except && k.split(',')[0]===day && EV()[k]!==undefined); }
 function popHtml(dates){
   if(!POP) return '';
   const d=POP.d, b=POP.b, dd=dates[d]; if(!dd) return '';
@@ -456,11 +459,11 @@ function popHtml(dates){
       +(whereTxt(ev)?'<div class="cps">Where: '+esc(whereTxt(ev))+'</div>':(isGM()?'<div class="cps">Place not set</div>':''))
       +'<div class="cpl"><b>Signed up</b> '+(seats.length?esc(seats.map(nm).join(', ')):'<i>nobody yet</i>')+'</div>';
   } else {
-    h+='<div class="cps">No crawl booked here.</div>';
+    h+='<div class="cps">'+(dayTaken(iso(dd))?'Closed &mdash; there is already a crawl booked this day.':'No crawl booked here.')+'</div>';
   }
   h+='<div class="cpl"><b>Free</b> '+(i.names.length?esc(i.names.join(', '))+' <i>('+i.names.length+')</i>':'<i>nobody</i>')
     +(i.gm?'<br><i>GM is free</i>':'')+'</div>';
-  if(!ev && isGM() && !over) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Rumors tab.</div>';
+  if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Rumors tab.</div>';
   h+='<div class="cprow">';
   if(ev){
     if(over) h+='<span class="cps" style="margin:0;flex:1">This crawl has passed.</span>';
@@ -470,7 +473,7 @@ function popHtml(dates){
     else if((ev.seats||[]).length>=(ev.max||MAX)) h+='<span class="cps" style="margin:0;flex:1">This crawl is full.</span>';
     else h+='<button class="btn" data-act="seat" data-k="'+key+'">Join crawl</button>';
   }
-  if(!ev && isGM() && !over) h+=nameField()+whereFields()+'<button class="btn" data-act="bookhere" data-k="'+key+'">Book a session here</button>';
+  if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+=nameField()+whereFields()+'<button class="btn" data-act="bookhere" data-k="'+key+'">Book a session here</button>';
   h+='<button class="btn quiet" data-popx="1">Close</button></div></div></div>';
   return h;
 }
@@ -558,7 +561,7 @@ function render(){
       let cls='c';
       if(!boxed&&!filled) cls+=' e';
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
-      if(booking && ev===undefined && gmOK && iso(dates[d])>=todayIso) cls+=' pick';
+      if(booking && ev===undefined && gmOK && iso(dates[d])>=todayIso && !dayTaken(iso(dates[d]))) cls+=' pick';
       
       const bg = '#0d0d0d';   /* every TV is off unless it is a crawl; the count is the only hint */
       const g = 0;
@@ -578,7 +581,7 @@ function render(){
       const bs='';
       const names=roster().filter(u=>freeOf(u.email,d,b,dates))
         .map(u=>u.name||u.email.split('@')[0]);
-      const runnable=(ev===undefined&&gmOK&&n>=MIN);   /* GM and enough players free together: a crawl could run */
+      const runnable=(ev===undefined&&gmOK&&n>=MIN&&!dayTaken(iso(dates[d])));   /* GM and enough players free together: a crawl could run */
       const tag = (n>0 && !(ev!==undefined&&seats>=MIN)) ? '<span class="n" style="color:'
         +(runnable?'#9fc1ee':ev!==undefined?'#979286':'#5f5b53')+'">'+n+'</span>' : '';
       const ov=false;
@@ -589,8 +592,7 @@ function render(){
         +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+(ev!==undefined&&seats>=MIN?'<i class="sdm"></i>':'')+'</td>';
   };
   /* The week runs Monday to Sunday and advances at midnight, Sunday night. */
-  const sinceStart=(dow(new Date())-WK0+7)%7, adv=7-sinceStart;
-  for(let d=0;d<dates.length;){
+    for(let d=0;d<dates.length;){
     let e=d+1; while(e<dates.length && dow(dates[e])!==WK0) e++;   /* days d..e-1 are one week */
     const wkIdx=Math.floor(d/7);
     if(wkIdx>=WEEKS_OPEN && !laterOpen){
@@ -610,7 +612,7 @@ function render(){
     if(d>0) h+='<tr class="wkgap"><td colspan="8"></td></tr>';
     h+='<tr class="wkh '+wkCls+'"><td colspan="8"><div class="wkb"><span>WEEK OF '
       +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+'</span><i></i>'
-      +(cur?'<em>'+(adv===1?'ADVANCES TONIGHT':'ADVANCES IN '+adv+'D')+'</em>':'')+'</div></td></tr>';
+      +'</div></td></tr>';
     h+='<tr class="tmh '+wkCls+'"><td class="dh"></td>';
     for(let k=d;k<e;k++){
       const wd=dow(dates[k]);
@@ -642,7 +644,7 @@ function render(){
   for(let d=0;d<dates.length;d++){
     if(iso(dates[d]) < todayIso) continue;
     for(let b=0;b<8;b++){
-      if(EV()[iso(dates[d])+','+b]!==undefined) continue;
+      if(EV()[iso(dates[d])+','+b]!==undefined || dayTaken(iso(dates[d]))) continue;
       if(freeOf(CFG.gm,d,b,dates) && countFree(d,b,dates)>=MIN) openSlots++;
     }
   }
@@ -762,6 +764,7 @@ document.addEventListener('click',async e=>{
       if(dy<iso(new Date())){ st('that day has passed'); return; }
       if(mx<(ev.seats||[]).length){ st((ev.seats||[]).length+' are already signed up, so seats cannot go below that'); return; }
       if(nk!==k && EV()[nk]){ st('there is already a crawl then'); return; }
+      if(dayTaken(dy,k)){ st('there is already a crawl that day'); return; }
       const nm=(document.getElementById('pe-name').value||'').trim().slice(0,40);
       ev.max=mx; delete ev.rumor; delete ev.title; if(rum) ev.rumor=rum; else if(nm) ev.title=nm;
       delete ev.online; delete ev.place; if(on) ev.online=true; else if(pl) ev.place=pl;
@@ -772,6 +775,7 @@ document.addEventListener('click',async e=>{
     if(a.dataset.act==='bookopen' && isGM()){ RUM='open'; render(); return; }
     if(a.dataset.act==='bookhere' && isGM()){
       const k=a.dataset.k; if(EV()[k]){ st('there is already a crawl then'); return; }
+      if(dayTaken(k.split(',')[0])){ st('there is already a crawl that day'); return; }
       if(k.split(',')[0]<iso(new Date())){ st('that time has passed'); return; }
       EV()[k]=Object.assign({seats:[],max:MAX},whereOf(),titleOf({})); POP=null; st('session booked',2400); render(); await persist(); return;
     }
@@ -802,6 +806,7 @@ document.addEventListener('click',async e=>{
   if(booking){
     if(iso(dates[d])<iso(new Date())){ st('that time has passed'); return; }
     if(EV()[key]){ st('there is already a crawl then'); return; }
+    if(dayTaken(iso(dates[d]))){ st('there is already a crawl that day'); return; }
     if(!freeOf(CFG.gm,d,b,dates)){ st('the GM is not free then'); return; }
     EV()[key]=Object.assign({seats:isGM()?[]:[ME],max:+booking.max||MAX},booking.id?{rumor:booking.id}:{},whereOf(),titleOf(booking));
     endBooking(); st(isGM()?'crawl booked':'crawl booked, and you are on it',2400);

@@ -2,9 +2,9 @@
 (function(){
   var LIST={tvs:['TV wall','#070707'],terminal:['Vault terminal','#04110a'],
     onebit:['One-bit computer','#e9e6dc'],dos:['DOS','#000000']};
-  var s='tvs'; try{s=localStorage.getItem('sd-skin')||'tvs'}catch(e){}
+  var s='dos';   /* DOS is the one look for everyone; ?skin=name still works for trying another */
   var q=/[?&]skin=(\w+)/.exec(location.search); if(q) s=q[1];
-  if(!LIST.hasOwnProperty(s)) s='tvs';
+  if(!LIST.hasOwnProperty(s)) s='dos';
   var h=document.documentElement;
   function apply(v){
     s=v; if(v==='tvs') h.removeAttribute('data-skin'); else h.setAttribute('data-skin',v);
@@ -14,5 +14,5 @@
   }
   apply(s);
   window.SD_SKIN={list:LIST,get:function(){return s},set:function(v){
-    if(!LIST.hasOwnProperty(v)) return; try{localStorage.setItem('sd-skin',v)}catch(e){} apply(v); }};
+    if(!LIST.hasOwnProperty(v)) return; apply(v); }};
 })();

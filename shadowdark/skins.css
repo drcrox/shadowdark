@@ -2,7 +2,7 @@
    Each skin only sets colours and type; the shared block below flattens the TV and hand-drawn art. */
 html[data-skin=terminal]{--bg:#04110a;--fg:#5cff8a;--dim:#35b866;--panel:#04110a;--line:#1f8a48;--on:#5cff8a;--ont:#04110a;--font:'Courier Prime',monospace;--r:0}
 html[data-skin=onebit]{--bg:#e9e6dc;--fg:#111;--dim:#222;--panel:#fff;--line:#111;--on:#111;--ont:#f4f2ea;--font:'Courier Prime',monospace;--r:0}
-html[data-skin=dos]{--bg:#000;--fg:#c0c0c0;--dim:#808080;--panel:#000;--line:#c0c0c0;--on:#c0c0c0;--ont:#000;--font:'DejaVu Sans Mono',Menlo,Consolas,'Courier New',monospace;--r:0}
+html[data-skin=dos]{--bg:#000;--fg:#c0c0c0;--dim:#808080;--panel:#000;--line:#c0c0c0;--on:#c0c0c0;--ont:#000;--font:'Special Elite','Courier Prime',monospace;--r:0}
 
 html[data-skin],html[data-skin] body{background:var(--bg)!important;color:var(--fg)!important;font-family:var(--font)!important;text-shadow:none}
 html[data-skin] body *:not(.st):not(.cp){color:inherit;font-family:inherit!important;text-shadow:none!important}
@@ -35,13 +35,11 @@ html[data-skin] body table.mv .c,html[data-skin] body .c.kw{background:var(--pan
   box-shadow:none!important;filter:none!important;aspect-ratio:4/3}
 html[data-skin] body .kwrap,html[data-skin] body .kwrap.tvk{background:none!important;box-shadow:none!important;padding:0}
 /* GM is free: a small corner flag */
-html[data-skin] body table.mv td.gm::before{content:''!important;display:block;position:absolute;right:2px;bottom:2px;width:6px;height:6px;background:var(--fg);box-shadow:0 0 0 1px var(--panel);z-index:40;pointer-events:none}
 /* you are free */
 html[data-skin] body .c.me{border-width:3px!important;border-color:var(--fg)!important}
 html[data-skin] body table.mv .n{color:var(--fg)!important;background:var(--panel);padding:0 1px;font-size:11px;right:3px;bottom:2px}
 html[data-skin] body table.mv i.sdm{inset:6px 5px!important;background:var(--ont);opacity:1}
 html[data-skin] body table.mv td.cr .c{background:var(--on) none!important;border-color:var(--on)!important}
-html[data-skin] body table.mv td.cr.gm::before{background:var(--ont)}
 html[data-skin] body table.mv :is(td.dh,td.dr,th.tm) :is(b,i),html[data-skin] body table.mv td.dr{color:var(--fg)!important}
 html[data-skin] body :is(.pbtop b,.pbbot b,.wk-cur .wkb span){background:var(--on)!important;color:var(--ont)!important}
 html[data-skin] body :is(.wkb span,.wkb em){background:var(--panel);color:var(--fg)}
@@ -92,21 +90,24 @@ html[data-skin] body main.pgframe :is(summary,.who,.nm,b,i,span,small){opacity:1
 html[data-skin=dos] body::before{display:block;content:'C:\\SHADOWDARK>_';font:14px/1 var(--font);color:var(--fg);padding:8px 10px 0;max-width:430px;margin:0 auto}
 html[data-skin=dos] body :is(.card,.note,.panel,.cpbox,main.pgframe),html[data-skin=dos] body #app.wrap>.panel{border:4px double var(--line)!important}
 html[data-skin=dos] body main.pgframe .card:not(.menu){border-width:0 0 1px!important;border-style:solid!important}
+/* DOS calendar: plain, high-contrast. A dot = nobody free; a grey number = players free; a white box round a bright number = the GM
+   and enough players are free so a crawl could run; a dashed box = crawl booked but short; a white block with a tick = crawl is on. */
 html[data-skin=dos] body table.mv .c{border:0!important;background:#000 none!important;position:relative;overflow:hidden}
-html[data-skin=dos] body table.mv .c::before{content:'·';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;white-space:nowrap;color:#666}
-html[data-skin=dos] body table.mv .c[data-n="1"]::before{content:'░░░░';color:var(--fg)}
-html[data-skin=dos] body table.mv .c[data-n="2"]::before,html[data-skin=dos] body table.mv .c[data-n="3"]::before{content:'▒▒▒▒';color:var(--fg)}
-html[data-skin=dos] body table.mv :is(.c[data-n="4"],.c[data-n="5"],.c[data-n="6"])::before{content:'▓▓▓▓';color:var(--fg)}
-html[data-skin=dos] body table.mv .c.me{outline:2px solid #fff;outline-offset:-2px}
-html[data-skin=dos] body table.mv .n{background:#000;color:#fff!important}
-html[data-skin=dos] body table.mv td.cr .c{background:#fff none!important}
-html[data-skin=dos] body table.mv td.cr .c::before{content:'SD';color:#000;font-size:15px;font-weight:700}
-html[data-skin=dos] body table.mv i.sdm,html[data-skin=dos] body table.mv td.cr .n{display:none}
-
-html[data-skin=dos] body table.mv .c::before{white-space:pre;text-align:center;line-height:13px}
-html[data-skin=dos] body table.mv .c[data-n="1"]::before{content:'░░░░\A░░░░'}
-html[data-skin=dos] body table.mv .c[data-n="2"]::before,html[data-skin=dos] body table.mv .c[data-n="3"]::before{content:'▒▒▒▒\A▒▒▒▒'}
-html[data-skin=dos] body table.mv :is(.c[data-n="4"],.c[data-n="5"],.c[data-n="6"])::before{content:'▓▓▓▓\A▓▓▓▓'}
+html[data-skin=dos] body table.mv .c::before{content:'·';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;color:#666}
+html[data-skin=dos] body table.mv .c:not([data-n="0"])::before{content:none}
+html[data-skin=dos] body table.mv td.tvc,html[data-skin=dos] body table.mv.room td.tvc.gm{box-shadow:none!important;background:none!important}
+html[data-skin=dos] body table.mv .n{position:absolute;inset:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:none;font:400 20px/1 var(--font);color:#a8a8a8!important;pointer-events:none;z-index:26}
+html[data-skin=dos] body table.mv td.gm .c{border:2.5px solid #fff!important;border-radius:255px 14px 225px 14px/14px 225px 14px 255px}
+html[data-skin=dos] body table.mv td.gm .n{color:#fff!important;font-weight:700}
+html[data-skin=dos] body table.mv td.cr .c.short{background:#000 none!important;border:2.5px dashed #fff!important;border-radius:14px 255px 14px 225px/225px 14px 255px 14px}
+html[data-skin=dos] body table.mv td.cr .n{color:#fff!important;font-weight:700}
+html[data-skin=dos] body table.mv td.cr .c.crawl{background:#fff none!important;border-radius:225px 14px 255px 14px/14px 255px 14px 225px}
+/* hand-drawn: the shared wobble filter bends every box and tick a little, and cells lean slightly */
+html[data-skin=dos] body table.mv .c,html[data-skin=dos] body table.mv td.cr .c{filter:url(#sd-wob)!important}
+html[data-skin=dos] body table.mv td:nth-child(3n) .c{transform:rotate(-.8deg)}
+html[data-skin=dos] body table.mv td:nth-child(4n+1) .c{transform:rotate(.7deg)}
+html[data-skin=dos] body table.mv .c.crawl::before{content:'\221A';color:#000;font-size:30px;font-weight:700}
+html[data-skin=dos] body table.mv i.sdm{display:none}
 html[data-skin][data-skin] body .wrap .menu,html[data-skin][data-skin] body .menu{border:0!important;background:none!important;box-shadow:none!important}
 /* other players' names and section rules stay readable */
 html[data-skin][data-skin] body main.pgframe :is(summary,.card,.row,.pl) *:not(.btn):not(input):not(select){color:var(--fg)!important;opacity:1!important}
@@ -117,3 +118,17 @@ html[data-skin][data-skin] body .rost *{border-image-source:none;border-color:va
 /* popup buttons sit outside the page wrapper, so they need their own rule */
 html[data-skin][data-skin] body .cp button.btn{color:var(--fg)!important;-webkit-text-fill-color:var(--fg);background:var(--panel)!important;border:1.5px solid var(--line)!important;border-image:none!important}
 html[data-skin][data-skin] body .cp button.btn.quiet{color:var(--dim)!important;-webkit-text-fill-color:var(--dim)}
+
+/* ===== DOS, hand-drawn: wobbly frames, buttons and inputs, all of the site ===== */
+html[data-skin=dos] body :is(button.btn,.btn,.wk button,.menu nav a,.menu nav button){border-radius:4px 11px 5px 12px/11px 5px 12px 4px!important;filter:url(#sd-wob)}
+html[data-skin=dos] body :is(button.btn,.btn,.menu nav a,.menu nav button):nth-child(even){border-radius:11px 4px 12px 5px/5px 12px 4px 11px!important}
+html[data-skin=dos] body :is(button.btn,.btn):nth-child(3n){border-radius:6px 9px 11px 4px/12px 4px 9px 6px!important}
+html[data-skin=dos][data-skin] body :is(input,select,textarea){border-radius:5px 10px 6px 11px/10px 6px 11px 5px!important}
+html[data-skin=dos] body :is(input[type=checkbox],input[type=radio]){border-radius:3px 6px 4px 7px/6px 4px 7px 3px!important}
+/* frames: the line is drawn on a layer of its own so only the line wobbles, never the writing */
+html[data-skin=dos] body :is(main.pgframe,#app.wrap>.panel,.panel,.cpbox,.note){position:relative;border-color:transparent!important}
+html[data-skin=dos] body :is(main.pgframe,#app.wrap>.panel,.panel,.cpbox,.note)::before{content:'';position:absolute;inset:-1px;border:4px double var(--line);
+  border-radius:7px 3px 9px 4px/4px 9px 3px 7px;filter:url(#sd-wob);pointer-events:none;z-index:2}
+html[data-skin=dos] body :is(.panel,.note)::before{border:2px solid var(--line)}
+html[data-skin=dos] body #app.wrap>.panel::before,html[data-skin=dos] body main.pgframe::before{border:4px double var(--line)}
+html[data-skin=dos] body .cpbox::before{border:3px double var(--line)}
