@@ -183,3 +183,14 @@ html body .kp{margin:.15rem 0}
 html body .kgap{height:.55rem}
 html body .kbul{position:relative;padding-left:1rem;margin:.2rem 0}
 html body .kbul::before{content:'\00B7';position:absolute;left:.25rem}
+
+html body .khead{display:flex;align-items:baseline;gap:.4rem;width:100%;margin:1rem 0 .2rem;padding:.35rem 0;background:none!important;border:0!important;border-radius:0!important;filter:none!important;box-shadow:none!important;color:var(--dim,#928d82);font:inherit;font-size:.85rem;letter-spacing:.08em;text-align:left;cursor:pointer}
+html body .khead i{font-style:normal;opacity:.7}
+html body .khead .kcar::before{content:'\25BE';display:inline-block;width:1em}
+html body .kgroup.fold .khead .kcar::before{content:'\25B8'}
+html body .kgroup.fold .krow{display:none}
+html body #kgroups.searching .kgroup.fold .krow{display:flex}
+
+html body .cs-acts{row-gap:.55rem}
+html body .cs-acts.wtabs{margin:.1rem 0 .9rem}
+html body .cs-acts + .cs-acts,html body .cs-acts + .ksearch{margin-top:.1rem}
