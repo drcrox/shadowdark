@@ -238,7 +238,7 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'home': 'home.html', 'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
+const PAGE_FILES = {'home': 'home.html', 'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'known': 'known.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
 const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'home.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
@@ -343,6 +343,7 @@ function render(){
       <nav>
         <a href="home.html" class="${ui.view==='home'?'on':''}"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
         <a href="rumors.html" class="${ui.view==='rumors'?'on':''}"><span class="tl-f">Rumors</span><span class="tl-s">Rum</span></a>
+        <a href="known.html" class="${ui.view==='known'?'on':''}"><span class="tl-f">What Everyone Knows</span><span class="tl-s">Know</span></a>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Calendar</span><span class="tl-s">Cal</span></a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Rost</span></a>
         <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Prof</span></a>
@@ -350,7 +351,7 @@ function render(){
       </nav>
     </div>
     <main class="pgframe">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='home' ? homeView() : ui.view==='rumors' ? rumorsView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
+      ui.view==='home' ? homeView() : ui.view==='rumors' ? rumorsView() : ui.view==='known' ? knownView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
     }<div class="foot"><span class="who">${esc(me().name)}${isGM()?' <span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</span><span id="netstat">${esc(net.status||'saved')}</span></div></main>`;
   if(_bk){ const _nb = document.getElementById('bnkeep'); if(_nb) _nb.replaceWith(_bk); }
   ui.msg = '';
@@ -2617,6 +2618,125 @@ function rumorsView(){
     ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
     ${isGM() && old.length ? `<div class="lab" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}`;
 }
+/* ---- What Everyone Knows: a small wiki of general information. Everyone reads it; only the GM writes it.
+   Entries have a title, an optional category and text. [[Another title]] in the text links to that entry. ---- */
+function blankKnown(){ return { id: uid(), title:'', cat:'', text:'', at: Date.now(), upd: 0 }; }
+function knownDate(ms){ return new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
+const knownBy = t => (db.known||[]).find(x => String(x.title||'').trim().toLowerCase() === String(t||'').trim().toLowerCase());
+function knownBody(k){
+  const fmt = s => s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<em>$2</em>');
+  const link = s => fmt(s).replace(/\[\[(.+?)\]\]/g, (m,t) => {
+    const e = knownBy(t.replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"'));
+    return e ? `<a class="klink" href="#" data-a="knOpen" data-v="${esc(e.id)}">${t}</a>` : `<span class="${isGM() ? 'klink miss' : ''}">${t}</span>`;
+  });
+  /* notes written in Obsidian: "- item" lines (indented by tabs) become bullets, blank lines become gaps */
+  return String(k.text||'').split('\n').map(raw => {
+    const m = /^([ \t]*)[-*] +(.*)$/.exec(raw);
+    if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; return `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; }
+    const ind = (/^\t*/.exec(raw)[0].length);
+    return raw.trim() ? `<div class="kp"${ind ? ` style="margin-left:${Math.min(ind,2)*.9}rem"` : ''}>${link(esc(raw.trim()))}</div>` : '<div class="kgap"></div>';
+  }).join('');
+}
+function knownIndex(){
+  const all = (db.known || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title)));
+  if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
+  const groups = {}; all.forEach(k => { const c = String(k.cat||'').trim() || 'General'; (groups[c] = groups[c] || []).push(k); });
+  const names = Object.keys(groups).sort((x,y) => x==='General' ? -1 : y==='General' ? 1 : x.localeCompare(y));
+  return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
+    <div id="kgroups">${names.map(n => `<div class="kgroup"><div class="lab" style="margin:1rem 0 .2rem">${esc(n).toUpperCase()}</div>
+      ${groups[n].map(k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
+        <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`).join('')}</div>`).join('')}</div>
+    <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
+}
+function knownPage(k){
+  const back = (db.known||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
+  return `<a class="klink" href="#" data-a="knBack">&larr; All entries</a>
+    <div class="card rumor known">
+      <h3>${esc(k.title)||'Untitled'}</h3>
+      <div class="chline">${k.cat ? `<span class="nw">${esc(k.cat)}</span> <i>&middot;</i> ` : ''}<span class="nw">${k.upd ? 'updated ' + esc(knownDate(k.upd)) : 'posted ' + esc(knownDate(k.at))}</span></div>
+      <div class="rtext">${knownBody(k)}</div>
+      ${back.length ? `<div class="chline" style="margin-top:.6rem">See also: ${back.map(x => `<a class="klink" href="#" data-a="knOpen" data-v="${esc(x.id)}">${esc(x.title)}</a>`).join(', ')}</div>` : ''}
+      ${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button>
+        <button class="btn sm ghost" data-a="knDel" data-v="${esc(k.id)}">Remove</button></div>` : ''}
+    </div>`;
+}
+function knownForm(k){
+  const cats = [...new Set((db.known||[]).map(x => String(x.cat||'').trim()).filter(Boolean))].sort();
+  return `<form class="card rumor known" data-f="pknown">
+    <h3>${k.title ? esc(k.title) : 'New entry'}</h3>
+    <div class="cs-f"><label>Title</label><input name="title" value="${esc(k.title||'')}" autocomplete="off" placeholder="e.g. The Sunken Road"></div>
+    <div class="cs-f"><label>Category (optional)</label><input name="cat" list="dl-kcat" value="${esc(k.cat||'')}" autocomplete="off" placeholder="Places, Factions, Customs&hellip;"><datalist id="dl-kcat">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+    <div class="cs-f"><label>What everyone knows</label><textarea name="text" rows="8" placeholder="Common knowledge. Write [[Another title]] to link to another entry.">${esc(k.text||'')}</textarea></div>
+    <div class="cs-acts"><button type="button" class="btn" data-a="knSave">${(db.known||[]).some(x=>x.id===k.id)?'Save update':'Post'}</button>
+      <button type="button" class="btn ghost" data-a="knCancel">Cancel</button></div>
+  </form>`;
+}
+function knownView(){
+  const open = ui.kopen && (db.known||[]).find(x => x.id === ui.kopen);
+  return `<div class="lab sect">WHAT EVERYONE KNOWS</div>
+    ${open ? knownPage(open) : `${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="knNew">+ New entry</button><button class="btn ghost" data-a="knImport">Import from Obsidian</button></div>` : ''}${knownIndex()}`}
+    ${ui.pknown ? `<div class="pwrap" data-a="knCancel"><div class="pbox" data-stop>${knownForm(ui.pknown)}</div></div>` : ''}`;
+}
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(el.id === 'ksearch'){
+    const q = el.value.trim().toLowerCase(); let any = false;
+    document.querySelectorAll('#kgroups .krow').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
+    document.querySelectorAll('#kgroups .kgroup').forEach(g => { g.style.display = [...g.querySelectorAll('.krow')].some(r => r.style.display !== 'none') ? '' : 'none'; });
+    const n = document.getElementById('knone'); if(n) n.style.display = any ? 'none' : '';
+    return;
+  }
+  if(!ui.pknown || !el.name || !el.closest || !el.closest('form[data-f=pknown]')) return;
+  ui.pknown[el.name] = el.value;
+}, true);
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if(!t) return;
+  const a = t.dataset.a;
+  if(a === 'knOpen'){ e.preventDefault(); ui.kopen = t.dataset.v; render(); window.scrollTo(0,0); return; }
+  if(a === 'knBack'){ e.preventDefault(); ui.kopen = null; render(); return; }
+  if(a === 'knImport'){
+    if(!isGM()) return;
+    fetch('known.json?' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(list => {
+      db.known = db.known || [];
+      const add = [], chg = [];
+      list.forEach(n => {
+        const cur = knownBy(n.title);
+        if(!cur) add.push(n); else if(String(cur.text||'').trim() !== n.text.trim() || (!String(cur.cat||'').trim() && n.cat)) chg.push([cur, n]);
+      });
+      if(!add.length && !chg.length){ ui.msg = 'Already up to date with the Obsidian notes.'; render(); return; }
+      if(!confirm('Import from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed.\nA changed entry is replaced by the Obsidian text.' +
+        (chg.length ? '\nChanged: ' + chg.map(c => c[1].title).join(', ') : ''))) return;
+      const now = Date.now();
+      add.forEach(n => db.known.push({ id: uid(), title: n.title, cat: n.cat || '', text: n.text, at: now, upd: 0 }));
+      chg.forEach(([cur, n]) => { if(String(cur.text||'').trim() !== n.text.trim()){ cur.text = n.text; cur.upd = now; } if(!String(cur.cat||'').trim() && n.cat) cur.cat = n.cat; });
+      ui.msg = 'Imported ' + add.length + ' new and updated ' + chg.length + '.';
+      save(); render();
+    }).catch(() => { ui.msg = 'Could not load the Obsidian notes.'; render(); });
+    return;
+  }
+  if(a === 'knNew'){ if(!isGM()) return; ui.pknown = blankKnown(); render(); return; }
+  if(a === 'knEdit'){ if(!isGM()) return; const k = (db.known||[]).find(x => x.id === t.dataset.v);
+    if(k){ ui.pknown = JSON.parse(JSON.stringify(k)); render(); } return; }
+  if(a === 'knCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.pknown = null; render(); return; }
+  if(a === 'knSave'){
+    if(!isGM() || !ui.pknown) return;
+    const f = document.querySelector('form[data-f=pknown]');
+    if(f) f.querySelectorAll('[name]').forEach(el => ui.pknown[el.name] = el.value);
+    const k = ui.pknown;
+    if(!String(k.title||'').trim()){ ui.msg = 'Give the entry a title.'; render(); return; }
+    db.known = db.known || [];
+    const i = db.known.findIndex(x => x.id === k.id);
+    if(i >= 0){ const was = db.known[i]; if(was.title !== k.title || was.text !== k.text || (was.cat||'') !== (k.cat||'')) k.upd = Date.now(); db.known[i] = k; }
+    else db.known.push(k);
+    ui.pknown = null; ui.kopen = k.id; save(); render(); return;
+  }
+  if(a === 'knDel'){
+    if(!isGM()) return;
+    const k = (db.known||[]).find(x => x.id === t.dataset.v);
+    if(k && confirm('Remove "' + (k.title||'this entry') + '"? Players will stop seeing it.')){ db.known = db.known.filter(x => x.id !== k.id); ui.kopen = null; save(); render(); }
+    return;
+  }
+});
 function festEdit(e){
   const el = e.target; if(!el || !el.dataset || el.dataset.fest === undefined) return;
   ui.festPending = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
