@@ -2703,13 +2703,13 @@ document.addEventListener('click', e => {
         const cur = knownBy(n.title);
         if(!cur) add.push(n); else if(String(cur.text||'').trim() !== n.text.trim() || (!String(cur.cat||'').trim() && n.cat)) chg.push([cur, n]);
       });
-      if(!add.length && !chg.length){ ui.msg = 'Already up to date with the Obsidian notes.'; render(); return; }
-      if(!confirm('Import from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed.\nA changed entry is replaced by the Obsidian text.' +
+      if((add.length || chg.length) && !confirm('Import from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed.\nA changed entry is replaced by the Obsidian text.' +
         (chg.length ? '\nChanged: ' + chg.map(c => c[1].title).join(', ') : ''))) return;
       const now = Date.now();
       add.forEach(n => db.known.push({ id: uid(), title: n.title, cat: n.cat || '', text: n.text, at: now, upd: 0 }));
       chg.forEach(([cur, n]) => { if(String(cur.text||'').trim() !== n.text.trim()){ cur.text = n.text; cur.upd = now; } if(!String(cur.cat||'').trim() && n.cat) cur.cat = n.cat; });
-      ui.msg = 'Imported ' + add.length + ' new and updated ' + chg.length + '.';
+      list.forEach(n => { const cur = knownBy(n.title); if(cur && n.cat && cur.cat !== n.cat) cur.cat = n.cat; });
+      ui.msg = (add.length || chg.length) ? 'Imported ' + add.length + ' new and updated ' + chg.length + '.' : 'Already matched the Obsidian notes, saved again anyway.';
       save(); render();
     }).catch(() => { ui.msg = 'Could not load the Obsidian notes.'; render(); });
     return;
