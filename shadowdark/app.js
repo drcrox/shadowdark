@@ -238,12 +238,12 @@ const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 const today = new Date();
 const PAGE = document.body.dataset.view || 'calendar';
-const PAGE_FILES = {'home': 'home.html', 'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'known': 'known.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
+const PAGE_FILES = {'home': 'home.html', 'map': 'map.html', 'calendar': 'calendar.html', 'rumors': 'rumors.html', 'known': 'known.html', 'wiki': 'wiki.html', 'chars': 'crawlers.html', 'settings': 'profile.html', 'members': 'users.html'};
 const PAGE_FILE = location.pathname.split('/').pop() || 'index.html';
 const nextPage = () => { const n = new URLSearchParams(location.search).get('next'); return Object.values(PAGE_FILES).includes(n) ? n : 'home.html'; };
 const ssGet = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
 const ssSet = (k,v) => { try{ v==null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k,v); }catch(e){} };
-const ui = { pwMsg:'', avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':PAGE, year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
+const ui = { pwMsg:'', avMode:'usual', avWeek:0, calEdit:false, actAs: ssGet('sd-actas') || null, view:PAGE==='login'?'calendar':(PAGE==='rumors'||PAGE==='known')?'wiki':PAGE, wtab: PAGE==='known'?'known':PAGE==='rumors'?'rumors':(ssGet('sd-wtab')||'rumors'), year:today.getFullYear(), month:today.getMonth(), sel:null, editing:null, msg:'', qpart:'all', loginErr:'', loading:true, busy:false };
 
 /* ============ ANSI-STYLE PIXEL ART + FRAMES ============ */
 const BF = {"A":["   #   ","  # #  "," #   # ","#     #","#######","#     #","#     #"],"B":["###### ","#     #","#     #","###### ","#     #","#     #","###### "],"C":[" ##### ","#     #","#      ","#      ","#      ","#     #"," ##### "],"D":["###### ","#     #","#     #","#     #","#     #","#     #","###### "],"E":["#######","#      ","#      ","#####  ","#      ","#      ","#######"],"F":["#######","#      ","#      ","#####  ","#      ","#      ","#      "],"G":[" ##### ","#     #","#      ","#  ####","#     #","#     #"," ##### "],"H":["#     #","#     #","#     #","#######","#     #","#     #","#     #"],"I":["###"," # "," # "," # "," # "," # ","###"],"J":["      #","      #","      #","      #","#     #","#     #"," ##### "],"K":["#    #","#   # ","#  #  ","###   ","#  #  ","#   # ","#    #"],"L":["#      ","#      ","#      ","#      ","#      ","#      ","#######"],"M":["#     #","##   ##","# # # #","#  #  #","#     #","#     #","#     #"],"N":["#     #","##    #","# #   #","#  #  #","#   # #","#    ##","#     #"],"O":["#######","#     #","#     #","#     #","#     #","#     #","#######"],"P":["###### ","#     #","#     #","###### ","#      ","#      ","#      "],"Q":[" ##### ","#     #","#     #","#     #","#   # #","#    # "," #### #"],"R":["###### ","#     #","#     #","###### ","#   #  ","#    # ","#     #"],"S":[" ##### ","#     #","#      "," ##### ","      #","#     #"," ##### "],"T":["#######","   #   ","   #   ","   #   ","   #   ","   #   ","   #   "],"U":["#     #","#     #","#     #","#     #","#     #","#     #"," ##### "],"V":["#     #","#     #","#     #","#     #"," #   # ","  # #  ","   #   "],"W":["#     #","#  #  #","#  #  #","#  #  #","#  #  #","#  #  #"," ## ## "],"X":["#     #"," #   # ","  # #  ","   #   ","  # #  "," #   # ","#     #"],"Y":["#     #"," #   # ","  # #  ","   #   ","   #   ","   #   ","   #   "],"Z":["#######","     # ","    #  ","   #   ","  #    "," #     ","#######"],"0":["  ###  "," #   # ","#     #","#     #","#     #"," #   # ","  ###  "],"1":["  #  "," ##  ","# #  ","  #  ","  #  ","  #  ","#####"],"2":[" ##### ","#     #","      #"," ##### ","#      ","#      ","#######"],"3":[" ##### ","#     #","      #"," ##### ","      #","#     #"," ##### "],"4":["#      ","#    # ","#    # ","#    # ","#######","     # ","     # "],"5":["#######","#      ","#      ","###### ","      #","#     #"," ##### "],"6":[" ##### ","#     #","#      ","###### ","#     #","#     #"," ##### "],"7":["#######","#    # ","    #  ","   #   ","  #    ","  #    ","  #    "],"8":[" ##### ","#     #","#     #"," ##### ","#     #","#     #"," ##### "],"9":[" ##### ","#     #","#     #"," ######","      #","#     #"," ##### "],"-":["     ","     ","     ","#####","     ","     ","     "],"'":["###","###"," # ","#  ","   ","   ","   "],":":[" # ","###"," # ","   "," # ","###"," # "],".":["   ","   ","   ","   ","###","###","###"],"!":["###","###","###"," # ","   ","###","###"],"?":[" ##### ","#     #","      #","   ### ","   #   ","       ","   #   "],"&":["  ##   "," #  #  ","  ##   "," ###   ","#   # #","#    # "," ###  #"]," ":["   ","   ","   ","   ","   ","   ","   "]};
@@ -342,8 +342,7 @@ function render(){
     <div class="card menu">
       <nav>
         <a href="home.html" class="${ui.view==='home'?'on':''}"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
-        <a href="rumors.html" class="${ui.view==='rumors'?'on':''}"><span class="tl-f">Rumors</span><span class="tl-s">Rum</span></a>
-        <a href="known.html" class="${ui.view==='known'?'on':''}"><span class="tl-f">What Everyone Knows</span><span class="tl-s">Know</span></a>
+        <a href="wiki.html" class="${ui.view==='wiki'?'on':''}"><span class="tl-f">Wiki</span><span class="tl-s">Wiki</span></a>
         <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Calendar</span><span class="tl-s">Cal</span></a>
         <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Rost</span></a>
         <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Prof</span></a>
@@ -351,7 +350,7 @@ function render(){
       </nav>
     </div>
     <main class="pgframe">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
-      ui.view==='home' ? homeView() : ui.view==='rumors' ? rumorsView() : ui.view==='known' ? knownView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
+      ui.view==='home' ? homeView() : ui.view==='wiki' ? wikiView() : ui.view==='calendar' ? calendarView() : ui.view==='chars' ? charsView() : ui.view==='avail' ? availView() : ui.view==='settings' ? settingsView() : ui.view==='members' ? settingsView() : ui.view==='map' ? mapView() : editView()
     }<div class="foot"><span class="who">${esc(me().name)}${isGM()?' <span class="badge">GM</span>':''} &lt;${esc(db.session)}&gt;</span><span id="netstat">${esc(net.status||'saved')}</span></div></main>`;
   if(_bk){ const _nb = document.getElementById('bnkeep'); if(_nb) _nb.replaceWith(_bk); }
   ui.msg = '';
@@ -2615,8 +2614,10 @@ function rumorsView(){
   return `<div class="lab sect">RUMORS</div>
     ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
     ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
-    ${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
-    ${isGM() && old.length ? `<div class="lab" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}`;
+    ${all.length ? `<input class="ksearch" id="rsearch" placeholder="Search rumors" autocomplete="off">` : ''}
+    <div id="rlist">${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
+    ${isGM() && old.length ? `<div class="lab rret" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}</div>
+    <div class="card muted" id="rnone" style="display:none">No rumors match.</div>`;
 }
 /* ---- What Everyone Knows: a small wiki of general information. Everyone reads it; only the GM writes it.
    Entries have a title, an optional category and text. [[Another title]] in the text links to that entry. ---- */
@@ -2671,6 +2672,13 @@ function knownForm(k){
       <button type="button" class="btn ghost" data-a="knCancel">Cancel</button></div>
   </form>`;
 }
+/* Wiki: Rumors and What Everyone Knows on one tab, switched by two buttons (old rumors.html / known.html links still land here) */
+function wikiView(){
+  const w = ui.wtab === 'known' ? 'known' : 'rumors';
+  const inner = (w === 'known' ? knownView() : rumorsView()).replace(/^<div class="lab sect">[^<]*<\/div>/, '');
+  return `<div class="lab sect">WIKI</div>
+    <div class="cs-acts wtabs"><button class="btn${w==='rumors'?' on':' ghost'}" data-a="wikiTab" data-v="rumors">Rumors</button><button class="btn${w==='known'?' on':' ghost'}" data-a="wikiTab" data-v="known">What Everyone Knows</button></div>${inner}`;
+}
 function knownView(){
   const open = ui.kopen && (db.known||[]).find(x => x.id === ui.kopen);
   return `<div class="lab sect">WHAT EVERYONE KNOWS</div>
@@ -2679,6 +2687,13 @@ function knownView(){
 }
 document.addEventListener('input', e => {
   const el = e.target;
+  if(el.id === 'rsearch'){
+    const q = el.value.trim().toLowerCase(); let any = false;
+    document.querySelectorAll('#rlist .card.rumor').forEach(c => { const m = !q || c.textContent.toLowerCase().includes(q); c.style.display = m ? '' : 'none'; if(m) any = true; });
+    const rl = document.querySelector('#rlist .rret'); if(rl){ let s = rl.nextElementSibling, vis = false; while(s){ if(s.style.display !== 'none') vis = true; s = s.nextElementSibling; } rl.style.display = vis ? '' : 'none'; }
+    const n = document.getElementById('rnone'); if(n) n.style.display = any ? 'none' : '';
+    return;
+  }
   if(el.id === 'ksearch'){
     const q = el.value.trim().toLowerCase(); let any = false;
     document.querySelectorAll('#kgroups .krow').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
@@ -2693,6 +2708,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
   if(a === 'knOpen'){ e.preventDefault(); ui.kopen = t.dataset.v; render(); window.scrollTo(0,0); return; }
+  if(a === 'wikiTab'){ e.preventDefault(); ui.wtab = t.dataset.v; ui.kopen = null; ssSet('sd-wtab', ui.wtab); render(); window.scrollTo(0,0); return; }
   if(a === 'knBack'){ e.preventDefault(); ui.kopen = null; render(); return; }
   if(a === 'knImport'){
     if(!isGM()) return;
