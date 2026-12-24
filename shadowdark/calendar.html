@@ -247,7 +247,7 @@ html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=2136aa04"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=7c84d3f5"><script src="skin.js?v=7c84d3f5"></script>
+<link rel="stylesheet" href="soft.css?v=2136aa04"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=0a4c542a"><script src="skin.js?v=0a4c542a"></script>
 </head><body>
 <div class="wrap">
 <div class="menu"><nav>
@@ -399,23 +399,46 @@ function overridden(email,d,b,dates){
 }
 const countFree=(d,b,dates)=>roster().filter(u=>freeOf(u.email,d,b,dates)).length;
 function toggleFor(email,d,b,dates){
-  const w=dow(dates[d]);
+  const w=dow(dates[d]); TOUCH.add(email);
   if(mode==='usual'){const r=recOf(email),k=w+','+b;
     if(r[k]) delete r[k]; else r[k]=true; return;}
   const k=iso(dates[d])+','+b, o=ovrOf(email), want=!freeOf(email,d,b,dates);
   if(want===!!recOf(email)[w+','+b]) delete o[k]; else o[k]=want;
 }
+const TOUCH=new Set();   /* whose availability this page has changed since the last good save */
+let dirty=false;
 async function persist(){
-  if(saving) return; saving=true; st('saving…',0);
+  if(saving){ dirty=true; return; }   /* a tap during a save is saved right after it, never dropped */
+  saving=true; st('saving…',0);
   try{
-    const r=await rpc('wm_save',{p_token:token,p_data:DB,p_base:VER});
-    if(r && r.ok){ VER=r.version; st('saved'); }
+    let r=await rpc('wm_save',{p_token:token,p_data:DB,p_base:VER});
+    if(!(r && r.ok)){
+      /* someone saved first: take their copy, lay my own availability over it, and save again (my edit is never thrown away) */
+      const f=await rpc('wm_load',{p_token:token});
+      if(f&&f.ok){
+        const mine={rec:DB.rec||{}, av2:DB.av2||{}};
+        DB=f.data||{}; VER=f.version;
+        TOUCH.forEach(e=>{ ['rec','av2'].forEach(k=>{ if(mine[k][e]){ (DB[k]=DB[k]||{})[e]=mine[k][e]; } }); });
+        r=await rpc('wm_save',{p_token:token,p_data:DB,p_base:VER});
+      }
+    }
+    if(r && r.ok){ VER=r.version; TOUCH.clear(); st('saved'); }
     else { const f=await rpc('wm_load',{p_token:token});
-           if(f&&f.ok){ DB=f.data; VER=f.version; render(); }
-           st('reloaded — someone else saved first', 2600); }
+           if(f&&f.ok){ DB=f.data; VER=f.version; }
+           st('could not save, reloaded', 2600); }
+    render();
   }catch(e){ st('could not save: '+e.message, 3000); }
   saving=false;
+  if(dirty){ dirty=false; persist(); }
 }
+/* keep the page in step with what others save (the open calendar used to be a snapshot from when it loaded) */
+async function refresh(){
+  if(saving||dirty||!token||!DB||document.hidden) return;
+  try{ const r=await rpc('wm_load',{p_token:token});
+    if(r&&r.ok&&r.version!==VER&&!saving&&!dirty&&!POP&&!curBooking()){ DB=r.data||{}; VER=r.version; render(); } }catch(_){}
+}
+setInterval(refresh,20000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refresh(); });
 
 function drawWeekBoxes(){
   app.querySelectorAll('.wkbox').forEach(e=>e.remove());
