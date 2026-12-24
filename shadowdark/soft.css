@@ -194,3 +194,9 @@ html body #kgroups.searching .kgroup.fold .krow{display:flex}
 html body .cs-acts{row-gap:.55rem}
 html body .cs-acts.wtabs{margin:.1rem 0 .9rem}
 html body .cs-acts + .cs-acts,html body .cs-acts + .ksearch{margin-top:.1rem}
+
+html body .card.rumor h3 .khead.rhead{margin:0;padding:.1rem 0;font:inherit;font-size:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit}
+html body .card.rumor.rfold:not(.open) .rbody{display:none}
+html body .card.rumor.rfold:not(.open) .khead .kcar::before{content:'\25B8'}
+html body main.pgframe .card.rumor.rfold:not(.open){padding:.1rem 0 .15rem!important}
+html body .card.rumor.rfold:not(.open) h3{margin:0}

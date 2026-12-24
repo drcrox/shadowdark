@@ -2440,14 +2440,16 @@ function rumorCard(r){
     return `<li><span>${esc(shortDate(d))} &middot; ${rHHMM(RBLOCKS[+b])}</span><i>${mine?'you &middot; ':''}${n}/${e.max||6}</i></li>`; }).join('');
   const tags = [r.where ? esc(r.where) : '', 'party of ' + esc(r.max || 6),
     r.expires ? (r.expires < todayYmd() ? 'expired' : 'until ' + esc(shortDate(r.expires))) : ''].filter(Boolean).map(t => `<span class="nw">${t}</span>`);
-  return `<div class="card rumor${live?'':' stale'}">
-    <h3>${esc(r.title) || 'Untitled rumor'}${r.retired?' <span class="losttag">retired</span>':''}</h3>
-    <div class="chline">${tags.join(' <i>&middot;</i> ')}</div>
+  let ro = {}; try{ ro = JSON.parse(ssGet('sd-ropen') || '{}'); }catch(e){}
+  const isOpen = !!ro[r.id];
+  return `<div class="card rumor rfold${live?'':' stale'}${isOpen?' open':''}">
+    <h3><button type="button" class="khead rhead" data-a="rumFold" data-v="${esc(r.id)}" aria-expanded="${isOpen}"><span class="kcar"></span>${esc(r.title) || 'Untitled rumor'}${r.retired?' <span class="losttag">retired</span>':''}</button></h3>
+    <div class="rbody"><div class="chline">${tags.join(' <i>&middot;</i> ')}</div>
     ${String(r.text||'').trim() ? `<div class="rtext">${esc(r.text).replace(/\n/g,'<br>')}</div>` : ''}
     ${crawls ? `<ul class="rcrawls">${crawls}</ul>` : ''}
     <div class="cs-acts">${live ? `<a class="btn" href="calendar.html?rumor=${encodeURIComponent(r.id)}">Schedule a crawl</a>` : ''}
       ${gm ? `<button class="btn sm ghost" data-a="rumEdit" data-v="${esc(r.id)}">Edit</button>
-        ${r.retired ? '' : `<button class="btn sm ghost" data-a="rumRetire" data-v="${esc(r.id)}">Retire</button>`}` : ''}</div>
+        ${r.retired ? '' : `<button class="btn sm ghost" data-a="rumRetire" data-v="${esc(r.id)}">Retire</button>`}` : ''}</div></div>
   </div>`;
 }
 function rumorForm(r){
@@ -2643,9 +2645,9 @@ function knownIndex(){
   if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
   const groups = {}; all.forEach(k => { const c = String(k.cat||'').trim() || 'General'; (groups[c] = groups[c] || []).push(k); });
   const names = Object.keys(groups).sort((x,y) => x==='General' ? -1 : y==='General' ? 1 : x.localeCompare(y));
-  let folded = {}; try{ folded = JSON.parse(ssGet('sd-kfold') || '{}'); }catch(e){}
+  let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
   return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
-    <div id="kgroups">${names.map(n => `<div class="kgroup${folded[n] ? ' fold' : ''}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${folded[n] ? 'false' : 'true'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
+    <div id="kgroups">${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
       ${groups[n].map(k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
         <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
@@ -2711,27 +2713,39 @@ document.addEventListener('click', e => {
   const a = t.dataset.a;
   if(a === 'knOpen'){ e.preventDefault(); ui.kopen = t.dataset.v; render(); window.scrollTo(0,0); return; }
   if(a === 'wikiTab'){ e.preventDefault(); ui.wtab = t.dataset.v; ui.kopen = null; ssSet('sd-wtab', ui.wtab); render(); window.scrollTo(0,0); return; }
+  if(a === 'rumFold'){ e.preventDefault(); let st = {}; try{ st = JSON.parse(ssGet('sd-ropen') || '{}'); }catch(x){}
+    if(st[t.dataset.v]) delete st[t.dataset.v]; else st[t.dataset.v] = 1; ssSet('sd-ropen', JSON.stringify(st));
+    render(); return; }
   if(a === 'knFold'){ e.preventDefault(); const g = t.closest('.kgroup'); if(!g) return;
-    let st = {}; try{ st = JSON.parse(ssGet('sd-kfold') || '{}'); }catch(x){}
+    let st = {}; try{ st = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(x){}
     if(st[g.dataset.n]) delete st[g.dataset.n]; else st[g.dataset.n] = 1;
-    ssSet('sd-kfold', JSON.stringify(st)); render(); return; }
+    ssSet('sd-kopen', JSON.stringify(st)); render(); return; }
   if(a === 'knBack'){ e.preventDefault(); ui.kopen = null; render(); return; }
   if(a === 'knImport'){
     if(!isGM()) return;
-    fetch('known.json?' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(list => {
+    fetch('known.json?' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(raw => {
+      const list = Array.isArray(raw) ? raw : (raw.entries || []), prev = Array.isArray(raw) ? [] : (raw.prev || []);
       db.known = db.known || [];
-      const add = [], chg = [];
+      const norm = s => String(s||'').trim();
+      const add = [], chg = [], names = new Set(list.map(n => norm(n.title).toLowerCase()));
       list.forEach(n => {
         const cur = knownBy(n.title);
-        if(!cur) add.push(n); else if(String(cur.text||'').trim() !== n.text.trim() || (!String(cur.cat||'').trim() && n.cat)) chg.push([cur, n]);
+        if(!cur) add.push(n);
+        else if(norm(cur.text) !== norm(n.text) || norm(cur.title) !== norm(n.title) || (n.cat && norm(cur.cat) !== norm(n.cat))) chg.push([cur, n]);
       });
-      if((add.length || chg.length) && !confirm('Import from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed.\nA changed entry is replaced by the Obsidian text.' +
-        (chg.length ? '\nChanged: ' + chg.map(c => c[1].title).join(', ') : ''))) return;
+      /* an entry that came from Obsidian but whose note is gone (renamed or deleted) goes too, so the site matches the vault */
+      const prevSet = new Set(prev.map(x => norm(x).toLowerCase()));
+      const gone = db.known.filter(k => !names.has(norm(k.title).toLowerCase()) && (k.src === 'obs' || prevSet.has(norm(k.title).toLowerCase())));
+      if((add.length || chg.length || gone.length) && !confirm('Import from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed, ' + gone.length + ' removed.\nThe site is made to match the Obsidian notes.' +
+        (add.length ? '\nNew: ' + add.map(n => n.title).join(', ') : '') +
+        (chg.length ? '\nChanged: ' + chg.map(c => c[1].title).join(', ') : '') +
+        (gone.length ? '\nRemoved (no longer in Obsidian): ' + gone.map(k => k.title).join(', ') : ''))) return;
       const now = Date.now();
-      add.forEach(n => db.known.push({ id: uid(), title: n.title, cat: n.cat || '', text: n.text, at: now, upd: 0 }));
-      chg.forEach(([cur, n]) => { if(String(cur.text||'').trim() !== n.text.trim()){ cur.text = n.text; cur.upd = now; } if(!String(cur.cat||'').trim() && n.cat) cur.cat = n.cat; });
-      list.forEach(n => { const cur = knownBy(n.title); if(cur && n.cat && cur.cat !== n.cat) cur.cat = n.cat; });
-      ui.msg = (add.length || chg.length) ? 'Imported ' + add.length + ' new and updated ' + chg.length + '.' : 'Already matched the Obsidian notes, saved again anyway.';
+      add.forEach(n => db.known.push({ id: uid(), title: n.title, cat: n.cat || '', text: n.text, at: now, upd: 0, src: 'obs' }));
+      chg.forEach(([cur, n]) => { if(norm(cur.text) !== norm(n.text) || norm(cur.title) !== norm(n.title)) cur.upd = now; cur.text = n.text; cur.title = n.title; if(n.cat) cur.cat = n.cat; cur.src = 'obs'; });
+      list.forEach(n => { const c = knownBy(n.title); if(c) c.src = 'obs'; });
+      if(gone.length){ const ids = new Set(gone.map(k => k.id)); db.known = db.known.filter(k => !ids.has(k.id)); if(ui.kopen && ids.has(ui.kopen)) ui.kopen = null; }
+      ui.msg = (add.length || chg.length || gone.length) ? 'Imported ' + add.length + ' new, updated ' + chg.length + ', removed ' + gone.length + '.' : 'Already matched the Obsidian notes, saved again anyway.';
       save(); render();
     }).catch(() => { ui.msg = 'Could not load the Obsidian notes.'; render(); });
     return;
