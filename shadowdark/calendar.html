@@ -197,12 +197,15 @@ table.mv.tv .c::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0
     radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 38%,rgba(0,0,0,calc(var(--tv)*.55)) 100%)}
 table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .c.e{background-color:#0d0d0d;border-color:transparent}
-/* a scheduled crawl wears the SD monogram on its screen (the head count is in the tooltip and popup) */
+/* a crawl that is on shows a check mark on its screen (the head count is in the tooltip and popup) */
 table.mv td.cr{position:relative}
-i.sdm{position:absolute;left:6px;top:6px;right:6px;bottom:10px;z-index:25;pointer-events:none;background:#0b0c09;opacity:.55;
-  -webkit-mask:url(sd-mask.png) center/contain no-repeat;mask:url(sd-mask.png) center/contain no-repeat}
-table.mv:not(.room) i.sdm{bottom:6px}
-table.mv td.cr .n{display:none}
+i.sdm{position:absolute;left:18%;top:18%;right:18%;bottom:28%;z-index:25;pointer-events:none;background:#0b0c09;opacity:.85;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5.2 5.2L20 6.5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5.2 5.2L20 6.5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat}
+table.mv:not(.room) i.sdm{bottom:18%}
+table.mv td.tvc{position:relative}
+table.mv.room .n{right:6px;bottom:7px;font-size:12px;z-index:26}
+/* could run: blue outline round the whole TV (beats the housing shadow) */
+table.mv.room td.tvc.gm,.kwrap.runk{box-shadow:inset 0 0 0 2px rgba(var(--gol),.95),inset 0 0 8px rgba(var(--gol),.3),0 0 9px rgba(var(--gol),.4),0 4px 6px -1px rgba(0,0,0,.9)!important}
 .c.crawl,.c.short{border-width:2px}
 .n{position:absolute;right:3px;bottom:0;font-size:13px;line-height:1;
   pointer-events:none}
@@ -352,29 +355,17 @@ function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   return s;
 }
 function keyBlock(){
-  const sw=(o,extra)=>{
-    const n=o.n||0, lvl=Math.min(n,MAX);
-    const tag = o.num&&n>0 ? '<i class="n" style="color:'
-      +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</i>' : '';
-    return '<span class="kwrap'+(ROOM?' tvk':'')+(/ov/.test(extra||'')?' gw ov" style="--gk:var(--ovi);--gc:var(--ovc)':/crawl|short/.test(extra||'')?' gw cr" style="--gk:'+(/short/.test(extra)?'calc(var(--gi)*.55)':'var(--gi)')+';--gc:var(--glow)':'')+'"><span class="c kw'+(extra||'')+'" style="'
-      +cellLook(o)+'"></span>'+tag+(ROOM&&o.gm&&!/me/.test(extra||'')?'<i class="led"></i>':'')+'</span>';
-  };
+  const sw=o=>'<span class="kwrap'+(ROOM?' tvk':'')+(o.glow?' gw cr':'')+(o.run?' runk':'')+'" style="'
+    +(o.glow?'--gk:'+(o.glow==='short'?'calc(var(--gi)*.55)':'var(--gi)')+';--gc:var(--glow)':'')+'"><span class="c kw'
+    +(o.glow==='on'?' crawl':o.glow==='short'?' short':'')+'" style="background-color:#0d0d0d"></span>'
+    +(o.n?'<i class="n" style="color:'+(o.run?'#9fc1ee':o.glow?'#979286':'#5f5b53')+'">'+o.n+'</i>':'')
+    +(o.check?'<i class="sdm"></i>':'')+'</span>';
   const row=(sws,txt)=>'<div class="keyrow">'+sws+'<span>'+txt+'</span></div>';
-  let ramp=''; for(let n=1;n<=MAX;n++) ramp+=sw({n:n,num:true});
-  const wrow=(sws,txt)=>'<div class="keyrow wide"><span class="kws">'+sws
-    +'</span><span>'+txt+'</span></div>';
   return '<div class="panel"><div class="lab">KEY</div>'
-    + row(sw({}), 'nobody free')
-    + row(sw({gm:true}), 'green light: the GM is free, no players yet')
-    + wrow(ramp, '1 to 6 players free &mdash; the more free, the brighter')
-    + row(sw({gm:true,n:2,num:true},' ov'), 'GM and players both free &mdash; a crawl could run')
-    + row(sw({gm:true,ev:true,seats:1,n:1,num:true},' short'),
-          'crawl booked, still short &mdash; needs ' + MIN + ' to run')
-    + row(sw({gm:true,ev:true,seats:MIN,n:MIN,num:true},' crawl'),
-          'crawl is on &mdash; ' + MIN + '+ signed up')
-    + row(sw({gm:true,ev:true,seats:MAX,n:MAX,num:true},' crawl'),
-          'crawl is full &mdash; ' + MAX + ' seats taken')
-    + (isGM()?'':row(sw({gm:true,n:2},' me'), 'glowing inside: you are free then'))
+    + row(sw({n:2}), 'dark TV &mdash; the number is how many players are free')
+    + row(sw({run:true,n:MIN}), 'blue outline &mdash; the GM and ' + MIN + '+ players are free, so a crawl could run')
+    + row(sw({glow:'short',n:1}), 'crawl booked, still short &mdash; needs ' + MIN + ' to run')
+    + row(sw({glow:'on',check:true}), 'check mark &mdash; the crawl is on (' + MIN + '+ signed up)')
     + '</div>';
 }
 
@@ -568,9 +559,9 @@ function render(){
       if(!boxed&&!filled) cls+=' e';
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
       if(booking && ev===undefined && gmOK && iso(dates[d])>=todayIso) cls+=' pick';
-      if(!isGM() && freeOf(target,d,b,dates)) cls+=' me';   /* the GM's own free slots are already boxed */
-      const bg = filled?RAMP[lvl]:(boxed?'#141414':'#0d0d0d');
-      const g = filled?lvl/MAX:0;
+      
+      const bg = '#0d0d0d';   /* every TV is off unless it is a crawl; the count is the only hint */
+      const g = 0;
       let fill='background-color:'+bg+';';
       if(g>0) fill+='--g:'+g.toFixed(2)+';--z:'+lvl+';';
       if(g>0) fill+='background-image:radial-gradient(circle at 50% 45%,rgba(222,214,197,'
@@ -587,14 +578,15 @@ function render(){
       const bs='';
       const names=roster().filter(u=>freeOf(u.email,d,b,dates))
         .map(u=>u.name||u.email.split('@')[0]);
-      const tag = n>0 ? '<span class="n" style="color:'
-        +(lvl>=4?'rgba(0,0,0,.62)':'rgba(222,214,197,.62)')+'">'+n+'</span>' : '';
-      const ov=(ev===undefined&&gmOK&&n>0);   /* GM and at least one player free together: a crawl could run here */
+      const runnable=(ev===undefined&&gmOK&&n>=MIN);   /* GM and enough players free together: a crawl could run */
+      const tag = (n>0 && !(ev!==undefined&&seats>=MIN)) ? '<span class="n" style="color:'
+        +(runnable?'#9fc1ee':ev!==undefined?'#979286':'#5f5b53')+'">'+n+'</span>' : '';
+      const ov=false;
       const tcl=[]; if(ev!==undefined||ov||g>0) tcl.push('gw'); if(ev!==undefined) tcl.push('cr'); else if(ov) tcl.push('ov');
-      tcl.push('tvc'); if(gmOK) tcl.push('gm');   /* the GM is free: the whole cell glows blue */
+      tcl.push('tvc'); if(runnable) tcl.push('gm');   /* could run: the whole TV gets a blue outline */
       return '<td'+(tcl.length?' class="'+tcl.join(' ')+'"':'')+' style="'+tdSt+(ev!==undefined?'--gk:'+(seats>=MIN?'var(--gi)':'calc(var(--gi)*.55)')+';--gc:var(--glow)':ov?'--gk:var(--ovi);--gc:var(--ovc)':(g>0?'--gk:calc(var(--si)*'+(g*g).toFixed(3)+');--gc:222,214,197':''))+'"><button class="'+cls+'" data-n="'+lvl+'" data-d="'+d+'" data-b="'+b+'" style="'+fill+bs
         +'" aria-label="'+DAYS[wd]+' '+dates[d].getDate()+' '+h12(BLOCKS[b])+', '
-        +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+(ev!==undefined?'<i class="sdm"></i>':'')+(gmOK&&ROOM?'<i class="led"></i>':'')+'</td>';
+        +(names.length?names.join(' and ')+' free':'nobody free')+'"></button>'+tag+(ev!==undefined&&seats>=MIN?'<i class="sdm"></i>':'')+'</td>';
   };
   /* The week runs Monday to Sunday and advances at midnight, Sunday night. */
   const sinceStart=(dow(new Date())-WK0+7)%7, adv=7-sinceStart;
