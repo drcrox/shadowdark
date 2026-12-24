@@ -138,3 +138,10 @@ html[data-skin=dos]:not(.nocrt) body *:not(.st):not(.cp){text-shadow:.4px 0 rgba
 html[data-skin=dos] body table.mv .n{padding-top:3px}
 html[data-skin=dos] body :is(button.btn,.btn,.wk button){display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;padding-top:calc(.55em + 4px)!important;padding-bottom:.45em!important}
 html[data-skin=dos] body .wrap button.btn.later{display:flex}
+
+/* check boxes: a bone box with a dark tick when ticked, an empty box when not */
+html[data-skin=dos] body input[type=checkbox]{background-color:#070707!important;background-repeat:no-repeat!important;background-position:center!important;background-size:80%!important}
+html[data-skin=dos] body input[type=checkbox]:checked{background-color:#ded6c5!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.5 12.8l5.6 5.6L20.5 5.8' fill='none' stroke='%230d0c0a' stroke-width='3.6' stroke-linecap='square'/%3E%3C/svg%3E")!important}
+html[data-skin=dos] body input[type=checkbox]:checked::after{content:none!important}
+html[data-skin=dos] body input[type=radio]:checked{background:radial-gradient(circle,#ded6c5 0 45%,transparent 50%)!important}
