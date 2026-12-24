@@ -170,3 +170,5 @@ html body .lockrow .btn{padding:0 10px!important;min-height:0!important;height:3
 html body .card.pushcard{margin:0 0 .8rem}
 html body .card.pushcard b{display:block;font-weight:400;font-size:1.05rem;color:#ded6c5;margin:.15rem 0}
 html body .card.pushcard .cs-acts{display:flex;gap:.5rem;align-items:center;margin-top:.55rem}
+
+html body .pwrap .cs-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:.35rem;margin:.1rem 0 .55rem}html body .pwrap .cs-stat label{display:block;text-align:center;font-size:.66rem;letter-spacing:.08em;color:#7d786d;margin:0 0 2px}html body .pwrap .cs-stat input{display:block;width:100%;box-sizing:border-box;text-align:center;padding:6px 2px;font-size:16px;margin:0 0 3px;background:#0b0b0b;color:#ded6c5;border:1px solid #6e6e6e;font-family:inherit}html body .pwrap .cs-stat input.m{color:#979286;font-size:14px}html body .char.simple .chst{letter-spacing:.02em;color:#979286;font-size:.85rem}

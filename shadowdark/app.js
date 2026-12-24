@@ -895,7 +895,9 @@ function charsView(){
   const sub = `<div class="subtabs"><button class="btn sm${ui.rtab!=='grave'?' on':''}" data-a="rtab" data-v="living">Roster</button>`
     + `<button class="btn sm${ui.rtab==='grave'?' on':''}" data-a="rtab" data-v="grave">Graveyard${fallen.length?' ('+fallen.length+')':''}</button></div>`;
   if(ui.rtab==='grave') return sub + graveyardView(fallen);
-  return `${sub}${isGM() ? '' : `<div class="cal-head" style="justify-content:flex-end"><button class="btn" data-a="charNew">+ New character</button></div>`}
+  return `${sub}${isGM()
+    ? `<div class="cal-head" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><select id="newOwner" style="max-width:55%">${players.map(u=>`<option value="${esc(u.email)}">${esc(u.name||u.email)}${u.test?' (test)':''}</option>`).join('')}</select><button class="btn" data-a="charNew">+ Add character</button></div>`
+    : `<div class="small muted" style="margin:.2rem 0 .6rem">Your GM adds characters to the roster. Ask them to add yours.</div>`}
   ${gmChars.length ? `<div class="rost"><div class="rhead" style="cursor:default"><div class="rname">On the GM account</div>
       <div class="rstats"><span><b>${gmChars.length}</b><i>left over</i></span></div><div class="rtog"></div></div>
     <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
@@ -1711,9 +1713,9 @@ document.addEventListener('click', e => {
   else if(a==='editEvent'){ ui.evEdit = (ui.evEdit===t.dataset.e) ? null : t.dataset.e; }
   else if(a==='editEventCancel'){ ui.evEdit = null; }
   else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
-  else if(a==='newRolled'){ if(isGM()) return; ui.pchar = blankChar(); }
+  else if(a==='newRolled'){ return; /* the GM adds characters, from Roster */ }
   else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
-  else if(a==='newChar'){ if(isGM()) return; ui.pchar = blankChar(); }
+  else if(a==='newChar'){ return; /* the GM adds characters, from Roster */ }
   else if(a==='editChar'){ const ch = charById(t.dataset.c); if(!ch || (ch.owner!==db.session && !isGM())) return; ui.pchar = JSON.parse(JSON.stringify(ch)); }
   else if(a==='rosterToggle'){ ui.rosterOpen = ui.rosterOpen || {}; const em = t.dataset.v; const cur = (em in ui.rosterOpen) ? ui.rosterOpen[em] : em===db.session; ui.rosterOpen[em] = !cur; }
   else if(a==='lostChar'){ if(!isGM()) return; const lc = charById(t.dataset.c);
@@ -1851,7 +1853,8 @@ document.addEventListener('submit', e => {
     if(c.class==='Priest'||c.class==='Wizard'){ const keep = []; al.forEach((cnt,i)=>{ const L = SPELLS[c.class][i+1]; keep.push(...c.spells.filter(s=>L.includes(s)).slice(0,cnt)); }); c.spells = keep; }
     c.name = c.name.trim() || 'Unnamed'; c.talents = c.talents.slice(0, talentSlots(c));
     const d = derive(c); c.stats = d.stats; c.hp = d.hp; c.ac = d.ac; c.at = Date.now();
-    const i = db.chars.findIndex(x=>x.id===c.id); if(i>=0) db.chars[i]=c; else db.chars.push(c);
+    const i = db.chars.findIndex(x=>x.id===c.id); if(i<0 && !isGM()){ ui.editing = null; ui.msg = 'Only the GM can add characters.'; return; }
+    if(i>=0) db.chars[i]=c; else db.chars.push(c);
     ui.editing = null; ui.view='chars'; ui.msg='Character saved.';
   }
   save(); render();
@@ -2227,7 +2230,7 @@ const CH_STATS = ['STR','DEX','CON','INT','WIS','CHA'];
 
 function blankChar(){
   return { id: uid(), owner: db.session, plain: true, lost: false,
-           name:'', ancestry:'', class:'', level:'1', alignment:'', deity:'', notes:'' };
+           name:'', ancestry:'', class:'', level:'1', alignment:'', deity:'', background:'', hp:'', ac:'', xp:'', st:{}, notes:'' };
 }
 
 /* Shadowdark's modifier is a plain function of the score, so typing the score
@@ -2243,15 +2246,21 @@ function deityOpts(al, cur){
   return '<option value="">None</option>' + deitiesFor(al).map(d =>
     `<option value="${esc(d)}"${d===cur?' selected':''}>${esc(d)}</option>`).join('');
 }
-/* A character is just a name, race, class, alignment, deity, level and a note. No sheet. */
+/* A character: name, race, class, level, alignment, deity, background, the six scores, HP, AC, XP and a note. */
+const STAT_KEYS = ['STR','DEX','CON','INT','WIS','CHA'];
 /* Name - lvl N / Race Class / Alignment - Deity */
 function charLines(c){
   const cls = c.class==='None' ? '' : c.class;
   const lvl = String(c.level==null?'':c.level).trim();
   const l2 = [c.ancestry, cls].filter(x=>String(x||'').trim()).join(' ');
   const l3 = [c.alignment, chDeity(c)].filter(x=>String(x||'').trim()).join(' - ');
+  const st = (c.st && typeof c.st === 'object') ? c.st : {};
+  const stl = STAT_KEYS.filter(k => st[k] && String(st[k][0]).trim()).map(k => k + ' ' + esc(st[k][0]) + (String(st[k][1] || '').trim() ? ' (' + esc(st[k][1]) + ')' : '')).join(' &middot; ');
+  const vit = [['HP', c.hp], ['AC', c.ac], ['XP', c.xp]].filter(x => String(x[1] == null ? '' : x[1]).trim()).map(x => x[0] + ' ' + esc(x[1])).join(' &middot; ');
   return { lvl: lvl ? ' <span class="chlvl">- lvl ' + esc(lvl) + '</span>' : '',
-           body: (l2 ? `<div class="chline">${esc(l2)}</div>` : '') + (l3 ? `<div class="chline">${esc(l3)}</div>` : '') };
+           body: (l2 ? `<div class="chline">${esc(l2)}</div>` : '') + (l3 ? `<div class="chline">${esc(l3)}</div>` : '')
+             + (String(c.background || '').trim() ? `<div class="chline">Background: ${esc(c.background)}</div>` : '')
+             + (stl ? `<div class="chline chst">${stl}</div>` : '') + (vit ? `<div class="chline">${vit}</div>` : '') };
 }
 /* Manual lock: the GM sets a "locked until" real date on a character. It only informs; it never blocks a sign-up. */
 const lockActive = c => !!c.lockUntil && !c.lost && String(c.lockUntil) > todayYmd();
@@ -2289,8 +2298,10 @@ function charForm(c){
   if(!c.deity && c.choices && c.choices.deity) c.deity = c.choices.deity;
   if(c.deity && !deitiesFor(c.alignment).includes(c.deity)) c.deity = '';
   const dl = (id, a) => `<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+  if(!c.st || typeof c.st !== 'object') c.st = {};
   return `<form class="card char simple" data-f="pchar">
     <h3>${c.name ? esc(c.name) : 'New character'}</h3>
+    ${isGM() && c.owner ? `<div class="small muted" style="margin:-.2rem 0 .5rem">Player: ${esc(((db.users||[]).find(u=>u.email===c.owner)||{}).name || c.owner)}</div>` : ''}
     ${charField('Name','name',c)}
     <div class="chgrid">
       ${charField('Race','ancestry',c,'','dl-race')}${charField('Class','class',c,'','dl-class')}
@@ -2300,8 +2311,13 @@ function charForm(c){
         .map(a=>`<option value="${esc(a)}"${a===c.alignment?' selected':''}>${esc(a)}</option>`).join('')}</select></div>
       <div class="cs-f wide"><label>Deity</label><select name="deity">${deityOpts(c.alignment, c.deity)}</select></div>
     </div>
+    <div class="chgrid">
+      <div class="cs-f wide"><label>Background</label><input name="background" value="${esc(c.background||'')}" list="dl-bg" autocomplete="off"></div>
+      ${charField('HP','hp',c)}${charField('AC','ac',c)}${charField('XP','xp',c)}
+    </div>
+    <div class="cs-stats">${STAT_KEYS.map(k => { const v = c.st[k] || ['','']; return `<div class="cs-stat"><label>${k}</label><input class="t" name="st.${k}.0" inputmode="numeric" maxlength="2" value="${esc(v[0])}"><input class="m" name="st.${k}.1" maxlength="3" value="${esc(v[1])}" ${String(v[1]||'').trim()?'data-touched="1"':''}></div>`; }).join('')}</div>
     <div class="cs-f"><label>Note</label><textarea name="notes" placeholder="Anything worth knowing about them">${esc(c.notes||'')}</textarea></div>
-    ${dl('dl-race',ANCESTRIES)}${dl('dl-class',CLASSES.filter(x=>x!=='None'))}
+    ${dl('dl-bg',BACKGROUNDS)}${dl('dl-race',ANCESTRIES)}${dl('dl-class',CLASSES.filter(x=>x!=='None'))}
     <div class="cs-acts">
       <button type="button" class="btn" data-a="charSave">Save character</button>
       <button type="button" class="btn ghost" data-a="charCancel">Cancel</button>
@@ -2355,7 +2371,12 @@ document.addEventListener('input', e => {
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-a]'); if(!t) return;
     const a = t.dataset.a;
-    if(a === 'charNew'){ ui.pchar = blankChar(); render(); return; }
+    if(a === 'charNew'){
+      if(!isGM()) return;   // only the GM adds characters
+      const sel = document.getElementById('newOwner');
+      ui.pchar = blankChar(); if(sel && sel.value) ui.pchar.owner = sel.value;
+      render(); return;
+    }
     if(a === 'charEdit'){
       const c = (db.chars||[]).find(x => x.id === t.dataset.v);
       if(c) { ui.pchar = JSON.parse(JSON.stringify(c)); render(); }
@@ -2372,6 +2393,7 @@ document.addEventListener('input', e => {
       if(!String(c.name||'').trim()){ ui.msg = 'Give the character a name before saving.'; render(); return; }
       db.chars = db.chars || [];
       const i = db.chars.findIndex(x => x.id === c.id);
+      if(i < 0 && !isGM()){ ui.pchar = null; ui.msg = 'Only the GM can add characters.'; render(); return; }
       if(i >= 0) db.chars[i] = c; else db.chars.push(c);
       ui.pchar = null; save(); render(); return;
     }
