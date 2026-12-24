@@ -104,8 +104,6 @@ html[data-skin=dos] body table.mv td.cr .n{color:#ded6c5!important;font-weight:7
 html[data-skin=dos] body table.mv td.cr .c.crawl{background:#ded6c5 none!important;border-radius:225px 14px 255px 14px/14px 255px 14px 225px}
 /* hand-drawn: the shared wobble filter bends every box and tick a little, and cells lean slightly */
 html[data-skin=dos] body table.mv .c,html[data-skin=dos] body table.mv td.cr .c{filter:url(#sd-wob)!important}
-html[data-skin=dos] body table.mv td:nth-child(3n) .c{transform:rotate(-.8deg)}
-html[data-skin=dos] body table.mv td:nth-child(4n+1) .c{transform:rotate(.7deg)}
 html[data-skin=dos] body table.mv .c.crawl::before{content:'\221A';color:#070707;font-size:30px;font-weight:700}
 html[data-skin=dos] body table.mv i.sdm{display:none}
 html[data-skin][data-skin] body .wrap .menu,html[data-skin][data-skin] body .menu{border:0!important;background:none!important;box-shadow:none!important}
@@ -135,3 +133,8 @@ html[data-skin=dos] body .cpbox::before{border:3px double var(--line)}
 
 /* the CRT screen effect stays on in DOS (glow and colour fringe on the writing; scanlines and glass come from crt.css) */
 html[data-skin=dos]:not(.nocrt) body *:not(.st):not(.cp){text-shadow:.4px 0 rgba(255,60,60,.14),-.4px 0 rgba(60,120,255,.14),0 0 4px rgba(222,214,197,.40)!important}
+
+/* writing sits dead centre: no tilt on cells (it threw the box off the number), and Special Elite rides high so buttons get a little extra on top */
+html[data-skin=dos] body table.mv .n{padding-top:3px}
+html[data-skin=dos] body :is(button.btn,.btn,.wk button){display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;padding-top:calc(.55em + 4px)!important;padding-bottom:.45em!important}
+html[data-skin=dos] body .wrap button.btn.later{display:flex}
