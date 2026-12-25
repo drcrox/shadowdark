@@ -247,7 +247,7 @@ html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=c633606c"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=0a4c542a"><script src="skin.js?v=0a4c542a"></script>
+<link rel="stylesheet" href="soft.css?v=c633606c"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=1e5afc84"><script src="skin.js?v=1e5afc84"></script>
 </head><body>
 <div class="wrap">
 <div class="menu"><nav>
@@ -360,6 +360,7 @@ function keyBlock(){
   const row=(sws,txt)=>'<div class="keyrow">'+sws+'<span>'+txt+'</span></div>';
   return '<div class="panel"><div class="lab">KEY</div>'
     + row(sw('color:#56534d;','&middot;'), 'nobody is free')
+    + row(sw('color:#928d82;border:1.5px solid #8f8a7f;border-radius:6px 12px 7px 11px/11px 7px 12px 6px;','2'), 'thin line &mdash; the GM is free, but fewer than ' + MIN + ' players are')
     + row(sw('color:#928d82;','2'), 'grey number &mdash; how many players are free')
     + row(sw('color:#ded6c5;font-weight:700;border:2.5px solid #ded6c5;border-radius:255px 14px 225px 14px/14px 225px 14px 255px;','3'),
           'boxed &mdash; the GM and ' + MIN + '+ players are free, so a crawl could run')
@@ -584,6 +585,7 @@ function render(){
       let cls='c';
       if(!boxed&&!filled) cls+=' e';
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
+      if(ev===undefined && gmOK && !(n>=MIN && !dayTaken(iso(dates[d])))) cls+=' gmf';   /* the GM is free here, but a crawl can't run yet */
       if(booking && ev===undefined && gmOK && iso(dates[d])>=todayIso && !dayTaken(iso(dates[d]))) cls+=' pick';
       
       const bg = '#0d0d0d';   /* every TV is off unless it is a crawl; the count is the only hint */

@@ -147,3 +147,5 @@ html[data-skin=dos] body input[type=checkbox]:checked::after{content:none!import
 html[data-skin=dos] body input[type=radio]:checked{background:radial-gradient(circle,#ded6c5 0 45%,transparent 50%)!important}
 /* phones drop a wobble filter on a very tall layer part-way down the page (the frame vanishes on scroll), so the full-page frames are drawn plain */
 html[data-skin=dos] body :is(main.pgframe,#app.wrap>.panel)::before{filter:none!important;-webkit-filter:none!important;border-radius:5px 4px 6px 4px/4px 6px 4px 5px;inset:0}
+
+html[data-skin=dos] body table.mv td.tvc:not(.gm) .c.gmf{border:1.5px solid #8f8a7f!important;border-radius:6px 12px 7px 11px/11px 7px 12px 6px}
