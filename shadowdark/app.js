@@ -2640,7 +2640,7 @@ function knownBody(k){
     const h = /^\s*(\d+)\.\s+\*\*(.+?)\*\*\s*$/.exec(raw);
     if(h){ close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; open = true; return; }
     const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
-    if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="${src}" target="_blank" rel="noopener"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
+    if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="#" data-a="imgOpen" data-v="${src}"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
     const m = /^([ \t]*)[-*] +(.*)$/.exec(raw);
     if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; out += `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; return; }
     const ind = (/^\t*/.exec(raw)[0].length);
@@ -2650,6 +2650,27 @@ function knownBody(k){
   close();
   return out;
 }
+/* full-screen picture viewer for wiki images: its own Close button, tap outside, Esc, or the phone's Back button */
+let imgZ = 1;
+function openImgView(src){
+  closeImgView(false);
+  imgZ = 1;
+  const d = document.createElement('div'); d.id = 'imgview';
+  d.innerHTML = `<div class="ivbar"><button type="button" class="btn" data-a="imgZoom" data-v="-1">&minus;</button><button type="button" class="btn" data-a="imgZoom" data-v="1">+</button><button type="button" class="btn ivx" data-a="imgClose">Close &times;</button></div><div class="ivscroll"><img src="${src}" alt=""></div>`;
+  d.addEventListener('click', ev => { if(ev.target === d || ev.target.classList.contains('ivscroll')) closeImgView(true); });
+  document.body.appendChild(d); document.body.classList.add('ivopen');
+  try{ history.pushState({iv:1}, ''); }catch(e){}
+}
+function closeImgView(viaButton){
+  const d = document.getElementById('imgview'); if(!d) return;
+  d.remove(); document.body.classList.remove('ivopen');
+  if(viaButton){ try{ if(history.state && history.state.iv) history.back(); }catch(e){} }
+}
+function imgZoom(dir){
+  imgZ = Math.max(1, Math.min(4, imgZ + dir)); const i = document.querySelector('#imgview img'); if(i) i.style.width = (imgZ * 100) + '%';
+}
+window.addEventListener('popstate', () => closeImgView(false));
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape') closeImgView(true); });
 function knownIndex(){
   const all = (db.known || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title)));
   if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
@@ -2659,7 +2680,7 @@ function knownIndex(){
         <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`;
   let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
   return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
-    <div id="kgroups">${top.map(row).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
+    <div id="kgroups">${top.map(k => `<div class="kinline" data-s="${esc((k.title+' '+(k.text||'')).toLowerCase())}"><details class="ktopd"><summary class="ktops"><span class="kcar"></span>${esc(k.title).toUpperCase()||'UNTITLED'}</summary><div class="ktopb">${knownBody(k)}${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button></div>` : ''}</div></details></div>`).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
       ${groups[n].map(k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
         <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
@@ -2712,6 +2733,7 @@ document.addEventListener('input', e => {
   if(el.id === 'ksearch'){
     const q = el.value.trim().toLowerCase(); let any = false;
     const kg = document.getElementById('kgroups'); if(kg) kg.classList.toggle('searching', !!q);
+    document.querySelectorAll('#kgroups .kinline').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
     document.querySelectorAll('#kgroups .krow').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
     document.querySelectorAll('#kgroups .kgroup').forEach(g => { g.style.display = [...g.querySelectorAll('.krow')].some(r => r.style.display !== 'none') ? '' : 'none'; });
     const n = document.getElementById('knone'); if(n) n.style.display = any ? 'none' : '';
@@ -2728,6 +2750,9 @@ document.addEventListener('click', e => {
   if(a === 'rumFold'){ e.preventDefault(); let st = {}; try{ st = JSON.parse(ssGet('sd-ropen') || '{}'); }catch(x){}
     if(st[t.dataset.v]) delete st[t.dataset.v]; else st[t.dataset.v] = 1; ssSet('sd-ropen', JSON.stringify(st));
     render(); return; }
+  if(a === 'imgOpen'){ e.preventDefault(); openImgView(t.dataset.v); return; }
+  if(a === 'imgClose'){ e.preventDefault(); closeImgView(true); return; }
+  if(a === 'imgZoom'){ e.preventDefault(); imgZoom(+t.dataset.v); return; }
   if(a === 'knFold'){ e.preventDefault(); const g = t.closest('.kgroup'); if(!g) return;
     let st = {}; try{ st = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(x){}
     if(st[g.dataset.n]) delete st[g.dataset.n]; else st[g.dataset.n] = 1;

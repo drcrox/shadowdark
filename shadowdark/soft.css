@@ -213,3 +213,19 @@ html body .card.rumor.rfold:not(.open) h3{margin:0}
 .kdet[open] summary::after{content:'\2212'}
 .kdet summary b{opacity:.75;margin-right:.2rem}
 .kdbody{padding:0 0 .7rem .2rem}
+.kinline{margin:.2rem 0 1rem}
+.kih{margin:.4rem 0 .5rem;font-size:1.15rem;letter-spacing:.04em;text-transform:uppercase}
+
+.ktops{cursor:pointer;list-style:none;display:flex;align-items:center;gap:.5rem;padding:.55rem 0;font-size:1.05rem;letter-spacing:.06em}
+.ktops::-webkit-details-marker{display:none}
+html body .ktops .kcar::before{content:'\25B8';display:inline-block;width:1em}
+html body .ktopd[open]>.ktops .kcar::before{content:'\25BE'}
+.ktopb{padding:.2rem 0 .6rem}
+
+#imgview{position:fixed;inset:0;z-index:9999;background:#000;display:flex;flex-direction:column}
+#imgview .ivbar{display:flex;gap:.6rem;justify-content:flex-end;padding:.6rem .7rem;padding-top:max(.6rem,env(safe-area-inset-top))}
+#imgview .ivbar .btn{min-width:3rem;min-height:2.8rem}
+#imgview .ivx{margin-left:auto}
+#imgview .ivscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;padding:0 .4rem .8rem}
+#imgview img{display:block;width:100%;height:auto;max-width:none;margin:0 auto}
+body.ivopen{overflow:hidden}
