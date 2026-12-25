@@ -342,7 +342,8 @@ const OVR=()=>DB.av2=DB.av2||{};
 const EV =()=>DB.ev2=DB.ev2||{};
 const recOf=e=>(REC()[e]=REC()[e]||{});
 const ovrOf=e=>(OVR()[e]=OVR()[e]||{});
-const isGM=()=>ME===CFG.gm;
+const PV=()=>ssGet('sd-pview')==='1';   /* Player view: GM sees the page as a player; nothing is saved */
+const isGM=()=>ME===CFG.gm&&!PV();
 function cellLook(o){            /* {gm, n, ev, seats} -> inline style */
   const ev = o.ev===true, seats = o.seats||0, n = o.n||0, gm = !!o.gm;
   const boxed = gm || ev, filled = n>0, lvl = Math.min(n,MAX);
@@ -409,6 +410,7 @@ function toggleFor(email,d,b,dates){
 const TOUCH=new Set();   /* whose availability this page has changed since the last good save */
 let dirty=false;
 async function persist(){
+  if(PV()){ st('player view: not saved'); return; }
   if(saving){ dirty=true; return; }   /* a tap during a save is saved right after it, never dropped */
   saving=true; st('saving…',0);
   try{
@@ -533,7 +535,8 @@ function render(){
   const subj = isGM() ? (who||CFG.gm) : ME;
   const gmSel = isGM() && who===null && gmMode==='avail';
   const target = isGM() ? (who||CFG.gm) : ME;
-  let h=(isGM()&&who&&testee(who)) ? '<div class="actbar"><span>ACTING AS '+esc((testee(who).name||who))+'</span><button class="btn" data-ret="1">Return to GM</button></div>' : '';
+  let h=(ME===CFG.gm&&PV()) ? '<div class="actbar"><span>PLAYER VIEW \u00b7 a preview, nothing is saved</span><button class="btn" data-pvx="1">Exit player view</button></div>' : '';
+  h+=(isGM()&&who&&testee(who)) ? '<div class="actbar"><span>ACTING AS '+esc((testee(who).name||who))+'</span><button class="btn" data-ret="1">Return to GM</button></div>' : '';
   h+='<div class="panel grid'+(ROOM?' roomp':'')+'">';
   { const sj = isGM() ? (who ? ((DB.users||[]).find(u=>u.email===who)||{}) : {name:'GM'}) : ((DB.users||[]).find(u=>u.email===ME)||{});
     const nowIso=iso(new Date()), onScreen=nowIso>=iso(dates[0])&&nowIso<=iso(dates[dates.length-1]);
@@ -758,9 +761,10 @@ document.getElementById('navout').addEventListener('click', () => {
 });
 document.addEventListener('click',async e=>{
   const w=e.target.closest('[data-who]');
-  if(w){ if(ME!==CFG.gm) return; who=w.dataset.who||null; if(who) mode='week'; syncAct(); render(); return; }
+  const pvx=e.target.closest('[data-pvx]'); if(pvx){ ssSet('sd-pview',null); location.href='home.html'; return; }
+  if(w){ if(!isGM()) return; who=w.dataset.who||null; if(who) mode='week'; syncAct(); render(); return; }
   const rt=e.target.closest('[data-ret]'); if(rt){ who=null; syncAct(); render(); return; }
-  const g=e.target.closest('[data-gm]'); if(g){ if(ME!==CFG.gm) return; gmMode=g.dataset.gm; render(); return; }
+  const g=e.target.closest('[data-gm]'); if(g){ if(!isGM()) return; gmMode=g.dataset.gm; render(); return; }
   const m=e.target.closest('[data-mode]'); if(m){ mode=m.dataset.mode; render(); return; }
   if(e.target.matches('.cp,[data-popx]')){ POP=null; render(); return; }
   if(e.target.closest('[data-earl]')){ earlOpen=!earlOpen; render(); return; }
@@ -770,7 +774,7 @@ document.addEventListener('click',async e=>{
   if(a){
     const dates=weekDates(), target=isGM()?(who||CFG.gm):ME;
     if(a.dataset.act==='test'){
-      if(ME!==CFG.gm) return;
+      if(!isGM()) return;
       DB.users=DB.users||[];
       ['Aveline','Bram','Cass','Dorn','Edda','Fenn'].forEach((nm,i)=>{
         const em='test'+(i+1)+'@local';
@@ -850,7 +854,7 @@ document.addEventListener('change',e=>{ const t=e.target; if(t.dataset&&t.datase
     if(!r||!r.ok){ document.getElementById('app').innerHTML=
       '<div class="note">Session expired. <a class="back" href="index.html">Sign in again</a>.</div>'; return; }
     DB=r.data||{}; VER=r.version; ME=r.email; who=null;
-    { const a=ssGet(ACT_KEY); if(ME===CFG.gm && a && testee(a)) who=a; else ssSet(ACT_KEY,null); }
+    { const a=ssGet(ACT_KEY); if(isGM() && a && testee(a)) who=a; else ssSet(ACT_KEY,null); }
     render();
   }catch(e){ document.getElementById('app').innerHTML=
     '<div class="note">Could not reach the server: '+e.message+'</div>'; }

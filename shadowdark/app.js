@@ -127,6 +127,7 @@ async function go(url){ clearTimeout(saveTimer); const idle = async () => { for(
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.menu nav a[href]'); if(!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); go(a.getAttribute('href')); });
 async function push(){
   if(!db || !db.session) return;
+  if(pview()) return;
   if(net.busy){ net.again = true; return; }
   const cur = JSON.stringify(shared()); if(cur === net.last) return;
   net.busy = true; setStatus('saving...');
@@ -193,7 +194,9 @@ window.addEventListener('online', () => { save(); pull(); });
 
 /* ============ HELPERS ============ */
 const me = () => db.users.find(u => u.email === db.session);
-const isGM = () => db.session === CFG.gmEmail;
+/* Player view: the GM looks at the site exactly as a player does. It is only a display switch kept for this browser tab, and while it is on nothing is saved. */
+const pview = () => { try{ return sessionStorage.getItem('sd-pview') === '1'; }catch(e){ return false; } };
+const isGM = () => db.session === CFG.gmEmail && !pview();
 const phoneOf = email => { const u = db.users.find(x=>x.email===email); return u && u.phone && u.showPhone ? u.phone : ''; };
 const phoneTag = email => { const p = phoneOf(email); return p ? ` · <a href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>` : ''; };
 const userName = email => (db.users.find(u => u.email === email) || {name:email}).name;
@@ -339,13 +342,13 @@ function render(){
     app.innerHTML = authView(); frame(app); fitLogin(); return;
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
-  if((PAGE==='map'||PAGE==='members') && !isRealGM()){ location.replace('calendar.html'); return; }   /* GM-only pages */
+  if((PAGE==='map'||PAGE==='members') && (!isRealGM() || pview())){ location.replace('calendar.html'); return; }   /* GM-only pages */
   { const T = {home:'Home',calendar:'Calendar',crawls:'Sessions',map:'Map',chars:'Characters',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
   app.innerHTML = `
-    ${actBar()}
+    ${actBar()}${pviewBar()}
     <div class="card menu">
       <nav>
         <a href="home.html" class="${ui.view==='home'?'on':''}"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
@@ -602,15 +605,15 @@ function availEditor(){
 
 function settingsView(){
   /* the GM's Users page lives here as a second sub-tab */
-  if(isRealGM()){
+  if(isRealGM() && !pview()){
     const tab = ui.ptab || (ui.view==='members' || new URLSearchParams(location.search).get('tab')==='users' ? 'users' : 'me');
     const sub = `<div class="subtabs"><button class="btn sm${tab==='me'?' on':''}" data-a="ptab" data-v="me">My profile</button>`
       + `<button class="btn sm${tab==='users'?' on':''}" data-a="ptab" data-v="users">Users</button></div>`;
     if(tab==='users') return sub + usersPage();
-    return sub + profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>';
+    return sub + profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>' + pviewCard();
   }
   return profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
-    + (isRealGM() ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
+    + ((isRealGM() && !pview()) ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
 function usersPage(){
   return festivalSetting() + requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
@@ -774,6 +777,16 @@ function testUsersBlock(){
 function actBar(){
   if(!(isRealGM() && ui.actAs)) return '';
   return `<div class="actbar"><span>ACTING AS ${esc(userName(db.session))}</span><button class="btn sm" data-a="unAct">Return to GM</button></div>`;
+}
+function pviewBar(){
+  if(!(isRealGM() && pview())) return '';
+  return `<div class="actbar"><span>PLAYER VIEW &middot; a preview, nothing is saved</span><button class="btn sm" data-a="pviewOff">Exit player view</button></div>`;
+}
+function pviewCard(){
+  if(!isRealGM() || pview() || ui.actAs) return '';
+  return `<div class="card" style="margin-top:1rem"><div class="lab">PLAYER VIEW</div>
+    <div class="chline">See the site the way players see it. Nothing you tap there is saved.</div>
+    <div class="cs-acts" style="margin-top:.5rem"><button class="btn" data-a="pviewOn">View as player</button></div></div>`;
 }
 async function loadSeen(){
   if(!isRealGM()) return;
@@ -1603,6 +1616,8 @@ document.addEventListener('click', e => {
   /* GM-only actions: map editing, scheduling and editing sessions, test members. Players only
      touch their own profile, availability, characters and their own session seat. */
   if(/^(hex|map|lyr|paint|art|tile|sched|calEdit|editEvent|cancelEvent|actAs|delTest|delAllTest|clearTestData)/.test(a) && !isGM() && a!=='unAct') return;
+  if(a==='pviewOn'){ if(!isRealGM() || ui.actAs) return; clearTimeout(saveTimer); (async () => { try{ await push(); }catch(e){} try{ sessionStorage.setItem('sd-pview','1'); }catch(e){} location.href = 'home.html'; })(); return; }
+  if(a==='pviewOff'){ try{ sessionStorage.removeItem('sd-pview'); }catch(e){} location.href = 'home.html'; return; }
   if(a==='resetPw'){
     const em=t.dataset.e;
     const pw=prompt('New temporary password for '+em+'\n\n'
@@ -2634,7 +2649,7 @@ function homeView(){
     <div class="chline">${seasonOf(t.getMonth())}${fest ? ' &middot; ' + fest : ''}</div></div>`;
   const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT SESSION</div>
     <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
-  return pushPrompt() + today + next + lockBlock();
+  return pushPrompt() + today + next + lockBlock() + pviewCard();
 }
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
