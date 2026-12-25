@@ -1,6 +1,46 @@
 {
  "entries": [
   {
+   "title": "Dwarf",
+   "cat": "Ancestries",
+   "text": "Brave, Stalwart folk as sturdy as the stone kingdoms they carve inside the mountains. They are uncommon and reclusive. \n\nThey are the heartier cousins of the fey-like dverg. Most dwarves hail from their ancestral clans that live beneath the Rimespire and Bastion mountain chains."
+  },
+  {
+   "title": "Elf",
+   "cat": "Ancestries",
+   "text": "Ethereal, graceful people who revere knowledge and beauty. Elves see far and live long. They are uncommon but widely known in the reaches. \n\nMany free-spirited elves roam the Djurum Desert in nomadic tribes that flow with the seasons and the winds. Others live in the quiet stillness of the Sablewood, kept safe by the rangers and knights who serve the King of the Wood in is citadel, Lydonia."
+  },
+  {
+   "title": "Goblin",
+   "cat": "Ancestries",
+   "text": "Small, clever, and rarely encountered beings who thrive in dark, cramped places. As fierce as they are tiny. \n\nGoblins come mainly from the deepest parts of the Sablewood and in the cave systems beneath the Rimespire Mountains. They are very environmentally adaptable, and it's thought that large tribes of goblins live in remote areas that have little contact with the outside world."
+  },
+  {
+   "title": "Half-Elf",
+   "cat": "Ancestries",
+   "text": "Lithe, long-lived humans with subtle elven features. Their boldness is tempered by insight. \n\nRarely seen, half-elves typically hail from the Kyzian Steppes or the Djurum Desert where their parents have the greatest crossover territory. They are beloved by both peoples and seen as a symbol of alliance. Some are known as legendary horse riders, archers, and leaders."
+  },
+  {
+   "title": "Half-Orc",
+   "cat": "Ancestries",
+   "text": "Towering, tusked warriors who are as daring as humans and as relentless as orcs, they are quite rare to encounter.\n\nBarbarian tribes of orcs rove north of the Gilazi Mountains and into the Kyzian Steppes, where they sometimes cross paths with human tribes. Some of these groups share a mutual worship of the warrior god Ramlaat, and half-orcs can result from this rare cultural merging."
+  },
+  {
+   "title": "Halfling",
+   "cat": "Ancestries",
+   "text": "Small, cheerful country folk with mischievous streaks. They enjoy life's simple pleasures. They are uncommon, but widely known.\n\nMost halfling villages are clustered in the sunny, rolling hills of the Duchy of Montmar. Some also live on the fringes of the Lowland Moor, where they have a knack for merging seamlessly with the natural landscape."
+  },
+  {
+   "title": "Human",
+   "cat": "Ancestries",
+   "text": "Bold, adaptable, and diverse people who learn quickly and accomplish mighty deeds. They are the most common people in the Reaches, over half the population. \n\nThere are few civilizations more far-flung than those of humans. They come from all territories within the Reaches and are deeply adaptable to the terrain around them. Humankind holds dominion over the land's largest and most powerful city-states."
+  },
+  {
+   "title": "Kobold",
+   "cat": "Ancestries",
+   "text": "Tiny, bestial humanoid creatures with a penchant for tinkering, trap building, and a hint of magic. They are extremely rare beings and often derogatorily called 'dog-lizards.'\n\nKobolds almost never venture outside their clans, which are mainly centered in the most remote regions of the Reaches. Scholars believe they naturally emerge from places that have large populations of animals plus the sorcerous influence of a nearby dragon."
+  },
+  {
    "title": "Civilizations",
    "cat": "Civilizations",
    "text": "Most people who dwell in the Western Reaches have at least heard of the other centers of power in the region and know a few facts about them.\n\n**City of Masks**\n\t- The Duke reigns over this romantic city of high culture, art, and danger. It's the biggest city-state in all the Western Reaches\n\n**Alkesh**\n\t- A princess called the Shar rules Alkesh. The city is a mysterious, bright oasis in the desert where you can buy anything for the right price.\n\n**Stonehall**\n\t - A dwarf king as old as three men presides over a vast hall under the mountains. The dwarves of Stonehall are the best crafters in all the land.\n\n**Kyzian Steppes**\n\t - Wild tribes of horseback riders roam across the plains like a moving army. Their queen is a feared warrior.\n\n**Lydonia**\n\t - An aloof elf king rules over a shrining citadel deep in the forest. His rangers and knights watch from behind every tree and blade of grass."
@@ -13,7 +53,7 @@
   {
    "title": "Gods and Patrons in the Western Reaches",
    "cat": "Gods and Patrons",
-   "text": "The many gods of the Universe are the personifications of Law, Chaos, and Neutrality. \n\nThe most well-known gods are listed here. A character may worship any deity, or none.\n\nMost folk worship one of [[The Four Lords]], the lawful and neutral gods, who stand for Justice, Order, and Mercy.\n\nMalevolent beings worship one of [[The Dark Trio]], chaotic deities who evince Power, Destruction, and Cruelty.\n\nThere were once nine primary gods, but two are [[The Lost]]. forbidden or forgotten. Many folk refer to The Nine in the oaths they swear.\n\nThere are also [[The Old Gods]]. With countless names and aspects, their faithful worship all of them in turn. Paying respect to all the gods is not a betrayal; it is honorable.\n\nSome worship [[Patrons]] in addition to or in lieu of a god. Patrons are eldritch beings of immense power who grant magical abilities and boons to mortals who earn their favor."
+   "text": "The many gods of the Universe are the personifications of *Law, Chaos*, and *Neutrality*. \n\n The most well-known gods are listed here. A character may worship any deity, or none.\n\nMost folk worship one of **[[The Four Lords]]**, the lawful and neutral gods, who stand for Justice, Order, and Mercy.\n\nMalevolent beings worship one of **[[The Dark Trio]]**, chaotic deities who evince Power, Destruction, and Cruelty.\n\nThere were once nine primary gods, but two are **[[The Lost]]**. forbidden or forgotten. Many folk refer to The Nine in the oaths they swear.\n\nThere are also **[[The Old Gods]]**. With countless names and aspects, their faithful worship all of them in turn. Paying respect to all the gods is not a betrayal; it is honorable.\n\nSome worship **[[Patrons]]** in addition to or in lieu of a god. Patrons are eldritch beings of immense power who grant magical abilities and boons to mortals who earn their favor."
   },
   {
    "title": "Madeera The Covenant",
@@ -48,7 +88,7 @@
   {
    "title": "The Old Gods",
    "cat": "Gods and Patrons",
-   "text": "The Old Gods often demand sacrifices and brutal suffering as a test of worth. Outsiders might see this as barbaric, but the truth is not theirs to understand.\n\n##### [[Odin]] : Lawful\n\t- The Allfather. Odin the One-Eyed values strength and cleverness. His twin ravens wing through the night, spying on dreams and memories. Worthy warriors are brought to the Great Hall of Valhalla when they die to feast and fight beside him eternally.\n\n##### [[Freya]] : Neutral\n\t- The goddess of love and hatred. The Queen of Shield Maidens whose Valkyries carry worthy souls to the Great Feast. The First Seer who places her omens in bones, blood, and entrails. Freya inspires the poets and then torments them with lack.\n\n##### [[Loki]] : Chaotic\n\t- The Deceiver who wins with wit and wile. The wolf who disguises himself as a sheep. Loki is glib and infuriating; his words cut like steel, and his laughter howls like a gale. His followers do not seek Valhalla, for they know it will fall when Ragnarök comes."
+   "text": "The Old Gods have countless names and aspects, and they often demand sacrifices and brutal suffering as a test of worth. Outsiders might see this as barbaric, but the truth is not theirs to understand. These are the three most prominent, though many others rise and fall in the ballads of the nord poets.\n\n##### [[Odin]] : Lawful\n\t- The Allfather. Odin the One-Eyed values strength and cleverness. His twin ravens wing through the night, spying on dreams and memories. Worthy warriors are brought to the Great Hall of Valhalla when they die to feast and fight beside him eternally.\n\n##### [[Freya]] : Neutral\n\t- The goddess of love and hatred. The Queen of Shield Maidens whose Valkyries carry worthy souls to the Great Feast. The First Seer who places her omens in bones, blood, and entrails. Freya inspires the poets and then torments them with lack.\n\n##### [[Loki]] : Chaotic\n\t- The Deceiver who wins with wit and wile. The wolf who disguises himself as a sheep. Loki is glib and infuriating; his words cut like steel, and his laughter howls like a gale. His followers do not seek Valhalla, for they know it will fall when Ragnarök comes."
   },
   {
    "title": "What Everyone Knows",
