@@ -252,11 +252,11 @@ a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotte
 <div class="wrap">
 <div class="menu"><nav>
 <a href="home.html"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
-<a href="wiki.html"><span class="tl-f">Wiki</span><span class="tl-s">Wiki</span></a>
-<a href="calendar.html" class="on"><span class="tl-f">Calendar</span><span class="tl-s">Cal</span></a>
-<a href="crawlers.html"><span class="tl-f">Roster</span><span class="tl-s">Rost</span></a>
-<a href="profile.html"><span class="tl-f">Profile</span><span class="tl-s">Prof</span></a>
-<button class="btn" id="navout"><span class="tl-f">Sign off</span><span class="tl-s">Off</span></button>
+<a href="calendar.html" class="on"><span class="tl-f">Cal</span><span class="tl-s">Cal</span></a>
+<a href="crawlers.html"><span class="tl-f">Roster</span><span class="tl-s">Roster</span></a>
+<a href="wiki.html"><span class="tl-f">Info</span><span class="tl-s">Info</span></a>
+<a href="profile.html"><span class="tl-f">Profile</span><span class="tl-s">Profile</span></a>
+<button class="btn" id="navout"><span class="tl-f">Log off</span><span class="tl-s">Log off</span></button>
 </nav></div></div>
 <div class="wrap" id="app"><div class="note">Loading&hellip;</div></div>
 <div class="st" id="st"></div><div class="tip" id="tip"></div><div id="pop"></div>
@@ -489,7 +489,7 @@ function popHtml(dates){
   }
   h+='<div class="cpl"><b>Free</b> '+(i.names.length?esc(i.names.join(', '))+' <i>('+i.names.length+')</i>':'<i>nobody</i>')
     +(i.gm?'<br><i>GM is free</i>':'')+'</div>';
-  if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Wiki tab.</div>';
+  if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Info tab.</div>';
   h+='<div class="cprow">';
   if(ev){
     if(over) h+='<span class="cps" style="margin:0;flex:1">This session has passed.</span>';
@@ -731,8 +731,8 @@ function render(){
     } }
   h+='<div class="panel"><div class="key">'
     +(isGM()
-      ?'Sessions are booked from the <b>Wiki</b> tab (Rumors).'
-      :'<b>Tap a session</b> to take a seat or give it up. Start a new one from the <b>Wiki</b> tab (Rumors).')
+      ?'Sessions are booked from the <b>Info</b> tab (Rumors).'
+      :'<b>Tap a session</b> to take a seat or give it up. Start a new one from the <b>Info</b> tab (Rumors).')
     +'<br>Set your own availability on your <b>Profile</b> page.'
     +'</div></div>';
   h+=keyBlock();

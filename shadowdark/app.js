@@ -343,7 +343,7 @@ function render(){
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
   if((PAGE==='map'||PAGE==='members') && (!isRealGM() || pview())){ location.replace('calendar.html'); return; }   /* GM-only pages */
-  { const T = {home:'Home',calendar:'Calendar',crawls:'Sessions',map:'Map',chars:'Characters',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  { const T = {home:'Home',calendar:'Calendar',crawls:'Sessions',map:'Map',chars:'Characters',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells',wiki:'Info'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
@@ -352,11 +352,11 @@ function render(){
     <div class="card menu">
       <nav>
         <a href="home.html" class="${ui.view==='home'?'on':''}"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
-        <a href="wiki.html" class="${ui.view==='wiki'?'on':''}"><span class="tl-f">Wiki</span><span class="tl-s">Wiki</span></a>
-        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Calendar</span><span class="tl-s">Cal</span></a>
-        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Rost</span></a>
-        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Prof</span></a>
-        <button data-a="signout" class="btn"><span class="tl-f">Sign off</span><span class="tl-s">Off</span></button>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Cal</span><span class="tl-s">Cal</span></a>
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Roster</span></a>
+        <a href="wiki.html" class="${ui.view==='wiki'?'on':''}"><span class="tl-f">Info</span><span class="tl-s">Info</span></a>
+        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Profile</span></a>
+        <button data-a="signout" class="btn"><span class="tl-f">Log off</span><span class="tl-s">Log off</span></button>
       </nav>
     </div>
     <main class="pgframe">${ui.msg?`<div class="banner">${esc(ui.msg)}</div>`:''}${
@@ -2792,7 +2792,7 @@ function knownForm(k){
 function wikiView(){
   const w = ui.wtab === 'known' ? 'known' : 'rumors';
   const inner = (w === 'known' ? knownView() : rumorsView()).replace(/^<div class="lab sect">[^<]*<\/div>/, '');
-  return `<div class="lab sect">WIKI</div>
+  return `<div class="lab sect">INFO</div>
     <div class="cs-acts wtabs"><button class="btn${w==='rumors'?' on':' ghost'}" data-a="wikiTab" data-v="rumors">Rumors</button><button class="btn${w==='known'?' on':' ghost'}" data-a="wikiTab" data-v="known">What Everyone Knows</button></div>${inner}`;
 }
 function knownView(){
