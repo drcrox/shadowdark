@@ -2667,6 +2667,8 @@ function knownBody(k){
     if(h){ close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; open = true; return; }
     const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
     if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="#" data-a="imgOpen" data-v="${src}"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
+    const hd = /^\s*#{1,6}\s+(.+)$/.exec(raw);
+    if(hd){ out += `<div class="kp kh"><strong>${link(esc(hd[1].trim()))}</strong></div>`; return; }
     const m = /^([ \t]*)[-*] +(.*)$/.exec(raw);
     if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; out += `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; return; }
     const ind = (/^\t*/.exec(raw)[0].length);
@@ -2702,13 +2704,17 @@ function knownIndex(){
   if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
   const groups = {}, top = []; all.forEach(k => { const c = String(k.cat||'').trim(); if(!c || c.toLowerCase()==='general'){ top.push(k); return; } (groups[c] = groups[c] || []).push(k); });
   const names = Object.keys(groups).sort((x,y) => x.localeCompare(y));
-  const row = k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
-        <span>${esc(k.title)||'Untitled'}</span></a>`;
+  let eo = {}; try{ eo = JSON.parse(ssGet('sd-eopen') || '{}'); }catch(e){}
+  const entry = k => {
+    const back = (db.known||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
+    return `<details class="kdet kentry" data-id="${esc(k.id)}"${eo[k.id] ? ' open' : ''} data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}"><summary>${esc(k.title)||'Untitled'}</summary><div class="kdbody">${knownBody(k)}
+      ${back.length ? `<div class="chline" style="margin-top:.5rem">See also: ${back.map(x => `<a class="klink" href="#" data-a="knOpen" data-v="${esc(x.id)}">${esc(x.title)}</a>`).join(', ')}</div>` : ''}
+      ${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button><button class="btn sm ghost" data-a="knDel" data-v="${esc(k.id)}">Remove</button></div>` : ''}</div></details>`;
+  };
   let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
   return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
     <div id="kgroups">${top.map(k => `<div class="kinline" data-s="${esc((k.title+' '+(k.text||'')).toLowerCase())}"><details class="ktopd"><summary class="ktops"><span class="kcar"></span>${esc(k.title).toUpperCase()||'UNTITLED'}</summary><div class="ktopb">${knownBody(k)}${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button></div>` : ''}</div></details></div>`).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
-      ${groups[n].map(k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
-        <span>${esc(k.title)||'Untitled'}</span></a>`).join('')}</div>`).join('')}</div>
+      ${groups[n].map(entry).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
 }
 function knownPage(k){
@@ -2760,18 +2766,25 @@ document.addEventListener('input', e => {
     const q = el.value.trim().toLowerCase(); let any = false;
     const kg = document.getElementById('kgroups'); if(kg) kg.classList.toggle('searching', !!q);
     document.querySelectorAll('#kgroups .kinline').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
-    document.querySelectorAll('#kgroups .krow').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
-    document.querySelectorAll('#kgroups .kgroup').forEach(g => { g.style.display = [...g.querySelectorAll('.krow')].some(r => r.style.display !== 'none') ? '' : 'none'; });
+    document.querySelectorAll('#kgroups .kentry').forEach(r => { const m = !q || r.dataset.s.includes(q); r.style.display = m ? '' : 'none'; if(m) any = true; });
+    document.querySelectorAll('#kgroups .kgroup').forEach(g => { g.style.display = [...g.querySelectorAll('.kentry')].some(r => r.style.display !== 'none') ? '' : 'none'; });
     const n = document.getElementById('knone'); if(n) n.style.display = any ? 'none' : '';
     return;
   }
   if(!ui.pknown || !el.name || !el.closest || !el.closest('form[data-f=pknown]')) return;
   ui.pknown[el.name] = el.value;
 }, true);
+document.addEventListener('toggle', e => { const d = e.target; if(!d.classList || !d.classList.contains('kentry')) return;
+  let eo = {}; try{ eo = JSON.parse(ssGet('sd-eopen') || '{}'); }catch(x){}
+  if(d.open) eo[d.dataset.id] = 1; else delete eo[d.dataset.id]; ssSet('sd-eopen', JSON.stringify(eo)); }, true);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
-  if(a === 'knOpen'){ e.preventDefault(); ui.kopen = t.dataset.v; render(); window.scrollTo(0,0); return; }
+  if(a === 'knOpen'){ e.preventDefault(); const k = (db.known||[]).find(x => x.id === t.dataset.v); if(!k) return;
+    let eo = {}, go = {}; try{ eo = JSON.parse(ssGet('sd-eopen') || '{}'); go = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(x){}
+    eo[k.id] = 1; const c = String(k.cat||'').trim(); if(c && c.toLowerCase() !== 'general') go[c] = 1;
+    ssSet('sd-eopen', JSON.stringify(eo)); ssSet('sd-kopen', JSON.stringify(go)); ui.kopen = null; render();
+    const el = document.querySelector('.kentry[data-id="' + k.id + '"]'); if(el) el.scrollIntoView({block:'center'}); return; }
   if(a === 'wikiTab'){ e.preventDefault(); ui.wtab = t.dataset.v; ui.kopen = null; ssSet('sd-wtab', ui.wtab); render(); window.scrollTo(0,0); return; }
   if(a === 'rumFold'){ e.preventDefault(); let st = {}; try{ st = JSON.parse(ssGet('sd-ropen') || '{}'); }catch(x){}
     if(st[t.dataset.v]) delete st[t.dataset.v]; else st[t.dataset.v] = 1; ssSet('sd-ropen', JSON.stringify(st));

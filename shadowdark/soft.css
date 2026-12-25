@@ -229,3 +229,4 @@ html body .ktopd[open]>.ktops .kcar::before{content:'\25BE'}
 #imgview .ivscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;padding:0 .4rem .8rem}
 #imgview img{display:block;width:100%;height:auto;max-width:none;margin:0 auto}
 body.ivopen{overflow:hidden}
+.kp.kh{margin-top:.7rem}
