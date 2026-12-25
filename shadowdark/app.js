@@ -2633,21 +2633,33 @@ function knownBody(k){
     return e ? `<a class="klink" href="#" data-a="knOpen" data-v="${esc(e.id)}">${t}</a>` : `<span class="${isGM() ? 'klink miss' : ''}">${t}</span>`;
   });
   /* notes written in Obsidian: "- item" lines (indented by tabs) become bullets, blank lines become gaps */
-  return String(k.text||'').split('\n').map(raw => {
+  /* numbered headings like "1. **Title**" become tap-to-open sections; the indented lines under each are the answer */
+  let out = '', open = false;
+  const close = () => { if(open){ out += '</div></details>'; open = false; } };
+  String(k.text||'').split('\n').forEach(raw => {
+    const h = /^\s*(\d+)\.\s+\*\*(.+?)\*\*\s*$/.exec(raw);
+    if(h){ close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; open = true; return; }
+    const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
+    if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="${src}" target="_blank" rel="noopener"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
     const m = /^([ \t]*)[-*] +(.*)$/.exec(raw);
-    if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; return `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; }
+    if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; out += `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; return; }
     const ind = (/^\t*/.exec(raw)[0].length);
-    return raw.trim() ? `<div class="kp"${ind ? ` style="margin-left:${Math.min(ind,2)*.9}rem"` : ''}>${link(esc(raw.trim()))}</div>` : '<div class="kgap"></div>';
-  }).join('');
+    if(open && raw.trim() && !ind) close();
+    out += raw.trim() ? `<div class="kp"${ind && !open ? ` style="margin-left:${Math.min(ind,2)*.9}rem"` : ''}>${link(esc(raw.trim()))}</div>` : '<div class="kgap"></div>';
+  });
+  close();
+  return out;
 }
 function knownIndex(){
   const all = (db.known || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title)));
   if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
-  const groups = {}; all.forEach(k => { const c = String(k.cat||'').trim() || 'General'; (groups[c] = groups[c] || []).push(k); });
-  const names = Object.keys(groups).sort((x,y) => x==='General' ? -1 : y==='General' ? 1 : x.localeCompare(y));
+  const groups = {}, top = []; all.forEach(k => { const c = String(k.cat||'').trim(); if(!c || c.toLowerCase()==='general'){ top.push(k); return; } (groups[c] = groups[c] || []).push(k); });
+  const names = Object.keys(groups).sort((x,y) => x.localeCompare(y));
+  const row = k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
+        <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`;
   let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
   return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
-    <div id="kgroups">${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
+    <div id="kgroups">${top.map(row).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
       ${groups[n].map(k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
         <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
