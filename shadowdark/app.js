@@ -2660,17 +2660,17 @@ function knownBody(k, depth){ depth = depth || 0;
   });
   /* notes written in Obsidian: "- item" lines (indented by tabs) become bullets, blank lines become gaps */
   /* numbered headings like "1. **Title**" become tap-to-open sections; the indented lines under each are the answer */
-  let out = '', open = false, emb = '';
+  let out = '', open = false, emb = '', hsec = false;
   const close = () => { if(open){ out += emb + '</div></details>'; open = false; emb = ''; } };
   String(k.text||'').split('\n').forEach(raw => {
     const h = /^\s*(\d+)\.\s+\*\*(.+?)\*\*\s*$/.exec(raw);
-    if(h){ close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; open = true; return; }
+    if(h){ close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; open = true; hsec = false; return; }
     const hd = /^\s*#{1,6}\s+(.+)$/.exec(raw);
     if(hd && !depth){
       close(); const raw2 = hd[1].trim(); const lk = /\[\[(.+?)\]\]/.exec(raw2);
       const title = raw2.replace(/\[\[(.+?)\]\]/g,'$1').replace(/\*\*/g,'').trim();
       const e = lk ? knownBy(lk[1]) : null; emb = (e && e.id !== k.id) ? `<div class="kemb">${knownBody(e, 1)}</div>` : '';
-      out += `<details class="kdet"><summary>${esc(title)}</summary><div class="kdbody">`; open = true; return; }
+      out += `<details class="kdet"><summary>${esc(title)}</summary><div class="kdbody">`; open = true; hsec = true; return; }
     const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
     if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="#" data-a="imgOpen" data-v="${src}"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
     const hd2 = /^\s*#{1,6}\s+(.+)$/.exec(raw);
@@ -2679,7 +2679,7 @@ function knownBody(k, depth){ depth = depth || 0;
     if(m && open && m[1].replace(/ {4}/g,'\t').length <= 1){ out += `<div class="kp">${link(esc(m[2]))}</div>`; return; }
     if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; out += `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; return; }
     const ind = (/^\t*/.exec(raw)[0].length);
-    if(open && raw.trim() && !ind) close();
+    if(open && !hsec && raw.trim() && !ind) close();
     out += raw.trim() ? `<div class="kp"${ind && !open ? ` style="margin-left:${Math.min(ind,2)*.9}rem"` : ''}>${link(esc(raw.trim()))}</div>` : '<div class="kgap"></div>';
   });
   close();
