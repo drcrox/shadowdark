@@ -58,7 +58,7 @@ function view(){
     <p>Your account for <b>${esc(st.email)}</b> is ready. Log in with that email
        and the password you just chose.</p>
     <p class="small muted">Your phone number is visible only to the GM.</p>
-    <p class="small muted">Once you are in, Home asks you to turn on notifications for crawl alerts. On iPhone,
+    <p class="small muted">Once you are in, Home asks you to turn on notifications for session alerts. On iPhone,
        first tap Share, then Add to Home Screen, and open Shadowdark from that icon.</p>
     <p><a class="btn" href="index.html">Go to login</a></p></div>` : `<div class="card">
     <h2 class="ptitle">Request sent</h2>
@@ -66,7 +66,7 @@ function view(){
        can log in with that email and the password you just chose.</p>
     <p class="small muted">Your phone number and availability go to the GM with
        this request, and onto your profile when you are approved.</p>
-    <p class="small muted">Once you are in, Home asks you to turn on notifications for crawl alerts. On iPhone,
+    <p class="small muted">Once you are in, Home asks you to turn on notifications for session alerts. On iPhone,
        first tap Share, then Add to Home Screen, and open Shadowdark from that icon.</p>
     <p><a class="btn" href="index.html">Back to login</a></p></div>`;
 

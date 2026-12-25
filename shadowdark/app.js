@@ -3,7 +3,7 @@ const CFG = {
   siteUrl: 'https://your-site.example',
   siteName: 'Shadowdark',
   artTitle: 'Shadowdark',          // big ASCII-art banner text
-  subtitle: 'Crawl Net v1.0',
+  subtitle: 'Session Net v1.0',
   gmEmail: 'dr.crox.gm@gmail.com',
   vapidKey: 'BHYA8l7xMqWx7YClEQUTWn0ixOTvVvOvJscv9yZ8ezeBMllmH0jtaBTfCsrRwOnV2ju7WvVD7r6r3-WDCOWVEU4',   // public push key, safe in the page
   supabaseUrl: 'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
@@ -72,9 +72,9 @@ function merge(R, L, me, base){
   out.events = [...em.values()].filter(e => !out.tomb.events.includes(e.id));
   out.events.forEach(e => { e.signups = (e.signups||[]).filter(x => !out.tomb.users.includes(x.owner)); });
   out.tomb.users.forEach(em => { delete out.pavail[em]; });
-  /* Everything the old merge doesn't know about (rumors, crawls, availability, game calendar...):
+  /* Everything the old merge doesn't know about (rumors, sessions, availability, game calendar...):
      three-way against what we last loaded. If we changed it here, ours wins; otherwise the
-     server's copy stands. Keyed maps (crawls, availability) are merged entry by entry. */
+     server's copy stands. Keyed maps (sessions, availability) are merged entry by entry. */
   const B = base || {}, HANDLED = ['users','chars','events','allowed','avail','pavail','tomb','map','session','gm'];
   const J = x => JSON.stringify(x === undefined ? null : x);
   const ENTRY = ['ev2','rec','av2'];
@@ -208,7 +208,7 @@ const PARTS = [
 ];
 const partIdx = k => PARTS.findIndex(p=>p.k===k);
 const partLabel = k => (PARTS.find(p=>p.k===k)||{label:''}).label;
-/* ---- crawl times: stored as a UTC instant (ts), shown in each viewer's own time zone ---- */
+/* ---- session times: stored as a UTC instant (ts), shown in each viewer's own time zone ---- */
 const PART_HOURS = {m:[6,7,8,9,10,11], a:[12,13,14,15,16], e:[17,18,19,20,21], n:[22,23,0,1,2,3,4,5]};
 const partOfHour = h => Object.keys(PART_HOURS).find(k=>PART_HOURS[k].includes(h));
 const myTz = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } };
@@ -333,7 +333,7 @@ function render(){
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
   if((PAGE==='map'||PAGE==='members') && !isRealGM()){ location.replace('calendar.html'); return; }   /* GM-only pages */
-  { const T = {home:'Home',calendar:'Calendar',crawls:'Crawls',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  { const T = {home:'Home',calendar:'Calendar',crawls:'Sessions',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
@@ -457,11 +457,11 @@ function calendarView(){
       ${ui.calEdit?`<p class="small" style="margin:.2rem 0">${isGM()?'Click a band to open that part of the day for games, or a day number to toggle the whole day.':'Click a band for each part of the day you are free, or a day number to toggle the whole day.'}</p>`:''}
       ${monthGrid(ui.calEdit?'avail':'cal')}
       <div class="legend">${partsLegend}</div>
-      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #a4a4a4"></i>GM available</span><span><i class="sw bx" style="background:#262626;border:2px solid #a4a4a4"></i>highlighted: GM available and 3+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #e6e6e6"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #f7f7f7"></i>match: GM available and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #878787"></i>crawl (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #e6e6e6"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c4c4c4"></i>1 seat left</span><span><i class="sw bx" style="background:#454545;border:1px dashed #e6e6e6"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #6e6e6e"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
-      <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a crawl'}</span></div>
+      <div class="legend"><span><i class="sw bx" style="background:transparent;border:2px solid #a4a4a4"></i>GM available</span><span><i class="sw bx" style="background:#262626;border:2px solid #a4a4a4"></i>highlighted: GM available and 3+ players free</span>${isGM()?'':'<span><i class="sw bx" style="background:transparent;border:2px solid #e6e6e6"></i>you are free</span><span><i class="sw bx" style="background:transparent;border:2px solid #f7f7f7"></i>match: GM available and you are free</span>'}<span><i class="sw bx" style="background:transparent;border:1px dashed #878787"></i>session (time, filled/total)</span><span><i class="sw bx" style="background:transparent;border:1px dashed #e6e6e6"></i>2 seats left</span><span><i class="sw bx" style="background:transparent;border:1px dashed #c4c4c4"></i>1 seat left</span><span><i class="sw bx" style="background:#454545;border:1px dashed #e6e6e6"></i>full</span><span><i class="sw bx" style="background:transparent;border:1px dashed #6e6e6e"></i>players free, GM unavailable</span><span style="color:var(--cyan)">number = players free</span></div>
+      <div class="legend"><span>${isGM()?'<b>GM:</b> click a day to open or close its parts':'Click a day to mark when you are free, or to start or join a session'}</span></div>
     </div>
     <div>
-      <div class="card" id="daypanel">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see crawls${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
+      <div class="card" id="daypanel">${ui.sel ? dayPanel(ui.sel) : `<h3>Select a day</h3><p class="muted">Click a day on the calendar to see sessions${isGM()?' and set your availability':' or propose one'}.</p>`}</div>
       <div class="card" style="margin-top:1rem"><h3>System info</h3>${sysInfo()}</div>
     </div>
   </div>`;
@@ -488,7 +488,7 @@ function availView(){
   <div class="card"><h3>${gm?'Who is free on your open days':'Game days'}</h3>
     ${upcoming.length ? upcoming.map(d=>`<div class="small" style="margin:.5rem 0"><a href="#" data-a="day" data-d="${d}" data-go="calendar">${esc(longDate(d))}</a><br>${
       PARTS.filter(p=>has(db.avail,d,p.k)).map(p=>{const n=freePlayers(d,p.k), ev=eventsOn(d).filter(e=>e.part===p.k).length;
-        return `<b>${p.label}:</b> ${n.length?`${n.length} free (${esc(n.map(u=>u.name).join(', '))})`:'<span class="muted">nobody yet</span>'}${ev?` <span class="muted">· ${ev} crawl${ev>1?'s':''}</span>`:''}`;}).join('<br>')}</div>`).join('') : '<p class="muted small">The GM has not opened any upcoming days yet.</p>'}
+        return `<b>${p.label}:</b> ${n.length?`${n.length} free (${esc(n.map(u=>u.name).join(', '))})`:'<span class="muted">nobody yet</span>'}${ev?` <span class="muted">· ${ev} session${ev>1?'s':''}</span>`:''}`;}).join('<br>')}</div>`).join('') : '<p class="muted small">The GM has not opened any upcoming days yet.</p>'}
   </div></div>`;
 }
 
@@ -498,7 +498,7 @@ function profileCard(){
     <form data-f="settings">
       <label>Display name</label><input name="name" value="${esc(u.name)}" required>
       <label>Phone number (optional)</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="555-123-4567" value="${esc(u.phone||'')}">
-      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other users (on crawl sign-ups and the member list)</label>
+      <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showPhone" value="1" style="width:auto;min-height:0" ${u.showPhone?'checked':''}> Show my number to other users (on session sign-ups and the member list)</label>
       <label style="display:flex;gap:.6rem;align-items:center;margin:.6rem 0"><input type="checkbox" name="showEmail" value="1" style="width:auto;min-height:0" ${u.showEmail?'checked':''}> Show my email to other players</label>
       <p><button class="btn" type="submit">Save</button>${ui.msg==='Saved.'?' <span class="small"> display name updated: '+esc(u.name)+'</span>':''}</p>
     </form>
@@ -560,7 +560,7 @@ function availEditor(){
   let n=0; for(let d=0;d<7;d++) for(let b=0;b<8;b++) if(avFree(d,b,dates)) n++;
   let h='<div class="card av">'+artTitle('My availability')
     +'<div class="avsub">When you are free to play. The GM sees this on the calendar '
-    +'and schedules crawls into it.</div>'
+    +'and schedules sessions into it.</div>'
     +'<div class="row avrow">'
     +'<button class="btn'+(!wk?' on':'')+'" data-a="avMode" data-v="usual">My usual week</button>'
     +'<button class="btn'+( wk?' on':'')+'" data-a="avMode" data-v="week">A specific week</button>'
@@ -644,10 +644,10 @@ function schedForm(){
     return `<div style="margin:1.1rem 0 .3rem;color:var(--white);letter-spacing:.06em"><b>${esc(new Date(y,mo-1,1).toLocaleDateString(undefined,{month:'long'}).toUpperCase())} ${y}:</b></div>
     ${evs.filter(e=>e.date.slice(0,7)===m).map(e=>{ const mine = e.signups.some(x=>x.owner===db.session), full = e.signups.length>=e.max, d = parseYmd(e.date);
       return `<div style="margin:.45rem 0"><a href="#" data-a="day" data-go="calendar" data-d="${e.date}">${esc(d.toLocaleDateString(undefined,{month:'short'}))} ${d.getDate()}</a> @ <b style="color:#c4c4c4">${esc(evTime(e,true))}</b> · <b>${esc(e.title)}</b> <span class="muted">(${e.signups.length}/${e.max})</span>${mine?' <span class="badge">you</span>':''}
-        <div class="small muted">${esc(e.location||'Location TBD')} · ${mine?'you are in':full?'full':'open'}${e.signups.length?' · '+e.signups.map(x=>{const c=charById(x.charId);return esc(c?c.name:'(deleted)')}).join(', '):''}</div></div>`}).join('')}`}).join('') : '<p class="muted">No crawls scheduled yet. Pick a day on the calendar to propose one.</p>';
+        <div class="small muted">${esc(e.location||'Location TBD')} · ${mine?'you are in':full?'full':'open'}${e.signups.length?' · '+e.signups.map(x=>{const c=charById(x.charId);return esc(c?c.name:'(deleted)')}).join(', '):''}</div></div>`}).join('')}`}).join('') : '<p class="muted">No sessions scheduled yet. Pick a day on the calendar to propose one.</p>';
   const openDates = Object.keys(db.avail).filter(d=>d>=todayStr() && PARTS.some(p=>has(db.avail,d,p.k))).sort(), dr = ui.schedDraft || {};
   const sd = openDates.includes(ui.schedDate) ? ui.schedDate : openDates[0], sparts = sd ? PARTS.filter(p=>has(db.avail,sd,p.k)) : [], mine = myChars();
-  const form = !ui.sched ? '' : (!openDates.length && !isGM()) ? '<p class="small muted">The GM hasn\'t opened any days yet. Crawls can only be scheduled on days the GM has marked open.</p>' :
+  const form = !ui.sched ? '' : (!openDates.length && !isGM()) ? '<p class="small muted">The GM hasn\'t opened any days yet. Sessions can only be scheduled on days the GM has marked open.</p>' :
     `<form data-f="newEvent" style="margin:.6rem 0;border:1px dashed #454545;padding:.6rem">
       <label>Date</label>${isGM()?`<input type="date" name="date" required min="${todayStr()}" value="${esc(sd||todayStr())}">`:`<select name="date" data-a="schedDate">${openDates.map(d=>`<option value="${d}"${d===sd?' selected':''}>${esc(longDate(d))}</option>`).join('')}</select>`}
       <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt" value="${esc(dr.title||'')}">
@@ -657,7 +657,7 @@ function schedForm(){
       <label>Target / location</label><input name="location" placeholder="Where are you heading?" value="${esc(dr.location||'')}">
       <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring...">${esc(dr.notes||'')}</textarea>
       <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}"${dr.char===c.id?' selected':''}>${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
-      <p><button class="btn" type="submit">Create crawl</button> <button class="btn ghost" type="button" data-a="schedToggle">Cancel</button></p></form>`;
+      <p><button class="btn" type="submit">Create session</button> <button class="btn ghost" type="button" data-a="schedToggle">Cancel</button></p></form>`;
   return form;
 }
 
@@ -671,13 +671,13 @@ function nextCrawlCard(){
       <div class="nc-title">${esc(n.title)}</div>
       <div class="small">${esc(n.location||'Location TBD')}</div>
       <div class="small" style="margin:.3rem 0">${n.signups.length}/${n.max} signed up${mine?' <span class="badge">you</span>':full?' · full':' · open'}${who?' <span class="muted">· '+who+'</span>':''}</div>
-      <div><button class="btn sm" data-a="day" data-d="${n.date}">${mine?'View / edit my signup':full?'View crawl':'Join this crawl'}</button></div>`;
+      <div><button class="btn sm" data-a="day" data-d="${n.date}">${mine?'View / edit my signup':full?'View session':'Join this session'}</button></div>`;
   } else {
-    head = `<p class="muted" style="margin:.3rem 0">No crawls scheduled yet. Pick an open day on the calendar below, or use the button to propose one.</p>`;
+    head = `<p class="muted" style="margin:.3rem 0">No sessions scheduled yet. Pick an open day on the calendar below, or use the button to propose one.</p>`;
   }
   const more = '';
-  return `<div class="card nc">${artTitle(n?'Next crawl':'Crawls')}${head}${more}
-    <div style="margin:.6rem 0 0"><button class="btn sm${ui.sched?' ghost':' ghost'}" data-a="schedToggle">${ui.sched?'Close form':'+ Schedule a crawl'}</button></div>${schedForm()}</div>`;
+  return `<div class="card nc">${artTitle(n?'Next session':'Sessions')}${head}${more}
+    <div style="margin:.6rem 0 0"><button class="btn sm${ui.sched?' ghost':' ghost'}" data-a="schedToggle">${ui.sched?'Close form':'+ Schedule a session'}</button></div>${schedForm()}</div>`;
 }
 /* ============ TEST USERS (GM only) ============ */
 const isRealGM = () => net.real === CFG.gmEmail;
@@ -707,19 +707,19 @@ function randomTestEvents(n){
   if(!tus.length) return 'Create test users first.';
   const slots = [], t0 = new Date();
   for(let i=0;i<42;i++){ const s = ymd(addDays(t0,i)); PARTS.forEach(p => { if(has(db.avail,s,p.k) && !db.events.some(e=>e.date===s && e.part===p.k)) slots.push({s,p}); }); }
-  if(!slots.length) return 'No free GM-available slots. Open some days on your own availability first: crawls can only go on GM-available slots.';
+  if(!slots.length) return 'No free GM-available slots. Open some days on your own availability first: sessions can only go on GM-available slots.';
   const chars = db.chars.filter(c => tus.some(u=>u.email===c.owner));
   let made = 0;
   while(made<n && slots.length){
     const {s,p} = slots.splice(Math.floor(Math.random()*slots.length),1)[0], hh = pick(PART_HOURS[p.k]), mm = pick([0,30]), dd = parseYmd(s);
     const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (p.k==='n' && hh<6 ? 1 : 0), hh, mm);
     const max = 3 + Math.floor(Math.random()*4), creator = pick(tus).email;
-    const ev = {id:uid(), date:s, part:p.k, ts:when.getTime(), tz:myTz(), title:'[TESTEE] '+pick(TEST_TITLES), location:pick(TEST_PLACES), max, notes:'Generated test crawl.', creator, signups:[], test:1};
+    const ev = {id:uid(), date:s, part:p.k, ts:when.getTime(), tz:myTz(), title:'[TESTEE] '+pick(TEST_TITLES), location:pick(TEST_PLACES), max, notes:'Generated test session.', creator, signups:[], test:1};
     const pool = [...chars].sort(()=>Math.random()-.5), want = Math.floor(Math.random()*(max+1));
     for(const c of pool){ if(ev.signups.length>=want) break; if(!ev.signups.some(x=>x.owner===c.owner)) ev.signups.push({charId:c.id, owner:c.owner}); }
     db.events.push(ev); made++;
   }
-  return made ? made+' test crawl'+(made>1?'s':'')+' created.' : 'No crawls created.';
+  return made ? made+' test session'+(made>1?'s':'')+' created.' : 'No sessions created.';
 }
 function clearTestData(){
   db.events.filter(e=>e.test).forEach(e => db.tomb.events.push(e.id));
@@ -760,8 +760,8 @@ function testUsersBlock(){
     ${rows}
     ${isGM()&&tus.length?`<div style="margin-top:1rem;color:var(--green);letter-spacing:.08em">-- RANDOM TEST DATA --</div>
       <form data-f="rndAvail" class="row" style="align-items:flex-end"><div><label>Test users' availability (next 4 weeks)</label><select name="d"><option value="0.25">Sparse</option><option value="0.45" selected>Normal</option><option value="0.7">Busy</option></select></div><button class="btn sm" style="flex:0" type="submit">Randomize</button></form>
-      <form data-f="rndEvents" class="row" style="align-items:flex-end"><div><label>Random crawls on GM-available slots</label><select name="n">${opts(1,10,3)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>
-      <p style="margin-top:.6rem"><button class="btn ghost sm" data-a="clearTestData">Clear test crawls and availability</button></p>`:''}
+      <form data-f="rndEvents" class="row" style="align-items:flex-end"><div><label>Random sessions on GM-available slots</label><select name="n">${opts(1,10,3)}</select></div><button class="btn sm" style="flex:0" type="submit">+ Create</button></form>
+      <p style="margin-top:.6rem"><button class="btn ghost sm" data-a="clearTestData">Clear test sessions and availability</button></p>`:''}
     ${isGM()&&tus.length?`<p style="margin-top:.8rem"><button class="btn danger sm" data-a="delAllTest">Delete all test users</button></p>`:''}</div>`;
 }
 function actBar(){
@@ -788,7 +788,7 @@ function membersView(){
 function sysInfo(){
   const up = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
   const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
-  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Crawlers',db.chars.length)}${row('Crawls',up.length+' upcoming')}${row('Next crawl',up[0]?longDate(up[0].date):'none yet')}</dl>`;
+  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Crawlers',db.chars.length)}${row('Sessions',up.length+' upcoming')}${row('Next session',up[0]?longDate(up[0].date):'none yet')}</dl>`;
 }
 function editEventForm(e){
   const gm = isGM(), openParts = PARTS.filter(p => has(db.avail,e.date,p.k));
@@ -827,16 +827,16 @@ function dayPanel(s){
       <div style="margin-top:.6rem">${
         past ? '' :
         signed ? `<button class="btn ghost sm" data-a="withdraw" data-e="${e.id}">Withdraw ${esc((charById(signed.charId)||{}).name||'')}</button>` :
-        full ? '<span class="muted small">This crawl is full.</span>' :
+        full ? '<span class="muted small">This session is full.</span>' :
         !free.length ? '<span class="muted small">Create a character first to sign up.</span>' :
         `<form data-f="signup" data-e="${e.id}" class="row" style="align-items:center"><select name="char">${free.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select><button class="btn sm" style="flex:0">Sign up</button></form>`
       }
-      ${(gm||e.creator===db.session)&&!past?`<div class="hxrow" style="margin-top:.5rem"><button class="btn warn sm" data-a="editEvent" data-e="${e.id}">${ui.evEdit===e.id?'Close editor':'Edit crawl'}</button><button class="btn danger sm" data-a="cancelEvent" data-e="${e.id}">Cancel crawl</button></div>`:''}
+      ${(gm||e.creator===db.session)&&!past?`<div class="hxrow" style="margin-top:.5rem"><button class="btn warn sm" data-a="editEvent" data-e="${e.id}">${ui.evEdit===e.id?'Close editor':'Edit session'}</button><button class="btn danger sm" data-a="cancelEvent" data-e="${e.id}">Cancel session</button></div>`:''}
       ${ui.evEdit===e.id&&(gm||e.creator===db.session)&&!past?editEventForm(e):''}</div>
     </div>`;
   }).join('');
   if((openParts.length || gm) && !past){
-    h += `<details ${evs.length?'':'open'} style="margin-top:.75rem"><summary>Propose a crawl this day</summary>
+    h += `<details ${evs.length?'':'open'} style="margin-top:.75rem"><summary>Propose a session this day</summary>
       <form data-f="newEvent" data-d="${s}">
         <label>Title</label><input name="title" required placeholder="e.g. Delve into the Drowned Crypt">
         <div class="row"><div><label>Start time <span class="small">(24h, ${esc(myTz()||'your time zone')})</span></label><select name="time">${timeOptions(gm?PARTS:openParts)}</select></div>
@@ -845,9 +845,9 @@ function dayPanel(s){
         <label>Target / location</label><input name="location" placeholder="Where are you heading?">
         <label>Notes</label><textarea name="notes" placeholder="Goals, what to bring..."></textarea>
         <label>Join with (optional)</label><select name="char"><option value="">— don't sign up yet —</option>${mine.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.class&&c.class!=='None'?esc(c.class)+' ':''}${c.level})</option>`).join('')}</select>
-        <p><button class="btn" type="submit">Create crawl</button></p></form></details>`;
+        <p><button class="btn" type="submit">Create session</button></p></form></details>`;
   } else if(!openParts.length && !past && !gm) {
-    h += '<p class="muted small">Crawls can only be proposed on parts of the day the GM has opened.</p>';
+    h += '<p class="muted small">Sessions can only be proposed on parts of the day the GM has opened.</p>';
   }
   return h;
 }
@@ -902,7 +902,7 @@ function charsView(){
     <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
     <div class="chars">${gmChars.map(c=>charCard(c)).join('')}</div></div>` : ''}
   ${charPop()}
-  ${(mine.length || gmChars.length || isGM()) ? '' : '<div class="card muted">No characters yet. Create one to sign up for crawls.</div>'}
+  ${(mine.length || gmChars.length || isGM()) ? '' : '<div class="card muted">No characters yet. Create one to sign up for sessions.</div>'}
   ${rows.map(u=>rosterRow(u)).join('')}
   ${orphans.length ? `<div class="rost"><div class="rhead"><div class="rname">Unclaimed</div>
       <div class="rstats"><span><b>${orphans.length}</b><i>characters</i></span></div><div class="rtog"></div></div>
@@ -1574,8 +1574,8 @@ document.addEventListener('click', e => {
   if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return;
   const a = t.dataset.a;
   if(t.tagName==='A') e.preventDefault();
-  /* GM-only actions: map editing, scheduling and editing crawls, test members. Players only
-     touch their own profile, availability, characters and their own crawl seat. */
+  /* GM-only actions: map editing, scheduling and editing sessions, test members. Players only
+     touch their own profile, availability, characters and their own session seat. */
   if(/^(hex|map|lyr|paint|art|tile|sched|calEdit|editEvent|cancelEvent|actAs|delTest|delAllTest|clearTestData)/.test(a) && !isGM() && a!=='unAct') return;
   if(a==='resetPw'){
     const em=t.dataset.e;
@@ -1704,14 +1704,14 @@ document.addEventListener('click', e => {
   else if(a==='calEdit'){ ui.calEdit = !ui.calEdit; }
   else if(a==='reqOk'||a==='reqNo'){ resolveReq(t.dataset.r, a==='reqOk'); return; }
   else if(a==='unAct'){ if(!isRealGM()) return; ui.actAs = null; ssSet('sd-actas',null); db.session = net.real; ui.editing = null; ui.sel = null; go('profile.html?tab=users'); return; }
-  else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test crawls and test availability cleared.'; }
+  else if(a==='clearTestData'){ if(!isGM()) return; clearTestData(); ui.msg = 'Test sessions and test availability cleared.'; }
   else if(a==='delTest'){ if(!isGM()) return; deleteTestUser(t.dataset.e); }
   else if(a==='delAllTest'){ if(!isGM()) return; db.users.filter(u=>u.test).map(u=>u.email).forEach(deleteTestUser); }
   else if(a==='removeMember'){ if(!isGM()) return; const em = t.dataset.e; if(em===CFG.gmEmail) return; db.allowed = db.allowed.filter(x=>x!==em); delete db.pavail[em]; }
   else if(a==='withdraw'){ const ev = db.events.find(x=>x.id===t.dataset.e); ev.signups = ev.signups.filter(x=>x.owner!==db.session); save(); }
   else if(a==='editEvent'){ ui.evEdit = (ui.evEdit===t.dataset.e) ? null : t.dataset.e; }
   else if(a==='editEventCancel'){ ui.evEdit = null; }
-  else if(a==='cancelEvent'){ if(!confirm('Cancel this crawl for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
+  else if(a==='cancelEvent'){ if(!confirm('Cancel this session for everyone?')) return; db.events = db.events.filter(x=>x.id!==t.dataset.e); db.tomb.events.push(t.dataset.e); save(); }
   else if(a==='newRolled'){ return; /* the GM adds characters, from Roster */ }
   else if(a==='rollRand'){ if(!ui.editing) return; const _k = ui.editing; ui.editing = ensureChar({...rollRandomChar(+t.dataset.lv), id:_k.id, owner:_k.owner}, true); }
   else if(a==='newChar'){ return; /* the GM adds characters, from Roster */ }
@@ -1727,7 +1727,7 @@ document.addEventListener('click', e => {
     if(!fc || (fc.owner!==db.session && !isGM())) return;
     delete fc.lost; delete fc.lostBy;
   }
-  else if(a==='delChar'){ const dc = charById(t.dataset.c); if(!dc || !isGM()) return; if(!confirm('Delete this character and remove them from any crawls?')) return;
+  else if(a==='delChar'){ const dc = charById(t.dataset.c); if(!dc || !isGM()) return; if(!confirm('Delete this character and remove them from any sessions?')) return;
     const id = t.dataset.c; db.tomb.chars.push(id); db.chars = db.chars.filter(c=>c.id!==id); db.events.forEach(ev=>ev.signups = ev.signups.filter(s=>s.charId!==id)); save(); }
   save(); render();
 });
@@ -1805,7 +1805,7 @@ document.addEventListener('submit', e => {
     const when = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + (pk==='n' && hh<6 ? 1 : 0), hh, mm||0);
     const ev = {id:uid(), date:dateStr, part:pk, ts:when.getTime(), tz:myTz(), title:v.title.trim(), location:v.location.trim(), max:Math.max(1,+v.max||5), notes:v.notes.trim(), creator:db.session, signups:[]};
     if(v.char) ev.signups.push({charId:v.char, owner:db.session});
-    db.events.push(ev); ui.msg = 'Crawl created.'; ui.sched = false; ui.schedDraft = null;
+    db.events.push(ev); ui.msg = 'Session created.'; ui.sched = false; ui.schedDraft = null;
   }
   else if(kind==='editEvent'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
@@ -1818,7 +1818,7 @@ document.addEventListener('submit', e => {
     ev.title = String(v.title||'').trim() || ev.title; ev.location = String(v.location||'').trim(); ev.notes = String(v.notes||'').trim();
     ev.max = want; ev.date = dateStr; ev.part = pk; ev.ts = when.getTime(); ev.tz = myTz();
     ev.editedBy = db.session; ev.editedAt = Date.now();
-    ui.evEdit = null; ui.msg = 'Crawl updated.';
+    ui.evEdit = null; ui.msg = 'Session updated.';
   }
   else if(kind==='signup'){
     const ev = db.events.find(x=>x.id===f.dataset.e);
@@ -2020,7 +2020,7 @@ function upcomingBox(){
       <span class="upt">${esc(evTime(e,true))}</span>${seats}
       <span class="upn">${esc(e.title)}${e.location?` <span class="muted">· ${esc(e.location)}</span>`:''}${mine?' <span class="badge">you</span>':''}${i===0?' <span class="upnx">next</span>':''}</span></div>`;
   }).join('');
-  return `<div class="card upc"><h3>Upcoming crawls</h3><div class="upl">${rows}</div>
+  return `<div class="card upc"><h3>Upcoming sessions</h3><div class="upl">${rows}</div>
     <p class="small muted" style="margin:.5rem 0 0">${evs.length} scheduled. Times are in your time zone — tap a date to open it.</p></div>`;
 }
 
@@ -2422,7 +2422,7 @@ document.addEventListener('input', e => {
 
 
 /* ============ RUMORS ============
-   The GM posts rumors; every crawl starts from one. Scheduling happens on the
+   The GM posts rumors; every session starts from one. Scheduling happens on the
    calendar (calendar.html?rumor=ID), in slots the GM has marked free. */
 const todayYmd = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const rumorLive = r => !r.retired && !(r.expires && r.expires < todayYmd());
@@ -2447,7 +2447,7 @@ function rumorCard(r){
     <div class="rbody"><div class="chline">${tags.join(' <i>&middot;</i> ')}</div>
     ${String(r.text||'').trim() ? `<div class="rtext">${esc(r.text).replace(/\n/g,'<br>')}</div>` : ''}
     ${crawls ? `<ul class="rcrawls">${crawls}</ul>` : ''}
-    <div class="cs-acts">${live ? `<a class="btn" href="calendar.html?rumor=${encodeURIComponent(r.id)}">Schedule a crawl</a>` : ''}
+    <div class="cs-acts">${live ? `<a class="btn" href="calendar.html?rumor=${encodeURIComponent(r.id)}">Schedule a session</a>` : ''}
       ${gm ? `<button class="btn sm ghost" data-a="rumEdit" data-v="${esc(r.id)}">Edit</button>
         ${r.retired ? '' : `<button class="btn sm ghost" data-a="rumRetire" data-v="${esc(r.id)}">Retire</button>`}` : ''}</div></div>
   </div>`;
@@ -2508,7 +2508,7 @@ function notifyCard(){
     : s === 'unsupported' ? 'Not available here. On iPhone, add the site to your Home Screen first and open it from there.'
     : 'Checking...';
   return `<div class="card" style="margin-top:1rem">${artTitle('Notifications')}
-    <p class="small muted">${isRealGM() ? 'Push alerts for this device: new access requests, and crawls going on, full, short of players or cancelled, plus reminders.' : 'Push alerts for this device: when a crawl you joined goes on, fills, falls short of players or is cancelled, plus reminders 24 hours and 2 hours before.'}</p>
+    <p class="small muted">${isRealGM() ? 'Push alerts for this device: new access requests, and sessions going on, full, short of players or cancelled, plus reminders.' : 'Push alerts for this device: when a session you joined goes on, fills, falls short of players or is cancelled, plus reminders 24 hours and 2 hours before.'}</p>
     <p class="small" id="pushnote">${ui.pushNote ? esc(ui.pushNote) : esc(line)}</p>
     <div class="row">${s === 'off' ? '<div style="flex:0 0 auto"><button class="btn" data-a="pushOn">Turn on</button></div>' : ''}
     ${s === 'on' ? '<div style="flex:0 0 auto"><button class="btn" data-a="pushTest">Send test</button></div><div style="flex:0 0 auto"><button class="btn ghost" data-a="pushOff">Turn off</button></div>' : ''}</div></div>`;
@@ -2559,9 +2559,9 @@ function nextCrawlBlock(){
   const names = seats.map(em => { const u = db.users.find(x => x.email === em); return u ? u.name : String(em).split('@')[0]; });
   const mine = seats.includes(db.session), full = seats.length >= max;
   const status = seats.length < 3 ? 'needs ' + (3 - seats.length) + ' more to run' : full ? 'full' : 'on';
-  return `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
+  return `<div class="card nextcrawl"><div class="lab">NEXT SESSION</div>
     <b>${esc(shortDate(d))} &middot; ${rHHMM(RBLOCKS[+b])}</b>
-    <div class="nct">${esc(r ? r.title : e.title || 'Crawl')}${r && r.where ? ' <i>&middot; ' + esc(r.where) + '</i>' : ''}</div>
+    <div class="nct">${esc(r ? r.title : e.title || 'Session')}${r && r.where ? ' <i>&middot; ' + esc(r.where) + '</i>' : ''}</div>
     ${e.online ? '<div class="chline">Online</div>' : e.place ? '<div class="chline">Meet at ' + esc(e.place) + '</div>' : ''}
     <div class="chline">${seats.length}/${max} &middot; ${status}${names.length ? ' &middot; ' + esc(names.join(', ')) : ''}</div>
     ${isGM() ? '' : `<div class="cs-acts">${mine ? `<button class="btn sm ghost" data-a="rumSeat" data-k="${esc(k)}">Leave</button> <span class="muted small">you're on it</span>`
@@ -2579,8 +2579,8 @@ function pushPrompt(){
   let skipped = !!ui.pushSkipped; try{ skipped = skipped || localStorage.getItem('sd-push-skip') === '1'; }catch(e){}
   if(skipped) return '';
   if(s === 'off') return `<div class="card pushcard"><div class="lab">NOTIFICATIONS</div>
-    <b>Get crawl alerts on this device</b>
-    <div class="chline">We ping you when a crawl you joined goes on, fills up or is cancelled, and 24 hours and 2 hours before it starts.</div>
+    <b>Get session alerts on this device</b>
+    <div class="chline">We ping you when a session you joined goes on, fills up or is cancelled, and 24 hours and 2 hours before it starts.</div>
     <div class="cs-acts"><button class="btn sm" data-a="pushOn">Turn on</button><button class="btn sm ghost" data-a="pushSkip">Not now</button></div></div>`;
   if(s === 'unsupported' && isIOS() && !isStandalone()) return `<div class="card pushcard"><div class="lab">NOTIFICATIONS</div>
     <b>Add this to your Home Screen first</b>
@@ -2606,7 +2606,7 @@ function homeView(){
   const today = `<div class="card gamedate"><div class="lab">TODAY</div>
     <b>${esc(t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b>
     <div class="chline">${seasonOf(t.getMonth())}${fest ? ' &middot; ' + fest : ''}</div></div>`;
-  const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT CRAWL</div>
+  const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT SESSION</div>
     <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
   return pushPrompt() + today + next + lockBlock();
 }
@@ -2617,7 +2617,7 @@ function rumorsView(){
     ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
     ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
     ${all.length ? `<input class="ksearch" id="rsearch" placeholder="Search rumors" autocomplete="off">` : ''}
-    <div id="rlist">${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a crawl from it.' : 'No rumors right now. When the GM posts one, you can schedule a crawl from it here.'}</div>`}
+    <div id="rlist">${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a session from it.' : 'No rumors right now. When the GM posts one, you can schedule a session from it here.'}</div>`}
     ${isGM() && old.length ? `<div class="lab rret" style="margin:1rem 0 .3rem">RETIRED &amp; EXPIRED</div>${old.map(rumorCard).join('')}` : ''}</div>
     <div class="card muted" id="rnone" style="display:none">No rumors match.</div>`;
 }
@@ -2817,7 +2817,7 @@ document.addEventListener('click', e => {
     const e = (db.ev2||{})[t.dataset.k]; if(!e) return; e.seats = e.seats || [];
     const i = e.seats.indexOf(db.session);
     if(i >= 0) e.seats.splice(i,1);
-    else if(e.seats.length >= (e.max||6)){ ui.msg = 'That crawl is full.'; render(); return; }
+    else if(e.seats.length >= (e.max||6)){ ui.msg = 'That session is full.'; render(); return; }
     else e.seats.push(db.session);
     save(); render(); return;
   }
@@ -2836,7 +2836,7 @@ document.addEventListener('click', e => {
   if(a === 'rumRetire'){
     if(!isGM()) return;
     const r = (db.rumors||[]).find(x => x.id === t.dataset.v);
-    if(r && confirm('Retire "' + (r.title||'this rumor') + '"? Players will stop seeing it. Crawls already booked stay on the calendar.')){ r.retired = true; save(); render(); }
+    if(r && confirm('Retire "' + (r.title||'this rumor') + '"? Players will stop seeing it. Sessions already booked stay on the calendar.')){ r.retired = true; save(); render(); }
     return;
   }
 });

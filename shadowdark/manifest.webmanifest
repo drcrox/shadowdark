@@ -1,7 +1,7 @@
 {
   "name": "Shadowdark",
   "short_name": "Shadowdark",
-  "description": "The Western Reaches crawl scheduler",
+  "description": "The Western Reaches session scheduler",
   "start_url": "/shadowdark/index.html",
   "scope": "/shadowdark/",
   "display": "standalone",

@@ -134,9 +134,9 @@ td.t{font-size:13px;color:#8a857b;text-align:right;padding:0 5px 0 0;width:40px;
   border:1px solid transparent;box-sizing:border-box;transition:background-color .16s}
 table.mv .c{height:auto;aspect-ratio:1/1}
 /* a bank of TV screens: each cell is its own rounded, scanlined, glass-fronted screen. --tv is the strength, 0 to 1 */
-/* a booked crawl glows pale bone-green. --glow is the colour (r,g,b), --gi the intensity 0 to 1.
+/* a booked session glows pale bone-green. --glow is the colour (r,g,b), --gi the intensity 0 to 1.
    It lives on the cell's wrapper (.gw), because the wobble filter on the cell itself clips anything outside it. */
-:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:236,232,216;--ovi:.16;--gol:130,175,235;--gog:130,175,235;--goa:.45;--gor:8}   /* GM-free outline: colour, glow colour, glow strength and radius */  /* --ovc/--ovi: very faint pale bone glow where the GM and a player overlap */   /* crawl glow colour and strength; --si is how hard lit screens glow */
+:root{--glow:196,222,176;--gi:1.6;--si:0;--ovc:236,232,216;--ovi:.16;--gol:130,175,235;--gog:130,175,235;--goa:.45;--gor:8}   /* GM-free outline: colour, glow colour, glow strength and radius */  /* --ovc/--ovi: very faint pale bone glow where the GM and a player overlap */   /* session glow colour and strength; --si is how hard lit screens glow */
 .gw{position:relative;isolation:isolate}
 td.gw{z-index:20}
 .gw::before,.gw::after{content:'';position:absolute;pointer-events:none;
@@ -197,7 +197,7 @@ table.mv.tv .c::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0
     radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 38%,rgba(0,0,0,calc(var(--tv)*.55)) 100%)}
 table.mv td.dh,table.mv td.dr{vertical-align:middle}
 .c.e{background-color:#0d0d0d;border-color:transparent}
-/* a crawl that is on shows a check mark on its screen (the head count is in the tooltip and popup) */
+/* a session that is on shows a check mark on its screen (the head count is in the tooltip and popup) */
 table.mv td.cr{position:relative}
 i.sdm{position:absolute;left:18%;top:18%;right:18%;bottom:28%;z-index:25;pointer-events:none;background:#0b0c09;opacity:.85;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5.2 5.2L20 6.5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.8l5.2 5.2L20 6.5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -305,7 +305,7 @@ const WOB=(()=>{ const q=new URLSearchParams(location.search).get('wob'); const 
 const ROOM=new URLSearchParams(location.search).get('room')!=='0';   /* the calendar as a wall of TVs in a room: ?room=0 for the flat version */
 const TV=(()=>{ const q=new URLSearchParams(location.search).get('tv'); const v=q===null?NaN:parseFloat(q); return isFinite(v)?Math.max(0,Math.min(1,v)):0.7; })();   /* how much each cell looks like its own CRT screen */
 let earlOpen=false, earlN=5, laterOpen=false, POP=null;   /* POP = {d,b}: the open cell popup */
-/* every crawl starts from a rumor: calendar.html?rumor=ID puts the calendar in booking mode */
+/* every session starts from a rumor: calendar.html?rumor=ID puts the calendar in booking mode */
 let RUM=new URLSearchParams(location.search).get('rumor');
 const todayIsoStr=()=>iso(new Date());
 const rumorById=id=>(DB.rumors||[]).find(r=>r.id===id);
@@ -314,7 +314,7 @@ const rumorLive=r=>r&&!r.retired&&!(r.expires&&r.expires<todayIsoStr());
 const curBooking=()=>RUM==='open'?(isGM()?{id:'',title:'A session, no rumor',max:MAX}:null):(RUM&&rumorLive(rumorById(RUM))?rumorById(RUM):null);
 /* where a session meets: in person at a place, or online. Sticky between bookings. */
 let BK={online:false,place:'',name:''};
-const evName=(ev,r)=>r?r.title:(ev&&ev.title)||'Crawl';
+const evName=(ev,r)=>r?r.title:(ev&&ev.title)||'Session';
 const nameField=()=>'<input type="text" class="wplace" data-bk="name" maxlength="40" placeholder="Session name (optional)" value="'+esc(BK.name)+'" style="width:100%;margin:0 0 6px">';
 const titleOf=b=>(!b.id&&BK.name.trim())?{title:BK.name.trim().slice(0,40)}:{};
 const whereOf=()=>BK.online?{online:true}:(BK.place.trim()?{place:BK.place.trim().slice(0,80)}:{});
@@ -363,11 +363,11 @@ function keyBlock(){
     + row(sw('color:#928d82;border:1.5px solid #8f8a7f;border-radius:6px 12px 7px 11px/11px 7px 12px 6px;','2'), 'thin line &mdash; the GM is free, but fewer than ' + MIN + ' players are')
     + row(sw('color:#928d82;','2'), 'grey number &mdash; how many players are free')
     + row(sw('color:#ded6c5;font-weight:700;border:2.5px solid #ded6c5;border-radius:255px 14px 225px 14px/14px 225px 14px 255px;','3'),
-          'boxed &mdash; the GM and ' + MIN + '+ players are free, so a crawl could run')
+          'boxed &mdash; the GM and ' + MIN + '+ players are free, so a session could run')
     + row(sw('color:#ded6c5;font-weight:700;border:2.5px dashed #ded6c5;border-radius:14px 255px 14px 225px/225px 14px 255px 14px;','1'),
-          'dashed box &mdash; crawl booked, still short (needs ' + MIN + ' to run)')
+          'dashed box &mdash; session booked, still short (needs ' + MIN + ' to run)')
     + row(sw('background:#ded6c5;color:#0d0c0a;font-weight:700;font-size:1.3em;border-radius:225px 14px 255px 14px/14px 255px 14px 225px;','&#8730;'),
-          'tick &mdash; the crawl is on (' + MIN + '+ signed up)')
+          'tick &mdash; the session is on (' + MIN + '+ signed up)')
     + '</div>';
 }
 
@@ -468,7 +468,7 @@ function slotInfo(d,b,dates){
   const gm=freeOf(CFG.gm,d,b,dates);
   return {head:head, names:names, gm:gm};
 }
-/* one crawl a day: a booked crawl closes the rest of that day (except=its own key, so it can move within the day) */
+/* one session a day: a booked session closes the rest of that day (except=its own key, so it can move within the day) */
 function dayTaken(day,except){ return Object.keys(EV()).some(k=>k!==except && k.split(',')[0]===day && EV()[k]!==undefined); }
 function popHtml(dates){
   if(!POP) return '';
@@ -483,19 +483,19 @@ function popHtml(dates){
       +(whereTxt(ev)?'<div class="cps">Where: '+esc(whereTxt(ev))+'</div>':(isGM()?'<div class="cps">Place not set</div>':''))
       +'<div class="cpl"><b>Signed up</b> '+(seats.length?esc(seats.map(nm).join(', ')):'<i>nobody yet</i>')+'</div>';
   } else {
-    h+='<div class="cps">'+(dayTaken(iso(dd))?'Closed &mdash; there is already a crawl booked this day.':'No crawl booked here.')+'</div>';
+    h+='<div class="cps">'+(dayTaken(iso(dd))?'Closed &mdash; there is already a session booked this day.':'No session booked here.')+'</div>';
   }
   h+='<div class="cpl"><b>Free</b> '+(i.names.length?esc(i.names.join(', '))+' <i>('+i.names.length+')</i>':'<i>nobody</i>')
     +(i.gm?'<br><i>GM is free</i>':'')+'</div>';
-  if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Rumors tab.</div>';
+  if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+='<div class="cps">Book it with no rumor, or post a rumor first on the Wiki tab.</div>';
   h+='<div class="cprow">';
   if(ev){
-    if(over) h+='<span class="cps" style="margin:0;flex:1">This crawl has passed.</span>';
+    if(over) h+='<span class="cps" style="margin:0;flex:1">This session has passed.</span>';
     else if(isGM()) h+=editFields(key,ev)
-      +'<button class="btn" data-act="saveedit" data-k="'+key+'">Save changes</button><button class="btn quiet" data-act="cancel" data-k="'+key+'">Cancel crawl</button>';
-    else if((ev.seats||[]).includes(ME)) h+='<button class="btn" data-act="seat" data-k="'+key+'">Leave crawl</button>';
-    else if((ev.seats||[]).length>=(ev.max||MAX)) h+='<span class="cps" style="margin:0;flex:1">This crawl is full.</span>';
-    else h+='<button class="btn" data-act="seat" data-k="'+key+'">Join crawl</button>';
+      +'<button class="btn" data-act="saveedit" data-k="'+key+'">Save changes</button><button class="btn quiet" data-act="cancel" data-k="'+key+'">Cancel session</button>';
+    else if((ev.seats||[]).includes(ME)) h+='<button class="btn" data-act="seat" data-k="'+key+'">Leave session</button>';
+    else if((ev.seats||[]).length>=(ev.max||MAX)) h+='<span class="cps" style="margin:0;flex:1">This session is full.</span>';
+    else h+='<button class="btn" data-act="seat" data-k="'+key+'">Join session</button>';
   }
   if(!ev && isGM() && !over && !dayTaken(iso(dd))) h+=nameField()+whereFields()+'<button class="btn" data-act="bookhere" data-k="'+key+'">Book a session here</button>';
   h+='<button class="btn quiet" data-popx="1">Close</button></div></div></div>';
@@ -547,18 +547,18 @@ function render(){
   const booking=curBooking();
   if(RUM&&!booking) endBooking();
   if(booking){
-    h+='<div class="sched"><div class="lab">SCHEDULING A CRAWL</div><b>'+esc(booking.title||'Untitled rumor')+'</b>'
+    h+='<div class="sched"><div class="lab">SCHEDULING A SESSION</div><b>'+esc(booking.title||'Untitled rumor')+'</b>'
       +(booking.id?'':'<p>Name this session</p>'+nameField())+'<p>Where will you meet?</p>'+whereFields()
       +'<p>Then tap a lit slot to book it. Lit slots are times the GM is free with nothing booked yet.</p>'
       +'<button class="btn sm ghost" data-act="unbook">Cancel</button></div>';
   } else if(isGM()){
-    h+='<div class="lab">Tap a crawl to cancel it, or book one without a rumor.</div>'
+    h+='<div class="lab">Tap a session to cancel it, or book one without a rumor.</div>'
       +'<div style="margin:.3rem 0 .6rem"><button class="btn sm" data-act="bookopen">+ Schedule a session (no rumor)</button></div>';
   }
   { const winStart=iso(dates[0]);
     const past=Object.keys(EV()).filter(k=>k.split(',')[0]<winStart).sort().reverse();
     if(past.length){
-      h+='<button class="btn earlbtn" data-earl="1">'+(earlOpen?'&#9662;':'&#9666;')+' EARLIER &middot; '+past.length+' crawl'+(past.length===1?'':'s')+' played</button>';
+      h+='<button class="btn earlbtn" data-earl="1">'+(earlOpen?'&#9662;':'&#9666;')+' EARLIER &middot; '+past.length+' session'+(past.length===1?'':'s')+' played</button>';
       if(earlOpen){
         h+='<div class="earl">';
         past.slice(0,earlN).forEach(k=>{ const ev=EV()[k]||{}, dd=new Date(k.split(',')[0]+'T00:00'), r=rumorById(ev.rumor), seats=ev.seats||[];
@@ -585,10 +585,10 @@ function render(){
       let cls='c';
       if(!boxed&&!filled) cls+=' e';
       if(ev!==undefined) cls += (seats>=MIN?' crawl':' short');
-      if(ev===undefined && gmOK && !(n>=MIN && !dayTaken(iso(dates[d])))) cls+=' gmf';   /* the GM is free here, but a crawl can't run yet */
+      if(ev===undefined && gmOK && !(n>=MIN && !dayTaken(iso(dates[d])))) cls+=' gmf';   /* the GM is free here, but a session can't run yet */
       if(booking && ev===undefined && gmOK && iso(dates[d])>=todayIso && !dayTaken(iso(dates[d]))) cls+=' pick';
       
-      const bg = '#0d0d0d';   /* every TV is off unless it is a crawl; the count is the only hint */
+      const bg = '#0d0d0d';   /* every TV is off unless it is a session; the count is the only hint */
       const g = 0;
       let fill='background-color:'+bg+';';
       if(g>0) fill+='--g:'+g.toFixed(2)+';--z:'+lvl+';';
@@ -606,7 +606,7 @@ function render(){
       const bs='';
       const names=roster().filter(u=>freeOf(u.email,d,b,dates))
         .map(u=>u.name||u.email.split('@')[0]);
-      const runnable=(ev===undefined&&gmOK&&n>=MIN&&!dayTaken(iso(dates[d])));   /* GM and enough players free together: a crawl could run */
+      const runnable=(ev===undefined&&gmOK&&n>=MIN&&!dayTaken(iso(dates[d])));   /* GM and enough players free together: a session could run */
       const tag = (n>0 && !(ev!==undefined&&seats>=MIN)) ? '<span class="n" style="color:'
         +(runnable?'#9fc1ee':ev!==undefined?'#979286':'#5f5b53')+'">'+n+'</span>' : '';
       const ov=false;
@@ -628,7 +628,7 @@ function render(){
       }
       h+='<tr class="wkgap"><td colspan="8"></td></tr><tr class="wkc"><td colspan="8"><button class="btn later" data-later="1">&#9656; WEEK OF '
         +dates[d].toLocaleDateString(undefined,{month:'short'}).toUpperCase()+' '+dates[d].getDate()+' &middot; '
-        +(bk?bk+' crawl'+(bk===1?'':'s'):'no crawls')+', '+op+' open</button></td></tr>';
+        +(bk?bk+' session'+(bk===1?'':'s'):'no sessions')+', '+op+' open</button></td></tr>';
       d=e; continue;
     }
     const cur=todayIso>=iso(dates[d])&&todayIso<=iso(dates[e-1]);
@@ -692,7 +692,7 @@ function render(){
   const line=(n,txt,sub)=>'<div class="srow"><b>'+n+'</b><span>'+txt
     +(sub?' <i>'+sub+'</i>':'')+'</span></div>';
   h+='<div class="cstat">';
-  h+=line(played,'crawl'+(played===1?'':'s')+' completed');
+  h+=line(played,'session'+(played===1?'':'s')+' completed');
   h+=line(deaths.length,'crawler'+(deaths.length===1?'':'s')+' lost');
   if(sinceDays===null)
     h+='<div class="srow"><b>&mdash;</b><span>days since our last accident</span></div>';
@@ -700,20 +700,20 @@ function render(){
     h+=line(sinceDays,'day'+(sinceDays===1?'':'s')+' since our last accident',
             (bestDays>sinceDays? 'longest streak: '+bestDays+' days'
                                : deaths.length? 'a new record' : ''));
-  if(mySeats) h+=line(mySeats,'crawl'+(mySeats===1?'':'s')+' you are signed up for');
+  if(mySeats) h+=line(mySeats,'session'+(mySeats===1?'':'s')+' you are signed up for');
   h+='</div>';
   if(isGM()) h+='<div class="row" style="margin-top:11px">'
     +'<button class="btn" data-act="test">Add 6 test players</button></div>';
   { const up=Object.keys(EV()).filter(k=>k.split(',')[0]>=todayIso).sort()[0];
-    let nx='NO CRAWL BOOKED';
+    let nx='NO SESSION BOOKED';
     if(up){ const dd=new Date(up.split(',')[0]+'T00:00'); nx='NEXT '+DAYS[dow(dd)].toUpperCase()+' '+dd.getDate()+' '+hhmm(BLOCKS[+up.split(',')[1]]); }
     h+='<div class="pbbot"><b>'+esc(nx)+'</b><i></i>'
       +(nPlZero()?'':'<span title="you and '+MIN+'+ players free, nothing booked">OPEN '+openSlots+'</span>')
-      +(booked?'<span title="seats still free on booked crawls">SEATS '+seatsToFill+'</span>':'')+'</div>'; }
+      +(booked?'<span title="seats still free on booked sessions">SEATS '+seatsToFill+'</span>':'')+'</div>'; }
   h+='</div>';
   { const ks=Object.keys(EV()).filter(k=>k.split(',')[0]>=todayIso).sort();
     if(ks.length){
-      h+='<div class="panel upc"><div class="lab">UPCOMING CRAWLS</div>';
+      h+='<div class="panel upc"><div class="lab">UPCOMING SESSIONS</div>';
       ks.forEach(k=>{ const ev=EV()[k], dd=new Date(k.split(',')[0]+'T00:00'), seats=ev.seats||[], r=rumorById(ev.rumor);
         const names=seats.map(e=>{const u=(DB.users||[]).find(x=>x.email===e);return u?u.name:String(e).split('@')[0];});
         const mine=seats.includes(ME), full=seats.length>=(ev.max||MAX);
@@ -728,8 +728,8 @@ function render(){
     } }
   h+='<div class="panel"><div class="key">'
     +(isGM()
-      ?'Crawls are booked from the <b>Rumors</b> tab.'
-      :'<b>Tap a crawl</b> to take a seat or give it up. Start a new one from the <b>Rumors</b> tab.')
+      ?'Sessions are booked from the <b>Wiki</b> tab (Rumors).'
+      :'<b>Tap a session</b> to take a seat or give it up. Start a new one from the <b>Wiki</b> tab (Rumors).')
     +'<br>Set your own availability on your <b>Profile</b> page.'
     +'</div></div>';
   h+=keyBlock();
@@ -788,8 +788,8 @@ document.addEventListener('click',async e=>{
       if(!dy){ st('pick a day'); return; }
       if(dy<iso(new Date())){ st('that day has passed'); return; }
       if(mx<(ev.seats||[]).length){ st((ev.seats||[]).length+' are already signed up, so seats cannot go below that'); return; }
-      if(nk!==k && EV()[nk]){ st('there is already a crawl then'); return; }
-      if(dayTaken(dy,k)){ st('there is already a crawl that day'); return; }
+      if(nk!==k && EV()[nk]){ st('there is already a session then'); return; }
+      if(dayTaken(dy,k)){ st('there is already a session that day'); return; }
       const nm=(document.getElementById('pe-name').value||'').trim().slice(0,40);
       ev.max=mx; delete ev.rumor; delete ev.title; if(rum) ev.rumor=rum; else if(nm) ev.title=nm;
       delete ev.online; delete ev.place; if(on) ev.online=true; else if(pl) ev.place=pl;
@@ -799,8 +799,8 @@ document.addEventListener('click',async e=>{
     }
     if(a.dataset.act==='bookopen' && isGM()){ RUM='open'; render(); return; }
     if(a.dataset.act==='bookhere' && isGM()){
-      const k=a.dataset.k; if(EV()[k]){ st('there is already a crawl then'); return; }
-      if(dayTaken(k.split(',')[0])){ st('there is already a crawl that day'); return; }
+      const k=a.dataset.k; if(EV()[k]){ st('there is already a session then'); return; }
+      if(dayTaken(k.split(',')[0])){ st('there is already a session that day'); return; }
       if(k.split(',')[0]<iso(new Date())){ st('that time has passed'); return; }
       EV()[k]=Object.assign({seats:[],max:MAX},whereOf(),titleOf({})); POP=null; st('session booked',2400); render(); await persist(); return;
     }
@@ -808,14 +808,14 @@ document.addEventListener('click',async e=>{
       const ev=EV()[a.dataset.k]; if(!ev) return; ev.seats=ev.seats||[];
       const i=ev.seats.indexOf(ME);
       if(i>=0){ ev.seats.splice(i,1); st('seat given up'); }
-      else if(ev.seats.length>=(ev.max||MAX)){ st('that crawl is full'); return; }
-      else { ev.seats.push(ME); st('you are on the crawl'); }
+      else if(ev.seats.length>=(ev.max||MAX)){ st('that session is full'); return; }
+      else { ev.seats.push(ME); st('you are on the session'); }
       render(); await persist(); return;
     }
     if(a.dataset.act==='cancel' && isGM()){
       const ev=EV()[a.dataset.k]; if(!ev) return;
-      if(!confirm('Cancel this crawl?'+((ev.seats||[]).length?' '+ev.seats.length+' signed up.':''))) return;
-      delete EV()[a.dataset.k]; POP=null; st('crawl cancelled'); render(); await persist(); return;
+      if(!confirm('Cancel this session?'+((ev.seats||[]).length?' '+ev.seats.length+' signed up.':''))) return;
+      delete EV()[a.dataset.k]; POP=null; st('session cancelled'); render(); await persist(); return;
     }
     if(a.dataset.act==='clear'){
       if(mode==='usual'){ REC()[target]={}; }
@@ -830,14 +830,14 @@ document.addEventListener('click',async e=>{
   const booking=curBooking();
   if(booking){
     if(iso(dates[d])<iso(new Date())){ st('that time has passed'); return; }
-    if(EV()[key]){ st('there is already a crawl then'); return; }
-    if(dayTaken(iso(dates[d]))){ st('there is already a crawl that day'); return; }
+    if(EV()[key]){ st('there is already a session then'); return; }
+    if(dayTaken(iso(dates[d]))){ st('there is already a session that day'); return; }
     if(!freeOf(CFG.gm,d,b,dates)){ st('the GM is not free then'); return; }
     EV()[key]=Object.assign({seats:isGM()?[]:[ME],max:+booking.max||MAX},booking.id?{rumor:booking.id}:{},whereOf(),titleOf(booking));
-    endBooking(); st(isGM()?'crawl booked':'crawl booked, and you are on it',2400);
+    endBooking(); st(isGM()?'session booked':'session booked, and you are on it',2400);
     render(); await persist(); return;
   }
-  /* any other tap opens the cell popup: who is free, and the crawl with its join button */
+  /* any other tap opens the cell popup: who is free, and the session with its join button */
   hideTip(); POP={d:d,b:b}; render();
 });
 document.addEventListener('input',e=>{ const t=e.target; if(t.dataset&&t.dataset.bk==='place') BK.place=t.value; if(t.dataset&&t.dataset.bk==='name') BK.name=t.value; });
