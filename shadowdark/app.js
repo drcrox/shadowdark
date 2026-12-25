@@ -3,7 +3,7 @@ const CFG = {
   siteUrl: 'https://your-site.example',
   siteName: 'Shadowdark',
   artTitle: 'Shadowdark',          // big ASCII-art banner text
-  subtitle: 'Session Net v1.0',
+  subtitle: 'Western Reaches v1.0',
   gmEmail: 'dr.crox.gm@gmail.com',
   vapidKey: 'BHYA8l7xMqWx7YClEQUTWn0ixOTvVvOvJscv9yZ8ezeBMllmH0jtaBTfCsrRwOnV2ju7WvVD7r6r3-WDCOWVEU4',   // public push key, safe in the page
   supabaseUrl: 'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
@@ -333,7 +333,7 @@ function render(){
   }
   if(PAGE==='login'){ location.replace(nextPage()); return; }
   if((PAGE==='map'||PAGE==='members') && !isRealGM()){ location.replace('calendar.html'); return; }   /* GM-only pages */
-  { const T = {home:'Home',calendar:'Calendar',crawls:'Sessions',map:'Map',chars:'Crawlers',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
+  { const T = {home:'Home',calendar:'Calendar',crawls:'Sessions',map:'Map',chars:'Characters',members:'Users',avail:'Availability',settings:'Profile',rules:'Rules',spells:'Spells'}; document.title = 'Shadowdark \u00b7 ' + (T[PAGE]||''); }
   const _bk = document.getElementById('bnkeep'); if(_bk) _bk.remove();
   const oldMap = document.getElementById('hexmap'); if(oldMap) ui.mapScroll = {l:oldMap.scrollLeft, t:oldMap.scrollTop};
   const _pageY = (typeof keepY === 'object' && keepY.y) || window.scrollY || 0;
@@ -788,7 +788,7 @@ function membersView(){
 function sysInfo(){
   const up = db.events.filter(e=>e.date>=todayStr()).sort(cmpEv);
   const row = (k,v)=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
-  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Crawlers',db.chars.length)}${row('Sessions',up.length+' upcoming')}${row('Next session',up[0]?longDate(up[0].date):'none yet')}</dl>`;
+  return `<dl class="info">${row('Sysop',userName(CFG.gmEmail))}${row('Users',db.users.filter(u=>db.allowed.includes(u.email)).length)}${row('Characters',db.chars.length)}${row('Sessions',up.length+' upcoming')}${row('Next session',up[0]?longDate(up[0].date):'none yet')}</dl>`;
 }
 function editEventForm(e){
   const gm = isGM(), openParts = PARTS.filter(p => has(db.avail,e.date,p.k));
@@ -1310,7 +1310,7 @@ function editView(){
   const armorOpts = armorOptions(c), canMith = ARMORS[c.armor].metal && c.class!=='Thief';
   return `<div class="card" style="max-width:760px">${artTitle(isNew?'New character':'Edit character')}
   <form data-f="char">
-    ${isNew?`<div class="small muted" style="margin:.2rem 0 .5rem">Roll a random character (core rules):</div><div style="margin:0 0 .7rem"><button type="button" class="btn sm" data-a="rollRand" data-lv="0">Gauntlet crawler (level 0)</button> <button type="button" class="btn sm" data-a="rollRand" data-lv="1">Level 1 character</button></div>`:''}
+    ${isNew?`<div class="small muted" style="margin:.2rem 0 .5rem">Roll a random character (core rules):</div><div style="margin:0 0 .7rem"><button type="button" class="btn sm" data-a="rollRand" data-lv="0">Gauntlet character (level 0)</button> <button type="button" class="btn sm" data-a="rollRand" data-lv="1">Level 1 character</button></div>`:''}
     <label>Name</label><input name="name" required value="${esc(c.name)}">
     <div class="row"><div><label>Ancestry</label><select name="ancestry">${opt(ANCESTRIES,c.ancestry)}</select></div>
       <div><label>Class</label><select name="class">${opt(CLASSES,c.class)}</select></div>
@@ -1462,7 +1462,7 @@ function mapView(){
       ).join('')}</div>` : ''}`}
     <p class="small muted">${onGMMap()
       ? 'Yours alone. It is never part of a save, so no player ever receives it.' + (ui.gmLocalOnly ? ' Stored in this browser only - run gm_map.sql to sync it.' : '')
-      : 'Drawn by the crawlers as they explore, so it may be wrong. Anyone can add or fix hexes. Hatched hexes were scouted but not entered; a small ? means unsure.'}</p>
+      : 'Drawn by the characters as they explore, so it may be wrong. Anyone can add or fix hexes. Hatched hexes were scouted but not entered; a small ? means unsure.'}</p>
     ${hexStyleView()}
     <div id="hexmap" class="sc-${mapScheme()} bg-${mapBg()}${FLAT?' fl':''}${onGMMap()?' gmmap':''}" data-s="${S}" data-sw="${SW}" data-sh="${SH}" style="${ui.mapW?`width:${ui.mapW}px;height:${ui.mapH}px;max-width:none;aspect-ratio:auto`:``}"><div class="hxw"><div class="hxin" style="width:${SW}px;height:${SH}px">${cells}</div></div></div><div class="hexpopw">${hexPop(liveSet)}</div>
     ${panel}

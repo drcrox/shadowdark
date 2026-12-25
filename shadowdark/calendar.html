@@ -266,7 +266,7 @@ const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   gm:'dr.crox.gm@gmail.com'};
 const TOKEN='wm-token-v1';
 /* "acting as" is shared with the other tabs through sessionStorage (same key
-   app.js uses), so picking a testee here carries over to Crawlers, Profile
+   app.js uses), so picking a testee here carries over to Characters, Profile
    and Users, and the other way round. Only testees are ever stored. */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ACT_KEY='sd-actas';
@@ -693,7 +693,7 @@ function render(){
     +(sub?' <i>'+sub+'</i>':'')+'</span></div>';
   h+='<div class="cstat">';
   h+=line(played,'session'+(played===1?'':'s')+' completed');
-  h+=line(deaths.length,'crawler'+(deaths.length===1?'':'s')+' lost');
+  h+=line(deaths.length,'character'+(deaths.length===1?'':'s')+' lost');
   if(sinceDays===null)
     h+='<div class="srow"><b>&mdash;</b><span>days since our last accident</span></div>';
   else
