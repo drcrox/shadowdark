@@ -2701,6 +2701,11 @@ function knownBody(k, depth){ depth = depth || 0;
       const title = raw2.replace(/\[\[(.+?)\]\]/g,'$1').replace(/\*\*/g,'').trim();
       const e = lk ? knownBy(lk[1]) : null; emb = (e && e.id !== k.id) ? `<div class="kemb">${knownBody(e, 1)}</div>` : '';
       out += `<details class="kdet"><summary>${esc(title)}</summary><div class="kdbody">`; st.push({lvl, emb}); emb = ''; return; }
+    /* Rules: a line that is only bold (**CAMPFIRE**, **Bed Down.**) is a heading too. Caps are sections, mixed case sits inside them. */
+    const bd = KS() === 'rules' && !depth && /^\s*\*\*([^*]+?)\*\*[\s.:]*$/.exec(raw);
+    if(bd){ const bt = bd[1].trim().replace(/[.:]+$/,''), lvl = (bt === bt.toUpperCase() && /[A-Z]/.test(bt)) ? 7 : 8;
+      while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= lvl)) closeOne();
+      out += `<details class="kdet"><summary>${esc(bt)}</summary><div class="kdbody">`; st.push({lvl}); return; }
     const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
     if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="#" data-a="imgOpen" data-v="${src}"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
     const hd2 = /^\s*#{1,6}\s+(.+)$/.exec(raw);
@@ -2714,6 +2719,9 @@ function knownBody(k, depth){ depth = depth || 0;
   });
   flushTb();
   close();
+  /* a dropdown with nothing inside (a heading still waiting for its text) is left out, so nobody opens an empty one */
+  const empty = /<details class="kdet"><summary>[^<]*<\/summary><div class="kdbody">(?:<div class="kgap"><\/div>)*<\/div><\/details>/g;
+  for(let p = ''; p !== out; ){ p = out; out = out.replace(empty, ''); }
   return out;
 }
 /* full-screen picture viewer for wiki images: its own Close button, tap outside, Esc, or the phone's Back button */
