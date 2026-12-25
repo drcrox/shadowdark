@@ -2486,7 +2486,7 @@ function rumorCard(r){
   return `<div class="card rumor rfold${live?'':' stale'}${isOpen?' open':''}">
     <h3><button type="button" class="khead rhead" data-a="rumFold" data-v="${esc(r.id)}" aria-expanded="${isOpen}"><span class="kcar"></span>${esc(r.title) || 'Untitled rumor'}${r.retired?' <span class="losttag">retired</span>':''}</button></h3>
     <div class="rbody"><div class="chline">${tags.join(' <i>&middot;</i> ')}</div>
-    ${String(r.text||'').trim() ? `<div class="rtext">${esc(r.text).replace(/\n/g,'<br>')}</div>` : ''}
+    ${String(r.text||'').trim() ? `<div class="rtext">${esc(r.text).replace(/\[\[(.+?)\]\]/g,'$1').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<em>$2</em>').replace(/\n/g,'<br>')}</div>` : ''}
     ${crawls ? `<ul class="rcrawls">${crawls}</ul>` : ''}
     <div class="cs-acts">${live ? `<a class="btn" href="calendar.html?rumor=${encodeURIComponent(r.id)}">Schedule a session</a>` : ''}
       ${gm ? `<button class="btn sm ghost" data-a="rumEdit" data-v="${esc(r.id)}">Edit</button>
@@ -2655,7 +2655,7 @@ function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
   const live = all.filter(rumorLive), old = all.filter(r => !rumorLive(r));
   return `<div class="lab sect">RUMORS</div>
-    ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button></div>` : ''}
+    ${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="rumNew">+ New rumor</button><button class="btn ghost" data-a="rumImport">Import from Obsidian</button></div>` : ''}
     ${ui.prumor ? `<div class="pwrap" data-a="rumCancel"><div class="pbox" data-stop>${rumorForm(ui.prumor)}</div></div>` : ''}
     ${all.length ? `<input class="ksearch" id="rsearch" placeholder="Search rumors" autocomplete="off">` : ''}
     <div id="rlist">${live.length ? live.map(rumorCard).join('') : `<div class="card muted">${isGM() ? 'No rumors posted. Post one and players can schedule a session from it.' : 'No rumors right now. When the GM posts one, you can schedule a session from it here.'}</div>`}
@@ -2666,7 +2666,9 @@ function rumorsView(){
    Entries have a title, an optional category and text. [[Another title]] in the text links to that entry. ---- */
 function blankKnown(){ return { id: uid(), title:'', cat:'', text:'', at: Date.now(), upd: 0 }; }
 function knownDate(ms){ return new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
-const knownBy = t => (db.known||[]).find(x => String(x.title||'').trim().toLowerCase() === String(t||'').trim().toLowerCase());
+/* the Info tab keeps two wikis in the same shape: What Everyone Knows (db.known) and Rules (db.rules) */
+const KS = () => ui.wtab === 'rules' ? 'rules' : 'known';
+const knownBy = t => (db[KS()]||[]).find(x => String(x.title||'').trim().toLowerCase() === String(t||'').trim().toLowerCase());
 function knownBody(k, depth){ depth = depth || 0;
   const fmt = s => s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<em>$2</em>');
   const link = s => fmt(s).replace(/\[\[(.+?)\]\]/g, (m,t) => {
@@ -2675,28 +2677,42 @@ function knownBody(k, depth){ depth = depth || 0;
   });
   /* notes written in Obsidian: "- item" lines (indented by tabs) become bullets, blank lines become gaps */
   /* numbered headings like "1. **Title**" become tap-to-open sections; the indented lines under each are the answer */
-  let out = '', open = false, emb = '', hsec = false;
-  const close = () => { if(open){ out += emb + '</div></details>'; open = false; emb = ''; } };
+  let out = '', emb = '', st = [], tb = null, first = true, lead = true;
+  const open = () => st.length > 0;
+  const closeOne = () => { const t = st.pop(); out += (t.emb || '') + '</div></details>'; };
+  const close = () => { while(st.length) closeOne(); };
+  const cells = r => r.trim().replace(/^\|/,'').replace(/\|\s*$/,'').split('|').map(c => c.trim());
+  const flushTb = () => { if(!tb) return; const rows = tb.filter(r => !/^\s*\|?[\s:|-]+\|?\s*$/.test(r) || !/-/.test(r)).map(cells);
+    if(rows.length) out += `<div class="ktabw"><table class="ktab"><thead><tr>${rows[0].map(c => `<th>${link(esc(c))}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map(c => `<td>${link(esc(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    tb = null; };
   String(k.text||'').split('\n').forEach(raw => {
+    if(/^\s*\|.*\|\s*$/.test(raw)){ (tb = tb || []).push(raw); return; }
+    flushTb();
     const h = /^\s*(\d+)\.\s+\*\*(.+?)\*\*\s*$/.exec(raw);
-    if(h){ close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; open = true; hsec = false; return; }
-    const hd = /^\s*#{1,6}\s+(.+)$/.exec(raw);
+    if(h){ first = false; close(); out += `<details class="kdet"><summary><b>${h[1]}.</b> ${link(esc(h[2]))}</summary><div class="kdbody">`; st.push({num:true, lvl:99}); return; }
+    const hd = /^\s*(#{1,6})\s+(.+)$/.exec(raw);
+    if(hd && first && hd[1].length === 1){ first = false; return; }   /* a leading # line is the note's own title */
+    if(hd && lead && hd[2].trim().toLowerCase() === String(k.title||'').trim().toLowerCase()) return;   /* a heading that just repeats the note's title */
+    if(raw.trim()) first = lead = false;
     if(hd && !depth){
-      close(); const raw2 = hd[1].trim(); const lk = /\[\[(.+?)\]\]/.exec(raw2);
+      const lvl = hd[1].length;
+      while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= lvl)) closeOne();
+      const raw2 = hd[2].trim(); const lk = /\[\[(.+?)\]\]/.exec(raw2);
       const title = raw2.replace(/\[\[(.+?)\]\]/g,'$1').replace(/\*\*/g,'').trim();
       const e = lk ? knownBy(lk[1]) : null; emb = (e && e.id !== k.id) ? `<div class="kemb">${knownBody(e, 1)}</div>` : '';
-      out += `<details class="kdet"><summary>${esc(title)}</summary><div class="kdbody">`; open = true; hsec = true; return; }
+      out += `<details class="kdet"><summary>${esc(title)}</summary><div class="kdbody">`; st.push({lvl, emb}); emb = ''; return; }
     const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
     if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="#" data-a="imgOpen" data-v="${src}"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
     const hd2 = /^\s*#{1,6}\s+(.+)$/.exec(raw);
     if(hd2){ out += `<div class="kp kh"><strong>${link(esc(hd2[1].trim()))}</strong></div>`; return; }
     const m = /^([ \t]*)[-*] +(.*)$/.exec(raw);
-    if(m && open && m[1].replace(/ {4}/g,'\t').length <= 1){ out += `<div class="kp">${link(esc(m[2]))}</div>`; return; }
+    if(m && open() && m[1].replace(/ {4}/g,'\t').length <= 1){ out += `<div class="kp">${link(esc(m[2]))}</div>`; return; }
     if(m){ const lvl = m[1].replace(/ {4}/g,'\t').length; out += `<div class="kbul" style="margin-left:${lvl*1.1}rem">${link(esc(m[2]))}</div>`; return; }
     const ind = (/^\t*/.exec(raw)[0].length);
-    if(open && !hsec && raw.trim() && !ind) close();
-    out += raw.trim() ? `<div class="kp"${ind && !open ? ` style="margin-left:${Math.min(ind,2)*.9}rem"` : ''}>${link(esc(raw.trim()))}</div>` : '<div class="kgap"></div>';
+    if(st.length && st[st.length-1].num && raw.trim() && !ind) close();
+    out += raw.trim() ? `<div class="kp"${ind && !open() ? ` style="margin-left:${Math.min(ind,2)*.9}rem"` : ''}>${link(esc(raw.trim()))}</div>` : (lead ? '' : '<div class="kgap"></div>');
   });
+  flushTb();
   close();
   return out;
 }
@@ -2736,8 +2752,8 @@ function splitSections(k){
     return { id:e.id, title:e.title, cat:e.cat, at:e.at, upd:e.upd, _o:e._o, _v:e._v, text: body + (emb && emb.text && emb.id !== k.id ? '\n\n' + emb.text : '') }; }).filter(e => e.text.trim() || !e._v);
 }
 function knownIndex(){
-  const all = (db.known || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title))).flatMap(splitSections);
-  if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
+  const all = (db[KS()] || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title))).flatMap(splitSections);
+  if(!all.length) return `<div class="card muted">${KS()==='rules' ? (isGM() ? 'No rules posted yet. Add one, or import your Rules notes from Obsidian.' : 'No rules here yet. When the GM posts house rules, they will appear here.') : isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
   const groups = {}, top = []; all.forEach(k => { const c = String(k.cat||'').trim(); if(!c || c.toLowerCase()==='general'){ top.push(k); return; } (groups[c] = groups[c] || []).push(k); });
   const names = Object.keys(groups).sort((x,y) => x.localeCompare(y));
   /* inside a category: the overview note (named like the category) first, then the others in the order the overview mentions them.
@@ -2754,19 +2770,19 @@ function knownIndex(){
   const parts = n => { const l = arrange(n, groups[n]); const f = l[0]; return (f && String(f.title||'').trim().toLowerCase() === n.toLowerCase()) ? { intro: f, list: l.slice(1) } : { intro: null, list: l }; };
   let eo = {}; try{ eo = JSON.parse(ssGet('sd-eopen') || '{}'); }catch(e){}
   const entry = k => {
-    const back = (db.known||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
+    const back = (db[KS()]||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
     return `<details class="kdet kentry" data-id="${esc(k.id)}"${eo[k.id] ? ' open' : ''} data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')+' '+headLinks(k).map(e => e.title+' '+(e.text||'')).join(' ')).toLowerCase())}"><summary>${esc(k.title)||'Untitled'}</summary><div class="kdbody">${knownBody(k)}
       ${back.length ? `<div class="chline" style="margin-top:.5rem">See also: ${back.map(x => `<a class="klink" href="#" data-a="knOpen" data-v="${esc(x.id)}">${esc(x.title)}</a>`).join(', ')}</div>` : ''}
       ${isGM() && !k._v ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button><button class="btn sm ghost" data-a="knDel" data-v="${esc(k.id)}">Remove</button></div>` : ''}</div></details>`;
   };
   let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
-  return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
+  return `<input class="ksearch" id="ksearch" placeholder="Search ${KS()==='rules'?'rules':'what everyone knows'}" autocomplete="off">
     <div id="kgroups">${top.map(k => `<div class="kinline" data-s="${esc((k.title+' '+(k.text||'')).toLowerCase())}"><details class="ktopd"><summary class="ktops"><span class="kcar"></span>${esc(k.title).toUpperCase()||'UNTITLED'}</summary><div class="ktopb">${knownBody(k)}${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button></div>` : ''}</div></details></div>`).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${parts(n).list.length})</i></button>
       ${parts(n).intro ? `<div class="kgintro">${knownBody(parts(n).intro)}</div>` : ''}${parts(n).list.map(entry).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
 }
 function knownPage(k){
-  const back = (db.known||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
+  const back = (db[KS()]||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
   return `<a class="klink" href="#" data-a="knBack">&larr; All entries</a>
     <div class="card rumor known">
       <h3>${esc(k.title)||'Untitled'}</h3>
@@ -2778,26 +2794,26 @@ function knownPage(k){
     </div>`;
 }
 function knownForm(k){
-  const cats = [...new Set((db.known||[]).map(x => String(x.cat||'').trim()).filter(Boolean))].sort();
+  const cats = [...new Set((db[KS()]||[]).map(x => String(x.cat||'').trim()).filter(Boolean))].sort();
   return `<form class="card rumor known" data-f="pknown">
     <h3>${k.title ? esc(k.title) : 'New entry'}</h3>
     <div class="cs-f"><label>Title</label><input name="title" value="${esc(k.title||'')}" autocomplete="off" placeholder="e.g. The Sunken Road"></div>
     <div class="cs-f"><label>Category (optional)</label><input name="cat" list="dl-kcat" value="${esc(k.cat||'')}" autocomplete="off" placeholder="Places, Factions, Customs&hellip;"><datalist id="dl-kcat">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
-    <div class="cs-f"><label>What everyone knows</label><textarea name="text" rows="8" placeholder="Common knowledge. Write [[Another title]] to link to another entry.">${esc(k.text||'')}</textarea></div>
-    <div class="cs-acts"><button type="button" class="btn" data-a="knSave">${(db.known||[]).some(x=>x.id===k.id)?'Save update':'Post'}</button>
+    <div class="cs-f"><label>${KS()==='rules' ? 'The rule' : 'What everyone knows'}</label><textarea name="text" rows="8" placeholder="${KS()==='rules' ? 'The rule. Write [[Another title]] to link to another entry.' : 'Common knowledge. Write [[Another title]] to link to another entry.'}">${esc(k.text||'')}</textarea></div>
+    <div class="cs-acts"><button type="button" class="btn" data-a="knSave">${(db[KS()]||[]).some(x=>x.id===k.id)?'Save update':'Post'}</button>
       <button type="button" class="btn ghost" data-a="knCancel">Cancel</button></div>
   </form>`;
 }
 /* Wiki: Rumors and What Everyone Knows on one tab, switched by two buttons (old rumors.html / known.html links still land here) */
 function wikiView(){
-  const w = ui.wtab === 'known' ? 'known' : 'rumors';
-  const inner = (w === 'known' ? knownView() : rumorsView()).replace(/^<div class="lab sect">[^<]*<\/div>/, '');
+  const w = ui.wtab === 'known' ? 'known' : ui.wtab === 'rules' ? 'rules' : 'rumors';
+  const inner = (w === 'rumors' ? rumorsView() : knownView()).replace(/^<div class="lab sect">[^<]*<\/div>/, '');
   return `<div class="lab sect">INFO</div>
-    <div class="cs-acts wtabs"><button class="btn${w==='rumors'?' on':' ghost'}" data-a="wikiTab" data-v="rumors">Rumors</button><button class="btn${w==='known'?' on':' ghost'}" data-a="wikiTab" data-v="known">What Everyone Knows</button></div>${inner}`;
+    <div class="cs-acts wtabs"><button class="btn${w==='rumors'?' on':' ghost'}" data-a="wikiTab" data-v="rumors">Rumors</button><button class="btn${w==='known'?' on':' ghost'}" data-a="wikiTab" data-v="known">What Everyone Knows</button><button class="btn${w==='rules'?' on':' ghost'}" data-a="wikiTab" data-v="rules">Rules</button></div>${inner}`;
 }
 function knownView(){
-  const open = ui.kopen && (db.known||[]).find(x => x.id === ui.kopen);
-  return `<div class="lab sect">WHAT EVERYONE KNOWS</div>
+  const open = ui.kopen && (db[KS()]||[]).find(x => x.id === ui.kopen);
+  return `<div class="lab sect">${KS()==='rules' ? 'RULES' : 'WHAT EVERYONE KNOWS'}</div>
     ${open ? knownPage(open) : `${isGM() ? `<div class="cs-acts" style="margin:0 0 .6rem"><button class="btn" data-a="knNew">+ New entry</button><button class="btn ghost" data-a="knImport">Import from Obsidian</button></div>` : ''}${knownIndex()}`}
     ${ui.pknown ? `<div class="pwrap" data-a="knCancel"><div class="pbox" data-stop>${knownForm(ui.pknown)}</div></div>` : ''}`;
 }
@@ -2828,7 +2844,7 @@ document.addEventListener('toggle', e => { const d = e.target; if(!d.classList |
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
-  if(a === 'knOpen'){ e.preventDefault(); const k = (db.known||[]).find(x => x.id === t.dataset.v); if(!k) return;
+  if(a === 'knOpen'){ e.preventDefault(); const k = (db[KS()]||[]).find(x => x.id === t.dataset.v); if(!k) return;
     let eo = {}, go = {}; try{ eo = JSON.parse(ssGet('sd-eopen') || '{}'); go = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(x){}
     eo[k.id] = 1; const c = String(k.cat||'').trim(); if(c && c.toLowerCase() !== 'general') go[c] = 1;
     ssSet('sd-eopen', JSON.stringify(eo)); ssSet('sd-kopen', JSON.stringify(go)); ui.kopen = null; render();
@@ -2847,9 +2863,9 @@ document.addEventListener('click', e => {
   if(a === 'knBack'){ e.preventDefault(); ui.kopen = null; render(); return; }
   if(a === 'knImport'){
     if(!isGM()) return;
-    fetch('known.json?' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(raw => {
+    fetch(KS() + '.json?' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(raw => {
       const list = Array.isArray(raw) ? raw : (raw.entries || []), prev = Array.isArray(raw) ? [] : (raw.prev || []);
-      db.known = db.known || [];
+      db[KS()] = db[KS()] || [];
       const norm = s => String(s||'').trim();
       const add = [], chg = [], names = new Set(list.map(n => norm(n.title).toLowerCase()));
       list.forEach(n => {
@@ -2859,23 +2875,23 @@ document.addEventListener('click', e => {
       });
       /* an entry that came from Obsidian but whose note is gone (renamed or deleted) goes too, so the site matches the vault */
       const prevSet = new Set(prev.map(x => norm(x).toLowerCase()));
-      const gone = db.known.filter(k => !names.has(norm(k.title).toLowerCase()) && (k.src === 'obs' || prevSet.has(norm(k.title).toLowerCase())));
+      const gone = db[KS()].filter(k => !names.has(norm(k.title).toLowerCase()) && (k.src === 'obs' || prevSet.has(norm(k.title).toLowerCase())));
       if((add.length || chg.length || gone.length) && !confirm('Import from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed, ' + gone.length + ' removed.\nThe site is made to match the Obsidian notes.' +
         (add.length ? '\nNew: ' + add.map(n => n.title).join(', ') : '') +
         (chg.length ? '\nChanged: ' + chg.map(c => c[1].title).join(', ') : '') +
         (gone.length ? '\nRemoved (no longer in Obsidian): ' + gone.map(k => k.title).join(', ') : ''))) return;
       const now = Date.now();
-      add.forEach(n => db.known.push({ id: uid(), title: n.title, cat: n.cat || '', text: n.text, at: now, upd: 0, src: 'obs' }));
+      add.forEach(n => db[KS()].push({ id: uid(), title: n.title, cat: n.cat || '', text: n.text, at: now, upd: 0, src: 'obs' }));
       chg.forEach(([cur, n]) => { if(norm(cur.text) !== norm(n.text) || norm(cur.title) !== norm(n.title)) cur.upd = now; cur.text = n.text; cur.title = n.title; if(n.cat) cur.cat = n.cat; cur.src = 'obs'; });
       list.forEach(n => { const c = knownBy(n.title); if(c) c.src = 'obs'; });
-      if(gone.length){ const ids = new Set(gone.map(k => k.id)); db.known = db.known.filter(k => !ids.has(k.id)); if(ui.kopen && ids.has(ui.kopen)) ui.kopen = null; }
+      if(gone.length){ const ids = new Set(gone.map(k => k.id)); db[KS()] = db[KS()].filter(k => !ids.has(k.id)); if(ui.kopen && ids.has(ui.kopen)) ui.kopen = null; }
       ui.msg = (add.length || chg.length || gone.length) ? 'Imported ' + add.length + ' new, updated ' + chg.length + ', removed ' + gone.length + '.' : 'Already matched the Obsidian notes, saved again anyway.';
       save(); render();
     }).catch(() => { ui.msg = 'Could not load the Obsidian notes.'; render(); });
     return;
   }
   if(a === 'knNew'){ if(!isGM()) return; ui.pknown = blankKnown(); render(); return; }
-  if(a === 'knEdit'){ if(!isGM()) return; const k = (db.known||[]).find(x => x.id === t.dataset.v);
+  if(a === 'knEdit'){ if(!isGM()) return; const k = (db[KS()]||[]).find(x => x.id === t.dataset.v);
     if(k){ ui.pknown = JSON.parse(JSON.stringify(k)); render(); } return; }
   if(a === 'knCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.pknown = null; render(); return; }
   if(a === 'knSave'){
@@ -2884,16 +2900,16 @@ document.addEventListener('click', e => {
     if(f) f.querySelectorAll('[name]').forEach(el => ui.pknown[el.name] = el.value);
     const k = ui.pknown;
     if(!String(k.title||'').trim()){ ui.msg = 'Give the entry a title.'; render(); return; }
-    db.known = db.known || [];
-    const i = db.known.findIndex(x => x.id === k.id);
-    if(i >= 0){ const was = db.known[i]; if(was.title !== k.title || was.text !== k.text || (was.cat||'') !== (k.cat||'')) k.upd = Date.now(); db.known[i] = k; }
-    else db.known.push(k);
+    db[KS()] = db[KS()] || [];
+    const i = db[KS()].findIndex(x => x.id === k.id);
+    if(i >= 0){ const was = db[KS()][i]; if(was.title !== k.title || was.text !== k.text || (was.cat||'') !== (k.cat||'')) k.upd = Date.now(); db[KS()][i] = k; }
+    else db[KS()].push(k);
     ui.pknown = null; ui.kopen = k.id; save(); render(); return;
   }
   if(a === 'knDel'){
     if(!isGM()) return;
-    const k = (db.known||[]).find(x => x.id === t.dataset.v);
-    if(k && confirm('Remove "' + (k.title||'this entry') + '"? Players will stop seeing it.')){ db.known = db.known.filter(x => x.id !== k.id); ui.kopen = null; save(); render(); }
+    const k = (db[KS()]||[]).find(x => x.id === t.dataset.v);
+    if(k && confirm('Remove "' + (k.title||'this entry') + '"? Players will stop seeing it.')){ db[KS()] = db[KS()].filter(x => x.id !== k.id); ui.kopen = null; save(); render(); }
     return;
   }
 });
@@ -2917,6 +2933,33 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if(!t) return;
   const a = t.dataset.a;
+  if(a === 'rumImport'){
+    if(!isGM()) return;
+    fetch('rumors.json?' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(raw => {
+      const list = Array.isArray(raw) ? raw : (raw.entries || []), norm = s => String(s||'').trim();
+      db.rumors = db.rumors || [];
+      const by = t => db.rumors.find(r => norm(r.title).toLowerCase() === norm(t).toLowerCase());
+      const names = new Set(list.map(n => norm(n.title).toLowerCase()));
+      const FIELDS = ['text','where','max','expires'];
+      const add = [], chg = [];
+      list.forEach(n => { const cur = by(n.title); if(!cur) add.push(n);
+        else if(FIELDS.some(f => n[f] !== undefined && norm(cur[f]) !== norm(n[f])) || (cur.retired && cur.auto)) chg.push([cur, n]); });
+      /* a rumor whose note is gone is retired, not deleted: sessions already booked from it point at it */
+      const gone = db.rumors.filter(r => r.src === 'obs' && !r.retired && !names.has(norm(r.title).toLowerCase()));
+      if(!(add.length || chg.length || gone.length)){ ui.msg = 'Rumors already match the Obsidian notes.'; render(); return; }
+      if(!confirm('Import rumors from Obsidian?\n\n' + add.length + ' new, ' + chg.length + ' changed, ' + gone.length + ' retired.' +
+        (add.length ? '\nNew: ' + add.map(n => n.title).join(', ') : '') +
+        (chg.length ? '\nChanged: ' + chg.map(c => c[1].title).join(', ') : '') +
+        (gone.length ? '\nRetired (note no longer in Obsidian): ' + gone.map(r => r.title).join(', ') : ''))) return;
+      const now = Date.now();
+      add.forEach(n => { const r = blankRumor(); r.title = n.title; FIELDS.forEach(f => { if(n[f] !== undefined) r[f] = String(n[f]); }); r.src = 'obs'; r.at = now; db.rumors.push(r); });
+      chg.forEach(([cur, n]) => { FIELDS.forEach(f => { if(n[f] !== undefined) cur[f] = String(n[f]); }); cur.src = 'obs'; if(cur.retired && cur.auto){ cur.retired = false; cur.auto = false; } });
+      gone.forEach(r => { r.retired = true; r.auto = true; });
+      ui.msg = 'Imported ' + add.length + ' new, updated ' + chg.length + ', retired ' + gone.length + '.';
+      save(); render();
+    }).catch(() => { ui.msg = 'Could not load the Obsidian rumors.'; render(); });
+    return;
+  }
   if(a === 'rumNew'){ if(!isGM()) return; ui.prumor = blankRumor(); render(); return; }
   if(a === 'rumEdit'){ if(!isGM()) return; const r = (db.rumors||[]).find(x => x.id === t.dataset.v);
     if(r){ ui.prumor = JSON.parse(JSON.stringify(r)); render(); } return; }
