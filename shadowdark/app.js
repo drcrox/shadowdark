@@ -2703,12 +2703,12 @@ function knownIndex(){
   const groups = {}, top = []; all.forEach(k => { const c = String(k.cat||'').trim(); if(!c || c.toLowerCase()==='general'){ top.push(k); return; } (groups[c] = groups[c] || []).push(k); });
   const names = Object.keys(groups).sort((x,y) => x.localeCompare(y));
   const row = k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
-        <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`;
+        <span>${esc(k.title)||'Untitled'}</span></a>`;
   let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
   return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
     <div id="kgroups">${top.map(k => `<div class="kinline" data-s="${esc((k.title+' '+(k.text||'')).toLowerCase())}"><details class="ktopd"><summary class="ktops"><span class="kcar"></span>${esc(k.title).toUpperCase()||'UNTITLED'}</summary><div class="ktopb">${knownBody(k)}${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button></div>` : ''}</div></details></div>`).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${groups[n].length})</i></button>
       ${groups[n].map(k => `<a class="krow" href="#" data-a="knOpen" data-v="${esc(k.id)}" data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')).toLowerCase())}">
-        <span>${esc(k.title)||'Untitled'}</span><i>${esc(knownDate(k.upd||k.at))}</i></a>`).join('')}</div>`).join('')}</div>
+        <span>${esc(k.title)||'Untitled'}</span></a>`).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
 }
 function knownPage(k){
@@ -2716,7 +2716,7 @@ function knownPage(k){
   return `<a class="klink" href="#" data-a="knBack">&larr; All entries</a>
     <div class="card rumor known">
       <h3>${esc(k.title)||'Untitled'}</h3>
-      <div class="chline">${k.cat ? `<span class="nw">${esc(k.cat)}</span> <i>&middot;</i> ` : ''}<span class="nw">${k.upd ? 'updated ' + esc(knownDate(k.upd)) : 'posted ' + esc(knownDate(k.at))}</span></div>
+      ${k.cat ? `<div class="chline"><span class="nw">${esc(k.cat)}</span></div>` : ''}
       <div class="rtext">${knownBody(k)}</div>
       ${back.length ? `<div class="chline" style="margin-top:.6rem">See also: ${back.map(x => `<a class="klink" href="#" data-a="knOpen" data-v="${esc(x.id)}">${esc(x.title)}</a>`).join(', ')}</div>` : ''}
       ${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button>
