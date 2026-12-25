@@ -2706,8 +2706,22 @@ function imgZoom(dir){
 }
 window.addEventListener('popstate', () => closeImgView(false));
 document.addEventListener('keydown', ev => { if(ev.key === 'Escape') closeImgView(true); });
+/* A category overview note that lists places or groups as bold lines ("**Alkesh**" then a short description) is shown as an overview
+   dropdown plus one dropdown per bold line, just like the pantheons. Only the display splits it; the stored note stays whole. */
+function splitSections(k){
+  const cat = String(k.cat||'').trim();
+  if(!cat || !String(k.title||'').toLowerCase().startsWith(cat.toLowerCase())) return [k];
+  const lines = String(k.text||'').split('\n'), isB = l => /^\s*\*\*[^*]+\*\*\s*$/.test(l);
+  if(!lines.some(isB)) return [k];
+  const out = []; let cur = { id:k.id, title:k.title, cat:k.cat, at:k.at, upd:k.upd, _o:0, lines:[] }; let n = 0;
+  lines.forEach(l => { if(isB(l)){ out.push(cur); cur = { id:k.id + ':' + (++n), title:l.replace(/\*\*/g,'').trim(), cat:k.cat, at:k.at, upd:k.upd, _o:n, _v:true, lines:[] }; } else cur.lines.push(l); });
+  out.push(cur);
+  return out.map(e => { const body = e._v ? e.lines.map(l => l.trim().replace(/^[-*]\s+/, '')).join('\n').trim() : e.lines.join('\n').trim();
+    const emb = e._v ? knownBy(e.title) : null;
+    return { id:e.id, title:e.title, cat:e.cat, at:e.at, upd:e.upd, _o:e._o, _v:e._v, text: body + (emb && emb.text && emb.id !== k.id ? '\n\n' + emb.text : '') }; }).filter(e => e.text.trim() || !e._v);
+}
 function knownIndex(){
-  const all = (db.known || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title)));
+  const all = (db.known || []).slice().sort((a,b) => String(a.title).localeCompare(String(b.title))).flatMap(splitSections);
   if(!all.length) return `<div class="card muted">${isGM() ? 'Nothing posted yet. Write down what everyone in the world knows, and keep it up to date as the game goes on.' : 'Nothing here yet. When the GM writes down common knowledge about the world, it will appear here.'}</div>`;
   const groups = {}, top = []; all.forEach(k => { const c = String(k.cat||'').trim(); if(!c || c.toLowerCase()==='general'){ top.push(k); return; } (groups[c] = groups[c] || []).push(k); });
   const names = Object.keys(groups).sort((x,y) => x.localeCompare(y));
@@ -2719,19 +2733,21 @@ function knownIndex(){
     const rest = list.filter(k => !inside.has(k.id));
     const head = rest.find(k => String(k.title||'').toLowerCase().startsWith(n.toLowerCase()));
     const pos = k => { if(!head) return -1; const i = String(head.text||'').toLowerCase().indexOf('[[' + String(k.title).toLowerCase() + ']]'); return i < 0 ? 1e9 : i; };
-    return rest.sort((x,y) => x===head ? -1 : y===head ? 1 : (pos(x) - pos(y)) || String(x.title).localeCompare(String(y.title)));
+    return rest.sort((x,y) => x===head ? -1 : y===head ? 1 : (pos(x) - pos(y)) || ((x._o != null && y._o != null) ? x._o - y._o : 0) || String(x.title).localeCompare(String(y.title)));
   };
+  /* an overview note named exactly like its category (Civilizations > Civilizations) is that category's intro text, not a dropdown of its own */
+  const parts = n => { const l = arrange(n, groups[n]); const f = l[0]; return (f && String(f.title||'').trim().toLowerCase() === n.toLowerCase()) ? { intro: f, list: l.slice(1) } : { intro: null, list: l }; };
   let eo = {}; try{ eo = JSON.parse(ssGet('sd-eopen') || '{}'); }catch(e){}
   const entry = k => {
     const back = (db.known||[]).filter(x => x.id !== k.id && new RegExp('\\[\\[\\s*' + String(k.title||'').trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*\\]\\]','i').test(x.text||''));
     return `<details class="kdet kentry" data-id="${esc(k.id)}"${eo[k.id] ? ' open' : ''} data-s="${esc((k.title+' '+(k.cat||'')+' '+(k.text||'')+' '+headLinks(k).map(e => e.title+' '+(e.text||'')).join(' ')).toLowerCase())}"><summary>${esc(k.title)||'Untitled'}</summary><div class="kdbody">${knownBody(k)}
       ${back.length ? `<div class="chline" style="margin-top:.5rem">See also: ${back.map(x => `<a class="klink" href="#" data-a="knOpen" data-v="${esc(x.id)}">${esc(x.title)}</a>`).join(', ')}</div>` : ''}
-      ${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button><button class="btn sm ghost" data-a="knDel" data-v="${esc(k.id)}">Remove</button></div>` : ''}</div></details>`;
+      ${isGM() && !k._v ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button><button class="btn sm ghost" data-a="knDel" data-v="${esc(k.id)}">Remove</button></div>` : ''}</div></details>`;
   };
   let opened = {}; try{ opened = JSON.parse(ssGet('sd-kopen') || '{}'); }catch(e){}
   return `<input class="ksearch" id="ksearch" placeholder="Search what everyone knows" autocomplete="off">
-    <div id="kgroups">${top.map(k => `<div class="kinline" data-s="${esc((k.title+' '+(k.text||'')).toLowerCase())}"><details class="ktopd"><summary class="ktops"><span class="kcar"></span>${esc(k.title).toUpperCase()||'UNTITLED'}</summary><div class="ktopb">${knownBody(k)}${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button></div>` : ''}</div></details></div>`).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${arrange(n, groups[n]).length})</i></button>
-      ${arrange(n, groups[n]).map(entry).join('')}</div>`).join('')}</div>
+    <div id="kgroups">${top.map(k => `<div class="kinline" data-s="${esc((k.title+' '+(k.text||'')).toLowerCase())}"><details class="ktopd"><summary class="ktops"><span class="kcar"></span>${esc(k.title).toUpperCase()||'UNTITLED'}</summary><div class="ktopb">${knownBody(k)}${isGM() ? `<div class="cs-acts"><button class="btn sm ghost" data-a="knEdit" data-v="${esc(k.id)}">Update</button></div>` : ''}</div></details></div>`).join('')}${names.map(n => `<div class="kgroup${opened[n] ? '' : ' fold'}" data-n="${esc(n)}"><button type="button" class="khead" data-a="knFold" aria-expanded="${opened[n] ? 'true' : 'false'}"><span class="kcar"></span>${esc(n).toUpperCase()} <i>(${parts(n).list.length})</i></button>
+      ${parts(n).intro ? `<div class="kgintro">${knownBody(parts(n).intro)}</div>` : ''}${parts(n).list.map(entry).join('')}</div>`).join('')}</div>
     <div class="card muted" id="knone" style="display:none">No entry matches that.</div>`;
 }
 function knownPage(k){
