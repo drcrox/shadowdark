@@ -157,10 +157,17 @@ async function pull(){
     setStatus('saved');
   }catch(e){ setStatus('offline'); }
 }
+/* last-seen: tell the server this person opened the app (the GM reads it on the Members page). Never blocks or breaks anything. */
+let lastPing = 0;
+function ping(login){
+  if(!net.token) return;
+  const now = Date.now(); if(!login && now - lastPing < 5*60*1000) return; lastPing = now;
+  try{ rpc('wm_ping', { p_token: net.token, p_login: !!login }).catch(()=>{}); }catch(e){}
+}
 async function boot(){
   if(net.token){
     try{ const r = await rpc('wm_load', { p_token: net.token }); if(r.ok){ adopt(r.data, r.version, r.email); if(!db.users.some(u=>u.email===r.email)){ db.users.push({email:r.email, name:r.email.split('@')[0]}); save(); } if(claimSignup()) save();
-  if(r && r.must_change) db.mustChange = true; { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); return; } }
+  if(r && r.must_change) db.mustChange = true; { const dj = ssGet('sd-day'); if(dj){ ssSet('sd-day',null); ui.sel = dj; ui.scrollDay = false; const dd = parseYmd(dj); ui.year = dd.getFullYear(); ui.month = dd.getMonth(); } } ui.loading = false; render(); ping(false); return; } }
     catch(e){ if(db && db.session){ console.error(e); ui.loading = false; const ap = document.getElementById('app'); if(ap) ap.innerHTML = '<div class="card" style="margin:1rem">Something went wrong drawing this page. Reload it; if it keeps happening, tell the GM.</div>'; return; }  /* a drawing bug must not look like being signed out, or the page loops back to login */
       ui.loading = false; ui.loginErr = 'Cannot reach the server. Check your connection and reload.'; db = norm(null); db.session = null; render(); return; }
     net.token = ''; localStorage.removeItem(TOKEN_KEY);
@@ -174,14 +181,14 @@ async function doLogin(email, password){
     if(r.ok){
       net.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); adopt(r.data, r.version, r.email); ssSet('sd-actas',null); ui.actAs = null;
       if(!db.users.some(u=>u.email===r.email)) db.users.push({email:r.email, name:r.email.split('@')[0]});
-      ui.busy = false; await push(); location.href = nextPage(); return;
+      ui.busy = false; await push(); ping(true); await new Promise(r => setTimeout(r, 300)); location.href = nextPage(); return;
     }
     ui.loginErr = 'Email or password not accepted.';
   }catch(e){ ui.loginErr = 'Cannot reach the server. Check your connection and try again.'; }
   ui.busy = false; render();
 }
 setInterval(pull, 20000);
-document.addEventListener('visibilitychange', () => { if(!document.hidden) pull(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ pull(); ping(false); } });
 window.addEventListener('online', () => { save(); pull(); });
 
 /* ============ HELPERS ============ */
@@ -768,6 +775,25 @@ function actBar(){
   if(!(isRealGM() && ui.actAs)) return '';
   return `<div class="actbar"><span>ACTING AS ${esc(userName(db.session))}</span><button class="btn sm" data-a="unAct">Return to GM</button></div>`;
 }
+async function loadSeen(){
+  if(!isRealGM()) return;
+  try{ const r = await rpc('wm_seen_list', { p_token: net.token }); ui.seen = (r && r.ok) ? r.items : []; }catch(e){ ui.seen = []; }
+  render();
+}
+function agoTxt(iso){
+  if(!iso) return 'never';
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime())/60000));
+  if(m < 2) return 'just now'; if(m < 60) return m + ' min ago';
+  const h = Math.round(m/60); if(h < 24) return h + ' hr ago';
+  const d = Math.round(h/24); if(d < 14) return d + (d===1?' day':' days') + ' ago';
+  return new Date(iso).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+}
+function seenLine(em){
+  if(ui.seen === undefined){ ui.seen = null; loadSeen(); }
+  if(!ui.seen) return '';
+  const r = ui.seen.find(x => x.email === em);
+  return `<div class="small seen">${r ? `Last opened <b>${esc(agoTxt(r.last_seen))}</b> &middot; last signed in <b>${esc(agoTxt(r.last_login))}</b>` : '<span class="muted">Not seen since this feature started</span>'}</div>`;
+}
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
     if(!isGM()){   /* players see names; an email only if its owner chose to share it */
@@ -775,7 +801,7 @@ function membersView(){
       const mail = (u.showEmail || em===db.session) ? `<div class="small muted">${esc(em)}${em===db.session && !u.showEmail ? ' <i>(only you see this)</i>' : ''}</div>` : '';
       return `<div class="mrow"><div class="mi"><div class="me">${esc(u.name)}${em===CFG.gmEmail?' <span class="muted small">GM</span>':''}</div>${mail}${phoneTag(em)?`<div class="small">${phoneTag(em)}</div>`:''}</div></div>`;
     }
-    return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div></div>
+    return `<div class="mrow"><div class="mi"><div class="me">${esc(em)}</div><div class="small ${u?'':'muted'}">${u?'joined as '+esc(u.name)+phoneTag(em):'not joined yet'}</div>${em===CFG.gmEmail?'':seenLine(em)}</div>
       ${em===CFG.gmEmail?'<span class="muted small">GM</span>':!isGM()?'':`<button class="btn sm" data-a="resetPw" data-e="${esc(em)}">Reset password</button> <button class="btn danger sm" data-a="removeMember" data-e="${esc(em)}">Remove</button>`}</div>`; }).join('');
   return `<div class="card" style="max-width:720px">
     ${isGM() ? artTitle('Members') : artTitle('Players')}
