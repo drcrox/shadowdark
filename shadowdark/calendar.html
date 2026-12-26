@@ -659,7 +659,7 @@ function render(){
   }
   h+='</table>'+(ROOM?'<div class="floor"></div>':'');
   /* Campaign figures. c.lost is already a timestamp, not a flag, so the
-     accident counter needs no new data. */
+     death counter needs no new data. */
   const DAY=86400000, now=Date.now();
   let mySeats=0, booked=0, short=0, played=0, seatsToFill=0;
   Object.keys(EV()).forEach(k=>{
@@ -698,9 +698,9 @@ function render(){
   h+=line(played,'session'+(played===1?'':'s')+' completed');
   h+=line(deaths.length,'character'+(deaths.length===1?'':'s')+' lost');
   if(sinceDays===null)
-    h+='<div class="srow"><b>&mdash;</b><span>days since our last accident</span></div>';
+    h+='<div class="srow"><b>&mdash;</b><span>days since our last character death</span></div>';
   else
-    h+=line(sinceDays,'day'+(sinceDays===1?'':'s')+' since our last accident',
+    h+=line(sinceDays,'day'+(sinceDays===1?'':'s')+' since our last character death',
             (bestDays>sinceDays? 'longest streak: '+bestDays+' days'
                                : deaths.length? 'a new record' : ''));
   if(mySeats) h+=line(mySeats,'session'+(mySeats===1?'':'s')+' you are signed up for');
