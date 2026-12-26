@@ -72,7 +72,10 @@ html[data-skin] body :is(.pbtop i,.pbbot i){border-image:none!important;border-t
 html[data-skin] body .meter u{border:1.5px solid var(--line)!important;border-image:none!important;height:10px!important;background:none!important}
 html[data-skin] body .meter u.on{background:var(--fg)!important;border-image:none!important}
 html[data-skin] body .wkbox{border-image:none!important;border:1px solid var(--line)!important}
-html[data-skin] body table.mv :is(td.dh.today,tr.today td.dh){border-color:var(--fg)!important}
+/* today: a small TODAY label above the weekday, no box */
+html[data-skin] body table.mv td.dh.today{border:0!important}
+html[data-skin] body table.mv tr.tmh td.dh{vertical-align:bottom!important}
+html[data-skin] body table.mv td.dh.today::before{content:'TODAY'!important;display:block!important;font-size:7px!important;letter-spacing:.1em;color:#ded6c5!important;margin-bottom:3px;line-height:1}
 
 /* every page gets one solid sheet behind its content */
 html[data-skin] body main.pgframe,html[data-skin] body #app.wrap:has(>.card){border:2px solid var(--line)!important;border-image:none!important;border-radius:var(--r)!important;background:var(--panel)!important;box-sizing:border-box;box-shadow:none}
