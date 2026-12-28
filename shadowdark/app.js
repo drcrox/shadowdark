@@ -610,11 +610,38 @@ function settingsView(){
     const sub = `<div class="subtabs"><button class="btn sm${tab==='me'?' on':''}" data-a="ptab" data-v="me">My profile</button>`
       + `<button class="btn sm${tab==='users'?' on':''}" data-a="ptab" data-v="users">Users</button></div>`;
     if(tab==='users') return sub + usersPage();
-    return sub + profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>' + pviewCard();
+    return sub + profileCard() + notifyCard() + specialCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>' + pviewCard();
   }
   return profileCard() + notifyCard() + '<div style="margin-top:1rem">' + availEditor() + '</div>'
     + ((isRealGM() && !pview()) ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
+/* GM only: set the day for holidays that have no fixed date (Six-Lash, Imprisonment, ...) */
+function specialCard(){
+  const S = window.SkyCal; if(!S || !isRealGM()) return '';
+  S.setSpecial(db.trig);
+  const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const fmt = d => { const [y,m,x] = d.split('-').map(Number); return WD[new Date(Date.UTC(y,m-1,x)).getUTCDay()] + ' ' + MO[m-1] + ' ' + x + ', ' + y; };
+  const fulls = S.phasesInRange(todayYmd(), S.addDays(todayYmd(), 800)).filter(p => p.type === 'full');
+  const rows = S.SPECIAL.map((h,i) => {
+    const l = ((db.trig||{})[h.name] || []).slice().sort();
+    const last = l.length ? +l[l.length-1].slice(0,4) : 0;
+    return `<div class="sh"><b>${esc(h.name)} <small>${esc(h.whose)}</small></b><div class="small muted">Trigger: ${esc(h.trigger)}</div>`
+      + (h.every && last ? `<div class="small">Last set for ${last}. Next due ${last + h.every}.</div>` : '')
+      + `<div class="shl">${l.length ? l.map(d => `<span>${esc(fmt(d))} <button type="button" class="x" data-a="spDel" data-i="${i}" data-d="${d}" aria-label="Remove">&times;</button></span>`).join('') : '<span class="none">No date set</span>'}</div>`
+      + (h.moon ? `<div class="row" style="margin:0 0 .3rem"><div style="flex:1"><label>Pick a full moon</label><select data-sppick="${i}"><option value="">Choose&hellip;</option>${fulls.map(p => `<option value="${p.date}">${esc(fmt(p.date))}</option>`).join('')}</select></div></div>` : '')
+      + `<div class="row" style="align-items:end"><div style="flex:1"><label>Date</label><input type="date" data-spin="${i}" value="${esc((ui.spv||{})[i] || '')}"></div><div style="flex:0 0 auto"><button type="button" class="btn" data-a="spAdd" data-i="${i}">Set</button></div></div></div>`;
+  }).join('');
+  return `<div class="card" style="margin-top:1rem"><div class="lab">SPECIAL HOLIDAYS</div><p class="small muted">Holidays with no fixed date. Set the day when it is known and it shows on the calendar and in Coming up, like the others.</p>${rows}</div>`;
+}
+/* the date being typed is kept in ui.spv so a re-render never wipes it */
+function spEdit(e){
+  const d = e.target && e.target.dataset; if(!d) return;
+  ui.spv = ui.spv || {};
+  if(d.spin !== undefined) ui.spv[d.spin] = e.target.value;
+  else if(d.sppick !== undefined && e.target.value){ ui.spv[d.sppick] = e.target.value; const i = document.querySelector('[data-spin="' + d.sppick + '"]'); if(i) i.value = e.target.value; }
+}
+document.addEventListener('input', spEdit, true);
+document.addEventListener('change', spEdit, true);
 function usersPage(){
   return requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
 }
@@ -2612,6 +2639,7 @@ const SKY_PIX = {"full": "M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1
 /* Coming up: holidays and new/full moons for the next 21 days (Denver dates, from skycal.js) */
 function comingUpBlock(){
   const S = window.SkyCal; if(!S) return '';
+  S.setSpecial(db.trig);
   const t = todayYmd(), list = S.upcoming(t, 21);
   const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const when = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days';
@@ -2945,6 +2973,21 @@ document.addEventListener('click', e => {
   if(a === 'rumNew'){ if(!isGM()) return; ui.prumor = blankRumor(); render(); return; }
   if(a === 'rumEdit'){ if(!isGM()) return; const r = (db.rumors||[]).find(x => x.id === t.dataset.v);
     if(r){ ui.prumor = JSON.parse(JSON.stringify(r)); render(); } return; }
+  if(a === 'spAdd'){
+    if(!isRealGM()) return;
+    const h = SkyCal.SPECIAL[+t.dataset.i], v = (ui.spv || {})[t.dataset.i] || (document.querySelector('[data-spin="' + t.dataset.i + '"]') || {}).value;
+    if(!h || !/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return;
+    db.trig = db.trig || {}; db.trig[h.name] = db.trig[h.name] || [];
+    if(!db.trig[h.name].includes(v)) db.trig[h.name].push(v);
+    if(ui.spv) delete ui.spv[t.dataset.i];
+    save(); render(); return;
+  }
+  if(a === 'spDel'){
+    if(!isRealGM()) return;
+    const h = SkyCal.SPECIAL[+t.dataset.i]; if(!h || !db.trig || !db.trig[h.name]) return;
+    db.trig[h.name] = db.trig[h.name].filter(x => x !== t.dataset.d);
+    save(); render(); return;
+  }
   if(a === 'rumCancel'){ if(t.classList.contains('pwrap') && e.target.closest('.pbox')) return; ui.prumor = null; render(); return; }
   if(a === 'ptab'){ ui.ptab = t.dataset.v; render(); return; }
   if(a === 'rtab'){ ui.rtab = t.dataset.v; render(); return; }

@@ -262,7 +262,7 @@ u.sk svg,.sk-m svg.mg{display:inline-block;vertical-align:top;width:9px;height:9
 .sk-m{color:#ded6c5}
 .sk-m svg.mg{margin:0 5px 0 0;vertical-align:-1px}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=db600e11"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=ec9cb370"><script src="skin.js?v=1e5afc84"></script><script src="skycal.js?v=b58d8629"></script>
+<link rel="stylesheet" href="soft.css?v=fcf42c5d"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=ec9cb370"><script src="skin.js?v=1e5afc84"></script><script src="skycal.js?v=28927dad"></script>
 </head><body>
 <div class="wrap">
 <div class="menu"><nav>
@@ -569,6 +569,7 @@ document.addEventListener('mouseover',e=>{ const c=e.target.closest&&e.target.cl
 document.addEventListener('scroll',hideTip,true);
 function render(){
   closeSky(); hideSkyTip();
+  if(window.SkyCal) SkyCal.setSpecial((DB||{}).trig);
   const app=document.getElementById('app'), dates=weekDates();
   const subj = isGM() ? (who||CFG.gm) : ME;
   const gmSel = isGM() && who===null && gmMode==='avail';

@@ -45,6 +45,17 @@
     { m: 12, d: 21, name: 'The Razing',            whose: 'Memnon' },
     { m: 12, d: 28, name: 'Forgefire',             whose: 'Madeera' }
   ];
+  /* Holidays with no fixed date: the GM sets the day (db.trig = { name: ['YYYY-MM-DD', ...] }). */
+  var SPECIAL = [
+    { name: 'Six-Lash',      whose: 'Memnon',   trigger: 'The first summer storm. Summer starts Jun 21.' },
+    { name: 'Imprisonment',  whose: 'The Lost', trigger: 'The priest picks a day each year.' },
+    { name: 'Catterghat',    whose: 'Ramlaat',  trigger: 'The priest picks a day each year.' },
+    { name: "Ord's Chariot", whose: 'Ord',      trigger: 'Every three years.', every: 3 },
+    { name: 'Blood Moon',    whose: 'Ramlaat',  trigger: 'Every three years. A full moon.', every: 3, moon: true }
+  ];
+  var setDates = {};
+  function setSpecial(map) { setDates = map && typeof map === 'object' ? map : {}; }
+
   /* Start of each season (month, day): fixed every year. */
   var SEASONS = [[12, 21, 'Winter'], [9, 22, 'Fall'], [6, 21, 'Summer'], [3, 20, 'Spring']];
 
@@ -195,6 +206,10 @@
       var fulls = yearMoons(y).filter(function (m) { return m.type === 'full'; });
       if (fulls[fulls.length - 1].date === D) out.push(moonHol('Lastmoon', 'City of Masks', D));
     }
+    SPECIAL.forEach(function (h) {
+      var l = setDates[h.name];
+      if (Array.isArray(l) && l.indexOf(D) >= 0) out.push({ name: h.name, whose: h.whose, desc: '', date: D });
+    });
     return out;
   }
 
@@ -224,7 +239,7 @@
     return 'Winter';   // Jan 1 to Mar 19
   }
 
-  var api = { phasesInRange: phasesInRange, holidaysOn: holidaysOn, dayInfo: dayInfo, upcoming: upcoming,
+  var api = { SPECIAL: SPECIAL, setSpecial: setSpecial, phasesInRange: phasesInRange, holidaysOn: holidaysOn, dayInfo: dayInfo, upcoming: upcoming,
     seasonOn: seasonOn, addDays: addDays, weekday: weekday, daysBetween: function (a, b) { return toDay(norm(b)) - toDay(norm(a)); },
     MONTHS: MONTHS, TZ: TZ };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SkyCal = api;

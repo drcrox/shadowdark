@@ -267,3 +267,12 @@ html body .card.comingup{margin:0 0 .8rem}
 .card.comingup em.now{color:#ded6c5}
 .card.comingup .none{font-size:.85rem;color:#7d786d;margin:.2rem 0 0}
 .card.comingup svg.mg{display:inline-block;width:9px;height:9px;margin:0 6px 0 0;vertical-align:0;shape-rendering:crispEdges;fill:#ded6c5}
+
+/* Special holidays card (GM profile) */
+.sh{padding:.6rem 0;border-top:1px dashed #2e2c29}.sh:first-of-type{border-top:0}
+.sh>b{display:block;font-weight:400;font-size:1.05rem;color:#ded6c5}
+.shl{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0}
+.shl span{border:1px solid #514e48;padding:3px 4px 3px 8px;font-size:.85rem;color:#ded6c5;display:inline-flex;gap:6px;align-items:center}
+.shl span.none{border:0;padding:0;color:#7d786d}
+.shl .x{background:none;border:0;color:#b5ae9f;font:inherit;font-size:1.1rem;line-height:1;padding:4px 8px;min-width:32px;min-height:32px;cursor:pointer}
+.sh>b small{font-size:.8rem;color:#8a857b;margin-left:6px}
