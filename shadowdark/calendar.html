@@ -246,8 +246,23 @@ html:not(.nocrt) .c.me{box-shadow:inset 0 0 7px 1px rgba(222,214,197,.55),inset 
 .actbar{border:1px solid #2a2a2a;color:#cfc7b7;padding:.35rem .6rem;margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;font-weight:700;font-size:13px}
 .actbar .btn{flex:none;min-width:0;padding:3px 8px}
 a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotted #555}
+/* moon phases and holidays on the day headers */
+table.mv td.dh.sky{cursor:pointer;-webkit-tap-highlight-color:transparent}
+table.mv td.dh.sky:focus-visible,table.mv td.dh.sky.open{outline:1px dotted #ded6c5;outline-offset:-1px}
+table.mv td.dh u.sk{display:block;height:9px;margin:0 0 3px;text-decoration:none;line-height:0;white-space:nowrap;color:#ded6c5}
+u.sk svg,.sk-m svg.mg{display:inline-block;vertical-align:top;width:9px;height:9px;margin:0 1px;shape-rendering:crispEdges;fill:currentColor}
+.tip.sk,.skypop{position:fixed;display:none;max-width:min(260px,calc(100vw - 12px));box-sizing:border-box;background:#141414;overflow:visible;max-height:none;
+  border:1px solid #cfc9bd;color:#d6cebe;font-size:12px;line-height:1.45;padding:7px 10px;pointer-events:none;z-index:10}
+.skypop{pointer-events:auto;z-index:12;cursor:pointer}
+.sk-b+.sk-b,.sk-b+.sk-m,.sk-m+.sk-m,.sk-m+.sk-b{margin-top:6px;padding-top:6px;border-top:1px solid #4a473f}
+.sk-b b{display:block;font-weight:400;color:#ded6c5;letter-spacing:.06em;overflow-wrap:anywhere}
+.sk-b b u{text-decoration:none;color:#8a857b;letter-spacing:0;font-size:11px;white-space:nowrap}
+.sk-b i{font-style:normal;color:#8a857b}
+.sk-b p{margin:3px 0 0;color:#b4ada0}
+.sk-m{color:#ded6c5}
+.sk-m svg.mg{margin:0 5px 0 0;vertical-align:-1px}
 </style><link rel="stylesheet" href="font.css?v=1">
-<link rel="stylesheet" href="soft.css?v=980a0d40"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=ec9cb370"><script src="skin.js?v=1e5afc84"></script>
+<link rel="stylesheet" href="soft.css?v=db600e11"><script src="soft.js"></script><link rel="stylesheet" href="forms.css?v=2"><link rel="stylesheet" href="nav.css?v=21"><link rel="stylesheet" href="sel.css?v=3"><link rel="stylesheet" href="crt.css?v=5"><script src="crt.js"></script><link rel="stylesheet" href="skins.css?v=ec9cb370"><script src="skin.js?v=1e5afc84"></script><script src="skycal.js?v=b58d8629"></script>
 </head><body>
 <div class="wrap">
 <div class="menu"><nav>
@@ -259,7 +274,7 @@ a.back{color:#7c786e;font-size:11px;text-decoration:none;border-bottom:1px dotte
 <button class="btn" id="navout"><span class="tl-f">Log off</span><span class="tl-s">Log off</span></button>
 </nav></div></div>
 <div class="wrap" id="app"><div class="note">Loading&hellip;</div></div>
-<div class="st" id="st"></div><div class="tip" id="tip"></div><div id="pop"></div>
+<div class="st" id="st"></div><div class="tip" id="tip"></div><div class="tip sk" id="tipsk"></div><div class="skypop" id="skypop"></div><div id="pop"></div>
 <script>
 const CFG={url:'https://lyfgkcmhaeyxhpgtewpv.supabase.co',
   key:'sb_publishable_G9tQqx4R5cdANwr09b5Y9A_uDpc8_6E',
@@ -528,9 +543,32 @@ function showTip(c){
   tip.style.left=x+'px'; tip.style.top=y+'px';
 }
 const hideTip=()=>{const t=document.getElementById('tip'); if(t) t.style.display='none';};
+/* ---- moon phases and holidays on the day headers: hover tooltip on a mouse, tap popup on a phone ---- */
+const SKYG=(()=>{ const P={"full": "M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z", "new": "M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z", "hol": "M4 0h1v1h-1zM4 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z"}, o={}; Object.keys(P).forEach(k=>o[k]='<svg class="mg" viewBox="0 0 9 9" aria-hidden="true"><path d="'+P[k]+'"/></svg>'); return o; })();
+const skyInfo=D=>window.SkyCal?SkyCal.dayInfo(D):{holidays:[],moons:[]};
+const skyLabel=D=>{ const i=skyInfo(D); return i.holidays.map(h=>h.name).concat(i.moons.map(m=>m.name)).join(', '); };
+function skyHtml(D){ const i=skyInfo(D); let h='';
+  i.holidays.forEach(x=>{ h+='<div class="sk-b"><b>'+esc(x.name)+(x.of?' <u>day '+x.day+' of '+x.of+'</u>':'')+'</b><i>'+esc(x.whose)+'</i>'+(x.desc?'<p>'+esc(x.desc)+'</p>':'')+'</div>'; });
+  i.moons.forEach(m=>{ h+='<div class="sk-m">'+SKYG[m.type]+esc(m.name)+'</div>'; });
+  return h; }
+function skyPlace(el,c){ el.style.display='block'; const r=c.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+  const x=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2)); let y=r.top-h-6; if(y<6) y=r.bottom+6;
+  el.style.left=x+'px'; el.style.top=y+'px'; }
+let SKYOPEN=null;
+function closeSky(){ const p=document.getElementById('skypop'); if(p) p.style.display='none'; const o=document.querySelector('td.dh.open'); if(o) o.classList.remove('open'); SKYOPEN=null; }
+const hideSkyTip=()=>{ const t=document.getElementById('tipsk'); if(t) t.style.display='none'; };
+function toggleSky(c){ if(SKYOPEN===c.dataset.sky){ closeSky(); return; } closeSky(); hideSkyTip(); hideTip();
+  const p=document.getElementById('skypop'); p.innerHTML=skyHtml(c.dataset.sky); SKYOPEN=c.dataset.sky; c.classList.add('open'); skyPlace(p,c); }
+const SKYHOVER=matchMedia('(hover:hover) and (pointer:fine)').matches;
+document.addEventListener('mouseover',e=>{ const c=e.target.closest&&e.target.closest('td.dh[data-sky]');
+  if(c&&SKYHOVER&&!SKYOPEN){ const t=document.getElementById('tipsk'); t.innerHTML=skyHtml(c.dataset.sky); skyPlace(t,c); } else hideSkyTip(); });
+document.addEventListener('scroll',()=>{ closeSky(); hideSkyTip(); },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSky();
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('td.dh[data-sky]')){ e.preventDefault(); toggleSky(e.target); } });
 document.addEventListener('mouseover',e=>{ const c=e.target.closest&&e.target.closest('.c[data-d]'); if(c) showTip(c); else hideTip(); });
 document.addEventListener('scroll',hideTip,true);
 function render(){
+  closeSky(); hideSkyTip();
   const app=document.getElementById('app'), dates=weekDates();
   const subj = isGM() ? (who||CFG.gm) : ME;
   const gmSel = isGM() && who===null && gmMode==='avail';
@@ -644,7 +682,11 @@ function render(){
     h+='<tr class="tmh '+wkCls+'"><td class="dh"></td>';
     for(let k=d;k<e;k++){
       const wd=dow(dates[k]);
-      h+='<td class="dh'+(wd>=5?' we':'')+(iso(dates[k])===todayIso?' today':'')+'"><b>'+DAYS[wd].toUpperCase()+'</b><i>'+dates[k].getDate()+'</i></td>';
+      const si=skyInfo(iso(dates[k])), mk=si.holidays.length||si.moons.length;
+      h+='<td class="dh'+(wd>=5?' we':'')+(iso(dates[k])===todayIso?' today':'')+(mk?' sky':'')+'"'
+        +(mk?' data-sky="'+iso(dates[k])+'" tabindex="0" role="button" aria-label="'+esc(skyLabel(iso(dates[k])))+'"':'')+'>'
+        +(mk?'<u class="sk">'+(si.holidays.length?SKYG.hol:'')+si.moons.map(m=>SKYG[m.type]).join('')+'</u>':'')
+        +'<b>'+DAYS[wd].toUpperCase()+'</b><i>'+dates[k].getDate()+'</i></td>';
     }
     for(let k=e;k<d+7;k++) h+='<td class="dh"></td>';
     h+='</tr>';
@@ -760,6 +802,8 @@ document.getElementById('navout').addEventListener('click', () => {
   location.href = 'index.html';
 });
 document.addEventListener('click',async e=>{
+  { const sk=e.target.closest('td.dh[data-sky]'); if(sk){ toggleSky(sk); return; }
+    if(SKYOPEN){ const inPop=e.target.closest('#skypop'); closeSky(); if(inPop) return; } }   /* tapping elsewhere closes it and still does what it was going to do */
   const w=e.target.closest('[data-who]');
   const pvx=e.target.closest('[data-pvx]'); if(pvx){ ssSet('sd-pview',null); location.href='home.html'; return; }
   if(w){ if(!isGM()) return; who=w.dataset.who||null; if(who) mode='week'; syncAct(); render(); return; }

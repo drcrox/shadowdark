@@ -616,7 +616,7 @@ function settingsView(){
     + ((isRealGM() && !pview()) ? '' : '<div style="margin-top:1rem">' + membersView() + '</div>');
 }
 function usersPage(){
-  return festivalSetting() + requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
+  return requestsBlock() + '<div style="margin-top:1rem">' + membersView() + '</div>';
 }
 async function loadReqs(){
   if(!isRealGM()) return;
@@ -2508,27 +2508,6 @@ function rumorForm(r){
       <button type="button" class="btn ghost" data-a="rumCancel">Cancel</button></div>
   </form>`;
 }
-/* Festival weeks: the game runs on the real calendar. A festival is the real Monday-to-Sunday week
-   containing a fixed month/day, every year. It is only a label. The GM edits the four dates. */
-const FEST_DEFAULT = [{n:'Awakening',m:3,d:20},{n:'Midnight Sun',m:6,d:21},{n:'Harvest',m:9,d:22},{n:'Long Dark',m:12,d:21}];
-const festList = () => (Array.isArray(db.festivals) && db.festivals.length === 4) ? db.festivals : FEST_DEFAULT;
-function festWeek(f, year){
-  const x = new Date(year, f.m-1, f.d), mon = new Date(year, f.m-1, f.d - ((x.getDay()+6)%7));
-  return { n:f.n, start:mon, end:new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+6) };
-}
-function festState(){
-  const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let cur = null, next = null;
-  for(const y of [t.getFullYear()-1, t.getFullYear(), t.getFullYear()+1]) for(const f of festList()){
-    const w = festWeek(f, y);
-    if(w.start <= t && t <= w.end) cur = w;
-    else if(w.start > t && (!next || w.start < next.start)) next = w;
-  }
-  return { cur, next, t };
-}
-const festRange = w => { const o = {month:'short', day:'numeric'};
-  return w.start.toLocaleDateString(undefined,o) + ' \u2013 ' + (w.start.getMonth()===w.end.getMonth() ? w.end.getDate() : w.end.toLocaleDateString(undefined,o)); };
-const seasonOf = m => ['Winter','Winter','Spring','Spring','Spring','Summer','Summer','Summer','Fall','Fall','Fall','Winter'][m];
 /* Push notifications (GM only for now). Works from the installed app; on iPhone only after Add to Home Screen. */
 const pushOK = () => ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
 const b64u = v => { const p = '='.repeat((4 - v.length % 4) % 4), r = atob((v + p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
@@ -2580,17 +2559,6 @@ async function pushTest(){
   catch(e){ ui.pushNote = 'Could not send.'; }
   render();
 }
-function festivalSetting(){
-  const p = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
-  const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  return `<div class="card" style="margin-top:1rem">${artTitle('Festival weeks')}
-    <p class="small muted">The game runs on the real calendar. Each festival is the Monday to Sunday week that contains the date you set here, every year.</p>
-    ${festList().map((f,i) => `<div class="row" style="align-items:end;margin-bottom:.4rem"><div style="flex:1.2"><label>${esc(f.n)}</label>
-      <select data-fest="${i}" data-k="m">${MN.map((n,j) => `<option value="${j+1}" ${p[i].m===j+1?'selected':''}>${n}</option>`).join('')}</select></div>
-      <div style="flex:.6"><label>Day</label><input type="number" min="1" max="31" data-fest="${i}" data-k="d" value="${esc(p[i].d)}"></div></div>`).join('')}
-    <div class="row"><div style="flex:0 0 auto"><button class="btn" data-a="festSave">Save</button></div></div>
-    <p class="small" id="festnote">${ui.festNote ? esc(ui.festNote) : festState().next ? 'Next: ' + esc(festState().next.n) + ', ' + esc(festRange(festState().next)) + '.' : ''}</p></div>`;
-}
 function nextCrawlBlock(){
   const ev = db.ev2 || {}, t = todayYmd();
   const k = Object.keys(ev).filter(x => ev[x] && x.split(',')[0] >= t).sort()[0];
@@ -2640,16 +2608,29 @@ function lockBlock(){
     <ul class="lockl">${rows.map(c => `<li><span>${esc(c.name) || 'Unnamed'}${who(c)}</span>${lockActive(c)
       ? `<em class="lk">${esc(lockWhen(c))}</em>` : '<em class="av">available</em>'}</li>`).join('')}</ul></div>`;
 }
+const SKY_PIX = {"full": "M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z", "new": "M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z", "hol": "M4 0h1v1h-1zM4 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM4 7h1v1h-1zM4 8h1v1h-1z"};   /* 9x9 pixel marks: full moon, new moon, holiday */
+/* Coming up: holidays and new/full moons for the next 21 days (Denver dates, from skycal.js) */
+function comingUpBlock(){
+  const S = window.SkyCal; if(!S) return '';
+  const t = todayYmd(), list = S.upcoming(t, 21);
+  const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const when = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days';
+  const glyph = k => `<svg class="mg ${k}" viewBox="0 0 9 9" aria-hidden="true"><path d="${SKY_PIX[k]}"/></svg>`;
+  const rows = list.map(x => {
+    const dd = x.date, label = WD[S.weekday(dd)] + ' ' + S.MONTHS[+dd.slice(5,7)-1] + ' ' + (+dd.slice(8));
+    return `<li><span class="cl"><b>${glyph(x.kind === 'moon' ? x.phase : 'hol')}${esc(x.name)}${x.of ? ' <small>day ' + x.day + ' of ' + x.of + '</small>' : ''}</b>`
+      + `<span>${label}${x.whose ? ' &middot; <i>' + esc(x.whose) + '</i>' : ''}</span></span><em${x.inDays < 2 ? ' class="now"' : ''}>${when(x.inDays)}</em></li>`;
+  }).join('');
+  return `<div class="card comingup"><div class="lab">COMING UP &middot; NEXT 21 DAYS</div>${rows ? '<ul>' + rows + '</ul>' : '<div class="none">Nothing in the next 21 days.</div>'}</div>`;
+}
 function homeView(){
-  const t = new Date(), st = festState();
-  const fest = st.cur ? `<b class="fest">${esc(st.cur.n)}</b> festival week &middot; ${esc(festRange(st.cur))}`
-    : st.next ? `next festival: ${esc(st.next.n)}, ${esc(festRange(st.next))} (in ${Math.round((st.next.start - st.t)/86400000)} days)` : '';
+  const t = new Date();
   const today = `<div class="card gamedate"><div class="lab">TODAY</div>
     <b>${esc(t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b>
-    <div class="chline">${seasonOf(t.getMonth())}${fest ? ' &middot; ' + fest : ''}</div></div>`;
+    <div class="chline">${window.SkyCal ? SkyCal.seasonOn(todayYmd()) : ''}</div></div>`;
   const next = nextCrawlBlock() || `<div class="card nextcrawl"><div class="lab">NEXT SESSION</div>
     <div class="chline">None scheduled yet. Check Rumors to book one.</div></div>`;
-  return pushPrompt() + today + next + lockBlock() + pviewCard();
+  return pushPrompt() + today + next + comingUpBlock() + lockBlock() + pviewCard();
 }
 function rumorsView(){
   const all = (db.rumors || []).slice().sort((a,b) => (b.at||0) - (a.at||0));
@@ -2921,13 +2902,6 @@ document.addEventListener('click', e => {
     return;
   }
 });
-function festEdit(e){
-  const el = e.target; if(!el || !el.dataset || el.dataset.fest === undefined) return;
-  ui.festPending = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
-  ui.festPending[+el.dataset.fest][el.dataset.k] = +el.value;
-}
-document.addEventListener('input', festEdit, true);
-document.addEventListener('change', festEdit, true);
 document.addEventListener('input', e => {
   const el = e.target;
   if(!ui.prumor || !el.name || !el.closest || !el.closest('form[data-f=prumor]')) return;
@@ -2978,15 +2952,6 @@ document.addEventListener('click', e => {
   if(a === 'pushSkip'){ try{ localStorage.setItem('sd-push-skip','1'); }catch(e){} ui.pushSkipped = true; render(); return; }
   if(a === 'pushOff'){ pushOff(); return; }
   if(a === 'pushTest'){ pushTest(); return; }
-  if(a === 'festSave'){
-    if(!isRealGM()) return;
-    const p = ui.festPending || festList().map(f => ({m:f.m, d:f.d}));
-    const ok = p.every(x => { const t = new Date(2024, x.m-1, x.d); return x.m>=1 && x.m<=12 && x.d>=1 && t.getMonth() === x.m-1; });
-    if(!ok){ ui.festNote = 'One of those dates does not exist. Check the day.'; render(); return; }
-    db.festivals = festList().map((f,i) => ({n:f.n, m:p[i].m, d:p[i].d}));
-    delete db.gamecal; ui.festPending = null; ui.festNote = 'Saved.';
-    save(); render(); return;
-  }
   if(a === 'rumSeat'){
     if(isGM()) return;
     const e = (db.ev2||{})[t.dataset.k]; if(!e) return; e.seats = e.seats || [];
