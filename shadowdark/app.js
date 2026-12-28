@@ -2715,6 +2715,11 @@ function knownBody(k, depth){ depth = depth || 0;
     if(bd){ const bt = bd[1].trim().replace(/[.:]+$/,''), lvl = (bt === bt.toUpperCase() && /[A-Z]/.test(bt)) ? 7 : 8;
       while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= lvl)) closeOne();
       out += `<details class="kdet"><summary>${esc(bt)}</summary><div class="kdbody">`; st.push({lvl}); return; }
+    /* a bold bullet on its own line ("- **Six-Lash**", closing ** optional) is a tap-to-open section; the indented lines under it are the answer */
+    const bb = !depth && /^[ \t]{0,4}[-*] +\*\*([^*]+?)(?:\*\*)?[\s.:]*$/.exec(raw);
+    if(bb){ while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= 9)) closeOne();
+      out += `<details class="kdet"><summary>${link(esc(bb[1].trim().replace(/[.:]+$/,'')))}</summary><div class="kdbody">`; st.push({lvl:9, bul:true}); return; }
+    if(st.length && st[st.length-1].bul && raw.trim() && !/^[ \t]/.test(raw)) closeOne();   /* back at the left margin: the section is over */
     const im = /^\s*!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/.exec(raw);
     if(im){ close(); const src = 'wiki/' + encodeURIComponent(im[1].trim()); out += `<a class="kimgl" href="#" data-a="imgOpen" data-v="${src}"><img class="kimg" src="${src}" alt="${esc(k.title||'')}" loading="lazy"></a><div class="kcap">Tap the map to open it full size.</div>`; return; }
     const hd2 = /^\s*#{1,6}\s+(.+)$/.exec(raw);
