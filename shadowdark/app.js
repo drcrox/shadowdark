@@ -2703,7 +2703,7 @@ function knownBody(k, depth){ depth = depth || 0;
     if(hd && first && hd[1].length === 1){ first = false; return; }   /* a leading # line is the note's own title */
     if(hd && lead && hd[2].trim().toLowerCase() === String(k.title||'').trim().toLowerCase()) return;   /* a heading that just repeats the note's title */
     if(raw.trim()) first = lead = false;
-    if(hd && !depth){
+    if(hd){
       const lvl = hd[1].length;
       while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= lvl)) closeOne();
       const raw2 = hd[2].trim(); const lk = /\[\[(.+?)\]\]/.exec(raw2);
@@ -2716,7 +2716,7 @@ function knownBody(k, depth){ depth = depth || 0;
       while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= lvl)) closeOne();
       out += `<details class="kdet"><summary>${esc(bt)}</summary><div class="kdbody">`; st.push({lvl}); return; }
     /* a bold bullet on its own line ("- **Six-Lash**", closing ** optional) is a tap-to-open section; the indented lines under it are the answer */
-    const bb = !depth && /^[ \t]{0,4}[-*] +\*\*([^*]+?)(?:\*\*)?[\s.:]*$/.exec(raw);
+    const bb = /^[ \t]{0,4}[-*] +\*\*([^*]+?)(?:\*\*)?[\s.:]*$/.exec(raw);
     if(bb){ while(st.length && (st[st.length-1].num || st[st.length-1].lvl >= 9)) closeOne();
       out += `<details class="kdet"><summary>${link(esc(bb[1].trim().replace(/[.:]+$/,'')))}</summary><div class="kdbody">`; st.push({lvl:9, bul:true}); return; }
     if(st.length && st[st.length-1].bul && raw.trim() && !/^[ \t]/.test(raw)) closeOne();   /* back at the left margin: the section is over */
