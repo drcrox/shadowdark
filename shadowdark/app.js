@@ -805,7 +805,7 @@ function seenLine(em){
   if(ui.seen === undefined){ ui.seen = null; loadSeen(); }
   if(!ui.seen) return '';
   const r = ui.seen.find(x => x.email === em);
-  return `<div class="small seen">${r ? `Last opened <b>${esc(agoTxt(r.last_seen))}</b> &middot; last signed in <b>${esc(agoTxt(r.last_login))}</b>` : '<span class="muted">Not seen since this feature started</span>'}</div>`;
+  return `<div class="small seen">${r ? `Last seen <b>${esc(agoTxt(r.last_seen))}</b>` : '<span class="muted">Not seen since this feature started</span>'}</div>`;
 }
 function membersView(){
   const rows = db.allowed.map(em => { const u = db.users.find(x=>x.email===em);
