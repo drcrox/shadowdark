@@ -152,3 +152,7 @@ html[data-skin=dos] body input[type=radio]:checked{background:radial-gradient(ci
 html[data-skin=dos] body :is(main.pgframe,#app.wrap>.panel)::before{filter:none!important;-webkit-filter:none!important;border-radius:5px 4px 6px 4px/4px 6px 4px 5px;inset:0}
 
 html[data-skin=dos] body table.mv td.tvc:not(.gm) .c.gmf{border:1.5px solid #8f8a7f!important;border-radius:6px 12px 7px 11px/11px 7px 12px 6px}
+
+/* Log off: a red emergency-exit button */
+html[data-skin] body .menu nav button,html[data-skin] body .wrap .menu nav button.btn{color:#ff5a48!important;border-color:#d0301f!important;background:#2b0a07!important;text-shadow:0 0 6px rgba(255,70,50,.7);box-shadow:0 0 9px rgba(224,48,32,.4)!important}
+html[data-skin] body .menu nav button:hover,html[data-skin] body .wrap .menu nav button.btn:hover{color:#fff!important;background:#9c1d12!important}

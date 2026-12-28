@@ -352,10 +352,10 @@ function render(){
     <div class="card menu">
       <nav>
         <a href="home.html" class="${ui.view==='home'?'on':''}"><span class="tl-f">Home</span><span class="tl-s">Home</span></a>
-        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Cal</span><span class="tl-s">Cal</span></a>
-        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Roster</span><span class="tl-s">Roster</span></a>
+        <a href="calendar.html" class="${ui.view==='calendar'?'on':''}"><span class="tl-f">Dates</span><span class="tl-s">Dates</span></a>
+        <a href="crawlers.html" class="${ui.view==='chars'||ui.view==='edit'?'on':''}"><span class="tl-f">Party</span><span class="tl-s">Party</span></a>
         <a href="wiki.html" class="${ui.view==='wiki'?'on':''}"><span class="tl-f">Info</span><span class="tl-s">Info</span></a>
-        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Profile</span></a>
+        <a href="profile.html" class="${ui.view==='settings'||ui.view==='members'?'on':''}"><span class="tl-f">Profile</span><span class="tl-s">Prof</span></a>
         <button data-a="signout" class="btn"><span class="tl-f">Log off</span><span class="tl-s">Log off</span></button>
       </nav>
     </div>
@@ -930,15 +930,15 @@ function charsView(){
     : [];
   const orphans = db.chars.filter(c=>c.owner!==CFG.gmEmail && !shown.has(c.owner) && !c.lost);
   const fallen = db.chars.filter(c=>c.lost && c.owner!==CFG.gmEmail);
-  const sub = `<div class="subtabs"><button class="btn sm${ui.rtab!=='grave'?' on':''}" data-a="rtab" data-v="living">Roster</button>`
+  const sub = `<div class="subtabs"><button class="btn sm${ui.rtab!=='grave'?' on':''}" data-a="rtab" data-v="living">Party</button>`
     + `<button class="btn sm${ui.rtab==='grave'?' on':''}" data-a="rtab" data-v="grave">Graveyard${fallen.length?' ('+fallen.length+')':''}</button></div>`;
   if(ui.rtab==='grave') return sub + graveyardView(fallen);
   return `${sub}${isGM()
     ? `<div class="cal-head" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><select id="newOwner" style="max-width:55%">${players.map(u=>`<option value="${esc(u.email)}">${esc(u.name||u.email)}${u.test?' (test)':''}</option>`).join('')}</select><button class="btn" data-a="charNew">+ Add character</button></div>`
-    : `<div class="small muted" style="margin:.2rem 0 .6rem">Your GM adds characters to the roster. Ask them to add yours.</div>`}
+    : `<div class="small muted" style="margin:.2rem 0 .6rem">Your GM adds characters to the party. Ask them to add yours.</div>`}
   ${gmChars.length ? `<div class="rost"><div class="rhead" style="cursor:default"><div class="rname">On the GM account</div>
       <div class="rstats"><span><b>${gmChars.length}</b><i>left over</i></span></div><div class="rtog"></div></div>
-    <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not on the roster. Only you can see them.</div>
+    <div class="hpd" style="padding:.5rem .7rem">The GM does not play, so these are not in the party. Only you can see them.</div>
     <div class="chars">${gmChars.map(c=>charCard(c)).join('')}</div></div>` : ''}
   ${charPop()}
   ${(mine.length || gmChars.length || isGM()) ? '' : '<div class="card muted">No characters yet. Create one to sign up for sessions.</div>'}
